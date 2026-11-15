@@ -26,6 +26,28 @@ class RerankScores:
         )
 
 
+def visual_similarity_score(
+    frame_similarities: dict[int, float],
+    n_query_frames: int,
+    floor: float,
+) -> float:
+    """Visual component of Eq. 5.3: mean best-match cosine similarity per query frame.
+
+    Each query frame contributes its strongest cosine similarity to this video
+    (0 if it had no hit in the top-K).  Cosine similarity between unrelated CLIP
+    frames is already ~0.5-0.7, so values are rescaled so that ``floor`` maps to 0
+    and 1.0 maps to 1.  Dividing by the *total* number of query frames means a
+    video that only matches one frame out of many is not rewarded as a full match.
+    """
+    if n_query_frames <= 0 or not frame_similarities:
+        return 0.0
+    span = max(1.0 - floor, 1e-6)
+    total = sum(
+        min(1.0, max(0.0, (sim - floor) / span)) for sim in frame_similarities.values()
+    )
+    return total / n_query_frames
+
+
 def get_active_weights(db: Session) -> RerankingWeightSet:
     weights = db.query(RerankingWeightSet).filter_by(is_active=True).one_or_none()
     if weights is None:
