@@ -50,6 +50,9 @@ class Settings(BaseSettings):
     # --- Retrieval / reranking (Eq. 5.3 default weights, tuned via reranking_weight_sets table) ---
     faiss_top_k: int = 50
     phash_hamming_threshold: int = 10
+    # Cosine similarity at/below which a frame match counts as 0 visual evidence.
+    # Tune with scripts/evaluate.py (unrelated CLIP frames typically sit ~0.5-0.7).
+    visual_similarity_floor: float = 0.65
 
     # --- Decision thresholds (Sec 5.12) ---
     min_final_score_for_match: float = 0.55

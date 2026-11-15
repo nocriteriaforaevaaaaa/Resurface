@@ -42,6 +42,7 @@ from src.retrieval.reranking import (
     check_temporal_consistency,
     get_active_weights,
     metadata_score,
+    visual_similarity_score,
 )
 from src.retrieval.text_similarity import text_similarity
 from src.storage.remote import pull
@@ -163,8 +164,10 @@ def _process_query(query: QueryPost, db: Session) -> EvidenceReport:
             continue
         videos_by_id[video_id] = video
 
-        visual_score = min(
-            1.0, signal["visual_frame_matches"] / max(len(keyframes), 1)
+        visual_score = visual_similarity_score(
+            signal["frame_similarities"],
+            len(keyframes),
+            settings.visual_similarity_floor,
         )
         hash_score = min(1.0, signal["hash_matches"] / max(len(keyframes), 1))
 

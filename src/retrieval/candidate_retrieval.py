@@ -24,6 +24,9 @@ def stage1_fast_candidates(
     Returns ``{video_id: {...}}`` with:
 
     * ``visual_frame_matches``: number of top-K FAISS hits for that video
+    * ``frame_similarities``: ``{query_frame_index: best cosine similarity}`` --
+      the strongest FAISS hit for that query frame within this video.  This (not
+      the raw hit count) drives the visual score.
     * ``hash_matches``: number of candidate keyframes within the pHash threshold
     * ``matched_visual_timestamps``: ``(query_frame_index, candidate_timestamp)``
       pairs for the best visual match per query frame, used to check temporal
@@ -32,6 +35,7 @@ def stage1_fast_candidates(
     scores: dict = defaultdict(
         lambda: {
             "visual_frame_matches": 0,
+            "frame_similarities": {},
             "hash_matches": 0,
             "matched_visual_timestamps": [],
         }
@@ -39,7 +43,7 @@ def stage1_fast_candidates(
 
     # --- FAISS visual search ---
     if len(query_embeddings):
-        _, ids = search(index, query_embeddings, settings.faiss_top_k)
+        sims, ids = search(index, query_embeddings, settings.faiss_top_k)
         flat_ids = {
             int(i) for row in ids for i in row if i != -1
         }
@@ -57,7 +61,7 @@ def stage1_fast_candidates(
 
             for query_frame_index, row in enumerate(ids):
                 best_per_video: dict = {}
-                for vector_id in row:
+                for col, vector_id in enumerate(row):
                     if int(vector_id) == -1:
                         continue
                     kf = by_vector_id.get(int(vector_id))
@@ -67,9 +71,11 @@ def stage1_fast_candidates(
                     scores[kf.video_id]["visual_frame_matches"] += 1
                     # FAISS returns nearest first, so setdefault keeps the best
                     # candidate frame for this query frame.
-                    best_per_video.setdefault(
-                        kf.video_id, float(kf.timestamp_seconds)
-                    )
+                    if kf.video_id not in best_per_video:
+                        best_per_video[kf.video_id] = float(kf.timestamp_seconds)
+                        scores[kf.video_id]["frame_similarities"][
+                            query_frame_index
+                        ] = float(sims[query_frame_index][col])
 
                 for video_id, timestamp in best_per_video.items():
                     scores[video_id]["matched_visual_timestamps"].append(
