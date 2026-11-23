@@ -1,0 +1,28 @@
+video_path,caption,expected_label,expected_video_id,post_timestamp
+videos/e3943aeb-1c90-44b4-b295-a7afa83e79ce_repost_wide.mp4,Earthquake in Doti District today,old_video_reposted_as_recent,e3943aeb-1c90-44b4-b295-a7afa83e79ce,2026-11-16T16:57:03+00:00
+videos/e3943aeb-1c90-44b4-b295-a7afa83e79ce_ctx_crop.mp4,Earthquake in Doti District on 09 November 2022,recent_or_correctly_contextualised,e3943aeb-1c90-44b4-b295-a7afa83e79ce,2022-11-09T00:00:00+00:00
+videos/686441e9-0c09-4f85-8dea-c91df299254b_repost_border.mp4,Flood in Chumnubri And Dharche Rural Municipalities today,old_video_reposted_as_recent,686441e9-0c09-4f85-8dea-c91df299254b,2026-11-16T16:57:03+00:00
+videos/686441e9-0c09-4f85-8dea-c91df299254b_ctx_wide.mp4,Flood in Chumnubri And Dharche Rural Municipalities on 12 October 2026,recent_or_correctly_contextualised,686441e9-0c09-4f85-8dea-c91df299254b,2026-10-12T00:00:00+00:00
+videos/0a837446-6174-43ee-a676-4f22e978439d_repost_border.mp4,Fire in Nationwide today,old_video_reposted_as_recent,0a837446-6174-43ee-a676-4f22e978439d,2026-11-16T16:57:03+00:00
+videos/0a837446-6174-43ee-a676-4f22e978439d_ctx_wide.mp4,Fire in Nationwide on 27 March 2021,recent_or_correctly_contextualised,0a837446-6174-43ee-a676-4f22e978439d,2021-03-27T00:00:00+00:00
+videos/c1fa387d-30b3-42d5-bfb2-032eeb6250f9_repost_recompress.mp4,Fire in Nationwide today,old_video_reposted_as_recent,c1fa387d-30b3-42d5-bfb2-032eeb6250f9,2026-11-16T16:57:03+00:00
+videos/c1fa387d-30b3-42d5-bfb2-032eeb6250f9_ctx_border.mp4,Fire in Nationwide on 07 April 2021,recent_or_correctly_contextualised,c1fa387d-30b3-42d5-bfb2-032eeb6250f9,2021-04-07T00:00:00+00:00
+videos/5f1b2d8f-fc51-4b35-93ab-8faf262e95b5_repost_wide.mp4,Fire in Nationwide today,old_video_reposted_as_recent,5f1b2d8f-fc51-4b35-93ab-8faf262e95b5,2026-11-16T16:57:03+00:00
+videos/5f1b2d8f-fc51-4b35-93ab-8faf262e95b5_ctx_crop.mp4,Fire in Nationwide on 08 April 2023,recent_or_correctly_contextualised,5f1b2d8f-fc51-4b35-93ab-8faf262e95b5,2023-04-08T00:00:00+00:00
+videos/b3f7cca4-b192-4cb1-b89b-355ebea8d0d6_repost_recompress.mp4,Fire in Nationwide today,old_video_reposted_as_recent,b3f7cca4-b192-4cb1-b89b-355ebea8d0d6,2026-11-16T16:57:03+00:00
+videos/b3f7cca4-b192-4cb1-b89b-355ebea8d0d6_ctx_border.mp4,Fire in Nationwide on 11 April 2021,recent_or_correctly_contextualised,b3f7cca4-b192-4cb1-b89b-355ebea8d0d6,2021-04-11T00:00:00+00:00
+videos/f323bbcd-c5ec-4c31-aff5-00773d6699a0_repost_wide.mp4,Fire in Kathmandu today,old_video_reposted_as_recent,f323bbcd-c5ec-4c31-aff5-00773d6699a0,2026-11-16T16:57:03+00:00
+videos/f323bbcd-c5ec-4c31-aff5-00773d6699a0_ctx_crop.mp4,Fire in Kathmandu on 09 September 2025,recent_or_correctly_contextualised,f323bbcd-c5ec-4c31-aff5-00773d6699a0,2025-09-09T00:00:00+00:00
+videos/1f59ab2e-e72f-44d5-8ce2-3a9806f75d4f_repost_border.mp4,Earthquake in Doti District today,old_video_reposted_as_recent,1f59ab2e-e72f-44d5-8ce2-3a9806f75d4f,2026-11-16T16:57:03+00:00
+videos/1f59ab2e-e72f-44d5-8ce2-3a9806f75d4f_ctx_wide.mp4,Earthquake in Doti District on 09 November 2022,recent_or_correctly_contextualised,1f59ab2e-e72f-44d5-8ce2-3a9806f75d4f,2022-11-09T00:00:00+00:00
+videos/3dc9a794-4468-4088-88b8-4980b8b97796_repost_wide.mp4,Flood in Chumnubri And Dharche Rural Municipalities today,old_video_reposted_as_recent,3dc9a794-4468-4088-88b8-4980b8b97796,2026-11-16T16:57:03+00:00
+videos/3dc9a794-4468-4088-88b8-4980b8b97796_ctx_crop.mp4,Flood in Chumnubri And Dharche Rural Municipalities on 11 October 2026,recent_or_correctly_contextualised,3dc9a794-4468-4088-88b8-4980b8b97796,2026-10-11T00:00:00+00:00
+videos/2c3cf12d-1da4-441a-b05f-4ab458cbcf71_repost_crop.mp4,Fire in Nationwide today,old_video_reposted_as_recent,2c3cf12d-1da4-441a-b05f-4ab458cbcf71,2026-11-16T16:57:03+00:00
+videos/2c3cf12d-1da4-441a-b05f-4ab458cbcf71_ctx_recompress.mp4,Fire in Nationwide on 22 April 2023,recent_or_correctly_contextualised,2c3cf12d-1da4-441a-b05f-4ab458cbcf71,2023-04-22T00:00:00+00:00
+videos/neg_06.mp4,Road accident in Sankhuwasabha yesterday,insufficient_evidence,,
+videos/neg_02.mp4,Election celebration in Kathmandu this morning,insufficient_evidence,,
+videos/neg_10.mp4,Flood in Pokhara today,insufficient_evidence,,
+videos/neg_01.mp4,Huge political rally in Kathmandu today,insufficient_evidence,,
+videos/neg_03.mp4,Protest outside parliament in Kathmandu today,insufficient_evidence,,
+videos/neg_05.mp4,Bus accident in Dhading today,insufficient_evidence,,
+videos/neg_08.mp4,Fire in Kathmandu today,insufficient_evidence,,
