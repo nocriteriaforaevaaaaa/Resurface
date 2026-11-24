@@ -73,6 +73,12 @@ def _locations_conflict(claimed_location: str | None, matched_video: Video) -> b
         matched_video.province or "",
     ]
     video_loc_str = " ".join(p for p in video_loc_parts if p).strip()
+    if not video_loc_str and matched_video.title:
+        # Fallback to canonical location extraction from the video title when explicit
+        # location metadata columns are blank.
+        title_locs = extract_canonical_locations(matched_video.title)
+        if title_locs:
+            video_loc_str = " ".join(sorted(title_locs))
     if not video_loc_str:
         return False
 

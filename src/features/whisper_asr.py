@@ -31,13 +31,23 @@ def _load_model():
 def transcribe(audio_path: Path) -> TranscriptResult:
     audio_path = ensure_local(audio_path)
     model = _load_model()
-    result = model.transcribe(str(audio_path))
+    result = model.transcribe(
+        str(audio_path),
+        fp16=False,
+        condition_on_previous_text=False,
+        temperature=0.0,
+        no_speech_threshold=0.45,
+        logprob_threshold=-0.8,
+        compression_ratio_threshold=2.2,
+    )
     segments: list[TranscriptSegment] = [
         {"start": seg["start"], "end": seg["end"], "text": seg["text"].strip()}
         for seg in result.get("segments", [])
+        if seg.get("no_speech_prob", 0.0) < 0.70
     ]
+    full_text = " ".join(s["text"] for s in segments if s["text"]).strip()
     return {
-        "full_text": result.get("text", "").strip(),
+        "full_text": full_text,
         "segments": segments,
         "language": result.get("language", "unknown"),
     }

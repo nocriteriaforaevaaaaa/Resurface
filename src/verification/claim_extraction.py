@@ -18,6 +18,7 @@ from src.db.models import EventCategory
 
 _RELATIVE_TERMS = {
     "today", "yesterday", "now", "currently", "just now", "this morning", "tonight",
+    "breaking", "breaking news", "news update",
     "आज", "भर्खरै", "अहिले", "हिजो", "aaja", "ahile", "bharkharai", "hijo",
 }
 
@@ -26,6 +27,7 @@ _RELATIVE_TERM_MAP = {
     "भर्खरै": "now", "bharkharai": "now",
     "अहिले": "now", "ahile": "now",
     "हिजो": "yesterday", "hijo": "yesterday",
+    "breaking": "today", "breaking news": "today", "news update": "today",
 }
 
 _DEVANAGARI_DIGITS = str.maketrans("०१२३४५६७८९", "0123456789")
@@ -95,7 +97,7 @@ NEPAL_LOCATION_ALIASES: dict[str, str] = {
     "surkhet": "Surkhet", "सुर्खेत": "Surkhet", "makwanpur": "Makwanpur", "मकवानपुर": "Makwanpur",
     "tanahu": "Tanahu", "tanahun": "Tanahu", "तनहुँ": "Tanahu",
     "pokhara": "Pokhara", "पोखरा": "Pokhara", "kaski": "Kaski", "कास्की": "Kaski",
-    "biratnagar": "Biratnagar", "विराटनगर": "Biratnagar", "विराटनगरका": "Biratnagar", "morang": "Morang",
+    "biratnagar": "Biratnagar", "विराटनगर": "Biratnagar", "विराटनगरका": "Biratnagar", "morang": "Biratnagar", "मोरङ": "Biratnagar",
     "sankhuwasabha": "Sankhuwasabha", "संखुवासभा": "Sankhuwasabha",
     "koshi": "Koshi", "कोशी": "Koshi", "karnali": "Karnali", "कर्णाली": "Karnali",
     "seti": "Seti", "सेती": "Seti", "bagmati": "Bagmati", "बागमती": "Bagmati",
