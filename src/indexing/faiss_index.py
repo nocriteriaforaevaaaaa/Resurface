@@ -9,10 +9,22 @@ from __future__ import annotations
 import threading
 from pathlib import Path
 
+# macOS: faiss and torch (OpenCLIP/EasyOCR) each ship their own OpenMP runtime.
+# Loaded together they abort ("multiple copies of the OpenMP runtime") or
+# segfault (exit 139) inside faiss.search / torch inference, in either import
+# order.  Tested fix: allow the duplicate runtime AND run faiss single-threaded
+# (the index is tiny, so search stays fast).  Neither half works on its own.
+# The env var must be set before faiss is imported.
+import os
+
+os.environ.setdefault("KMP_DUPLICATE_LIB_OK", "TRUE")
+
 import faiss
 import numpy as np
 
 from src.config import settings
+
+faiss.omp_set_num_threads(1)  # see the OpenMP note above
 
 _EMBEDDING_DIM = 512  # ViT-B-32 output dimension
 INDEX_PATH = settings.faiss_index_dir / "visual_index.faiss"
