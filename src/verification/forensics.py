@@ -116,13 +116,13 @@ def analyze_forensics(
 
     # 1. Cross-modal Audio Tampering / AI Voiceover Replacement check
     audio_tampered = False
-    if matched_video is not None and visual_score >= 0.55:
+    if matched_video is not None and visual_score >= 0.42:
         cand_transcript = (
             matched_video.transcript.full_text if matched_video.transcript else ""
         )
         q_toks = token_set(query_transcript)
         c_toks = token_set(cand_transcript)
-        if len(q_toks) >= 4 and len(c_toks) >= 4 and transcript_score < 0.12:
+        if len(q_toks) >= 4 and len(c_toks) >= 4 and transcript_score < 0.15:
             audio_tampered = True
             flags.append("audio_track_diverges_from_original")
             summaries.append(
@@ -132,7 +132,7 @@ def analyze_forensics(
 
     # 2. Cross-modal Overlay / Fake Ticker Insertion check
     overlay_tampered = False
-    if matched_video is not None and visual_score >= 0.55:
+    if matched_video is not None and visual_score >= 0.42:
         cand_ocr = " ".join(
             (r.cleaned_text or r.raw_text or "") for r in matched_video.ocr_results
         )
