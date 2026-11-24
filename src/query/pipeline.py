@@ -33,18 +33,21 @@ from src.db.session import SessionLocal
 from src.features import ocr as ocr_module
 from src.features import whisper_asr
 from src.features.openclip_embed import embed_images
-from src.features.phash import compute_phash
+from src.features.phash import compute_phash, compute_phash_variants
 from src.indexing.faiss_index import INDEX_PATH, load_or_create_index
 from src.preprocessing import ffmpeg_utils
 from src.preprocessing.keyframes import extract_keyframes
 from src.retrieval.candidate_retrieval import stage1_fast_candidates
 from src.retrieval.reranking import (
+    RerankScores,
     check_temporal_consistency,
     get_active_weights,
     metadata_score,
+    soft_hash_similarity_score,
+    temporal_alignment_ratio,
     visual_similarity_score,
 )
-from src.retrieval.text_similarity import text_similarity
+from src.retrieval.text_similarity import text_similarity, token_set
 from src.storage.remote import pull
 from src.verification.claim_extraction import extract_claim
 from src.verification.decision_logic import EvidenceReport, decide
@@ -86,8 +89,9 @@ def _process_query(query: QueryPost, db: Session) -> EvidenceReport:
     # --- Keyframes + visual features (Sec 5.5, 5.6) ---
     keyframes = extract_keyframes(f"query_{query.query_id}", normalised_path)
     query_phashes = [compute_phash(kf.frame_path) for kf in keyframes]
+    query_phash_variants = [compute_phash_variants(kf.frame_path) for kf in keyframes]
     query_embeddings = (
-        embed_images([kf.frame_path for kf in keyframes])
+        embed_images([kf.frame_path for kf in keyframes], multi_view=True)
         if keyframes
         else np.empty((0, 512), dtype=np.float32)
     )
@@ -150,13 +154,16 @@ def _process_query(query: QueryPost, db: Session) -> EvidenceReport:
     pull(INDEX_PATH)  # search against every teammate's latest indexed vectors
     index = load_or_create_index()
     candidates = stage1_fast_candidates(
-        db, index, query_embeddings, query_phashes
+        db, index, query_embeddings, query_phash_variants
     )
 
     # --- Stage 2: multimodal reranking (Sec 5.10.2) ---
     weights = get_active_weights(db)
     candidate_rows: list[RetrievalCandidate] = []
     videos_by_id: dict[uuid.UUID, Video] = {}
+
+    query_has_transcript = bool(token_set(query_transcript_text))
+    query_has_ocr = bool(token_set(query_ocr_text))
 
     for video_id, signal in candidates.items():
         video = db.get(Video, video_id)
@@ -169,7 +176,12 @@ def _process_query(query: QueryPost, db: Session) -> EvidenceReport:
             len(keyframes),
             settings.visual_similarity_floor,
         )
-        hash_score = min(1.0, signal["hash_matches"] / max(len(keyframes), 1))
+        hash_score = soft_hash_similarity_score(
+            signal["hash_matches"],
+            signal.get("best_hash_distances"),
+            max(len(keyframes), 1),
+            settings.phash_hamming_threshold,
+        )
 
         candidate_transcript = (
             video.transcript.full_text if video.transcript is not None else ""
@@ -182,17 +194,28 @@ def _process_query(query: QueryPost, db: Session) -> EvidenceReport:
         )
         ocr_score = text_similarity(query_ocr_text, candidate_ocr)
 
+        has_transcript = query_has_transcript and bool(token_set(candidate_transcript))
+        has_ocr = query_has_ocr and bool(token_set(candidate_ocr))
+
         meta_score = metadata_score(db, video)
         matched_timestamps = sorted(
             signal.get("matched_visual_timestamps", []), key=lambda item: item[0]
         )
+        ordered_ts = [timestamp for _, timestamp in matched_timestamps]
+        temp_align = temporal_alignment_ratio(ordered_ts)
 
-        final_score = (
-            float(weights.w_visual) * visual_score
-            + float(weights.w_hash) * hash_score
-            + float(weights.w_transcript) * transcript_score
-            + float(weights.w_ocr) * ocr_score
-            + float(weights.w_metadata) * meta_score
+        rerank_scores = RerankScores(
+            visual_score=visual_score,
+            hash_score=hash_score,
+            transcript_score=transcript_score,
+            ocr_score=ocr_score,
+            metadata_score=meta_score,
+        )
+        final_score = rerank_scores.final_score(
+            weights,
+            has_transcript=has_transcript,
+            has_ocr=has_ocr,
+            temporal_alignment=temp_align,
         )
 
         row = RetrievalCandidate(
@@ -206,9 +229,7 @@ def _process_query(query: QueryPost, db: Session) -> EvidenceReport:
             ocr_score=ocr_score,
             metadata_score=meta_score,
             final_score=final_score,
-            temporal_consistent=check_temporal_consistency(
-                [timestamp for _, timestamp in matched_timestamps]
-            ),
+            temporal_consistent=check_temporal_consistency(ordered_ts),
         )
         db.add(row)
         candidate_rows.append(row)

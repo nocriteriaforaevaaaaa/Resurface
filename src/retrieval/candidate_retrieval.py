@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from src.config import settings
 from src.db.models import Keyframe
-from src.features.phash import hamming_distance
+from src.features.phash import min_hamming_distance
 from src.indexing.faiss_index import search
 
 
@@ -17,7 +17,7 @@ def stage1_fast_candidates(
     db: Session,
     index,
     query_embeddings: np.ndarray,
-    query_phashes: list[str],
+    query_phashes: list[str] | list[list[str]],
 ) -> dict:
     """Group top-K FAISS + pHash matches by candidate video_id.
 
@@ -27,7 +27,10 @@ def stage1_fast_candidates(
     * ``frame_similarities``: ``{query_frame_index: best cosine similarity}`` --
       the strongest FAISS hit for that query frame within this video.  This (not
       the raw hit count) drives the visual score.
-    * ``hash_matches``: number of candidate keyframes within the pHash threshold
+    * ``hash_matches``: number of query keyframes that match a candidate keyframe
+      within the pHash threshold (supports multi-view query hash lists per frame)
+    * ``best_hash_distances``: ``{query_frame_index: min_hamming_distance}`` for
+      matched frames, enabling soft hash similarity scoring in Stage 2.
     * ``matched_visual_timestamps``: ``(query_frame_index, candidate_timestamp)``
       pairs for the best visual match per query frame, used to check temporal
       consistency in the reranker.
@@ -37,6 +40,7 @@ def stage1_fast_candidates(
             "visual_frame_matches": 0,
             "frame_similarities": {},
             "hash_matches": 0,
+            "best_hash_distances": {},
             "matched_visual_timestamps": [],
         }
     )
@@ -69,30 +73,45 @@ def stage1_fast_candidates(
                         continue
 
                     scores[kf.video_id]["visual_frame_matches"] += 1
-                    # FAISS returns nearest first, so setdefault keeps the best
-                    # candidate frame for this query frame.
-                    if kf.video_id not in best_per_video:
+                    sim_val = float(sims[query_frame_index][col])
+                    prev_best = scores[kf.video_id]["frame_similarities"].get(
+                        query_frame_index, -1.0
+                    )
+                    if sim_val > prev_best:
                         best_per_video[kf.video_id] = float(kf.timestamp_seconds)
                         scores[kf.video_id]["frame_similarities"][
                             query_frame_index
-                        ] = float(sims[query_frame_index][col])
+                        ] = sim_val
 
                 for video_id, timestamp in best_per_video.items():
                     scores[video_id]["matched_visual_timestamps"].append(
                         (query_frame_index, timestamp)
                     )
 
-    # --- Perceptual hash search (brute-force Hamming; fine at repository scale) ---
+    # --- Perceptual hash search (multi-view Hamming with soft distance tracking) ---
     if query_phashes:
         all_keyframes = (
             db.execute(select(Keyframe).where(Keyframe.phash.is_not(None)))
             .scalars()
             .all()
         )
+        # Group candidate keyframes by video_id so each query frame is counted at most once per video
+        by_video: dict = defaultdict(list)
         for kf in all_keyframes:
-            for query_hash in query_phashes:
-                if hamming_distance(query_hash, kf.phash) <= settings.phash_hamming_threshold:
-                    scores[kf.video_id]["hash_matches"] += 1
-                    break
+            if kf.phash:
+                by_video[kf.video_id].append(kf.phash)
+
+        soft_limit = settings.phash_hamming_threshold + 4  # allow soft credit near threshold
+        for video_id, cand_hashes in by_video.items():
+            for q_idx, query_hash_entry in enumerate(query_phashes):
+                best_dist = min(
+                    min_hamming_distance(query_hash_entry, ch) for ch in cand_hashes
+                )
+                if best_dist <= settings.phash_hamming_threshold:
+                    scores[video_id]["hash_matches"] += 1
+                    scores[video_id]["best_hash_distances"][q_idx] = best_dist
+                elif best_dist <= soft_limit and video_id in scores:
+                    # Only record soft hash distance if candidate already has visual or hash signal
+                    scores[video_id]["best_hash_distances"][q_idx] = best_dist
 
     return dict(scores)
