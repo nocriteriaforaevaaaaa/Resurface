@@ -13,12 +13,6 @@ def normalise_video(input_path: Path, output_path: Path, fps: int | None = None)
     input_path = ensure_local(input_path)
     fps = fps or settings.ffmpeg_target_fps
     output_path.parent.mkdir(parents=True, exist_ok=True)
-    if (
-        output_path.exists()
-        and output_path.stat().st_size > 1024
-        and output_path.stat().st_mtime >= input_path.stat().st_mtime
-    ):
-        return output_path
     cmd = [
         "ffmpeg", "-y", "-i", str(input_path),
         "-r", str(fps),

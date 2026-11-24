@@ -23,7 +23,7 @@ from src.api.schemas import (
     QuerySubmitResponse,
 )
 from src.config import settings
-from src.db.models import Decision, DecisionLabel, ProcessingStatus, QueryPost
+from src.db.models import Decision, ProcessingStatus, QueryPost
 from src.db.session import get_db
 from src.query.pipeline import run_query_pipeline
 
@@ -110,7 +110,7 @@ def get_report(query_id: str, db: Session = Depends(get_db)) -> EvidenceReportRe
         )
 
     matched_video = None
-    if decision.matched_video_id and decision.label != DecisionLabel.insufficient_evidence:
+    if decision.matched_video_id:
         from src.db.models import Video
 
         matched_video = db.get(Video, decision.matched_video_id)
@@ -119,7 +119,7 @@ def get_report(query_id: str, db: Session = Depends(get_db)) -> EvidenceReportRe
         query_id=str(decision.query_id),
         label=decision.label.value,
         confidence_score=float(decision.confidence_score or 0),
-        matched_video_id=str(matched_video.video_id) if matched_video else None,
+        matched_video_id=str(decision.matched_video_id) if decision.matched_video_id else None,
         matched_source_name=(
             matched_video.source.name
             if matched_video is not None and matched_video.source is not None

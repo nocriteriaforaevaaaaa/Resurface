@@ -64,13 +64,22 @@ from src.verification.decision_logic import EvidenceReport, decide
 from src.verification.entailment import evaluate_cross_modal_entailment
 from src.verification.forensics import analyze_forensics
 
-MAX_OCR_FRAMES_PER_QUERY = 2
+MAX_OCR_FRAMES_PER_QUERY = 4
 
 
 def _reset_query_artifacts(db: Session, query_id: uuid.UUID) -> None:
-    """Remove previous decision/candidate rows while keeping extracted keyframes/ASR/OCR."""
+    """Remove previous artefacts so a failed query can be retried cleanly."""
     db.query(Decision).filter_by(query_id=query_id).delete(synchronize_session=False)
     db.query(RetrievalCandidate).filter_by(query_id=query_id).delete(
+        synchronize_session=False
+    )
+    db.query(QueryOcrResult).filter_by(query_id=query_id).delete(
+        synchronize_session=False
+    )
+    db.query(QueryKeyframe).filter_by(query_id=query_id).delete(
+        synchronize_session=False
+    )
+    db.query(QueryTranscript).filter_by(query_id=query_id).delete(
         synchronize_session=False
     )
     db.commit()
@@ -98,49 +107,12 @@ def _process_query(
     # Scene-midpoint keyframes mirror the repository's indexing strategy; if scene
     # detection yields <= 3 keyframes on a continuous-shot clip, extract_keyframes
     # automatically switches to 4-second interval sampling when ensure_dense_coverage=True.
-    existing_kfs = (
-        db.query(QueryKeyframe)
-        .filter_by(query_id=query.query_id)
-        .order_by(QueryKeyframe.frame_index)
-        .all()
+    keyframes = extract_keyframes(
+        f"query_{query.query_id}", normalised_path, ensure_dense_coverage=True
     )
-    if existing_kfs and all(Path(k.frame_path).exists() for k in existing_kfs):
-        from src.preprocessing.keyframes import Keyframe as ExtractedKeyframe
-
-        keyframes = [
-            ExtractedKeyframe(
-                frame_index=int(k.frame_index),
-                timestamp_seconds=float(k.timestamp_seconds),
-                scene_index=None,
-                frame_path=Path(k.frame_path),
-            )
-            for k in existing_kfs
-        ]
-        kf_paths = [kf.frame_path for kf in keyframes]
-        query_phashes = [k.phash or compute_phash(Path(k.frame_path)) for k in existing_kfs]
-        query_phash_variants = [compute_phash_variants(p) for p in kf_paths]
-    else:
-        db.query(QueryKeyframe).filter_by(query_id=query.query_id).delete(
-            synchronize_session=False
-        )
-        keyframes = extract_keyframes(
-            f"query_{query.query_id}", normalised_path, ensure_dense_coverage=True
-        )
-        kf_paths = [kf.frame_path for kf in keyframes]
-        query_phashes = [compute_phash(p) for p in kf_paths]
-        query_phash_variants = [compute_phash_variants(p) for p in kf_paths]
-        for keyframe, phash in zip(keyframes, query_phashes):
-            db.add(
-                QueryKeyframe(
-                    query_id=query.query_id,
-                    frame_index=keyframe.frame_index,
-                    timestamp_seconds=keyframe.timestamp_seconds,
-                    frame_path=str(keyframe.frame_path),
-                    phash=phash,
-                )
-            )
-        db.commit()
-
+    kf_paths = [kf.frame_path for kf in keyframes]
+    query_phashes = [compute_phash(p) for p in kf_paths]
+    query_phash_variants = [compute_phash_variants(p) for p in kf_paths]
     if keyframes:
         query_embeddings_clean = embed_images(kf_paths, multi_view=False)
         query_embeddings = embed_images(kf_paths, multi_view=True)
@@ -148,63 +120,59 @@ def _process_query(
         query_embeddings_clean = np.empty((0, 512), dtype=np.float32)
         query_embeddings = np.empty((0, 512), dtype=np.float32)
 
-    # --- Audio transcription (Sec 5.7) ---
-    existing_tr = (
-        db.query(QueryTranscript).filter_by(query_id=query.query_id).one_or_none()
-    )
-    if existing_tr is not None:
-        query_transcript_text = existing_tr.full_text or ""
-    else:
-        audio_path = raw_path.with_suffix(".wav")
-        if ffmpeg_utils.has_audio_stream(normalised_path):
-            ffmpeg_utils.extract_audio(normalised_path, audio_path)
-            transcript_result = whisper_asr.transcribe(audio_path)
-        else:
-            logger.warning(
-                f"Query {query.query_id} has no audio track; storing an empty transcript"
-            )
-            transcript_result = {"full_text": "", "segments": [], "language": None}
-
+    for keyframe, phash in zip(keyframes, query_phashes):
         db.add(
-            QueryTranscript(
+            QueryKeyframe(
                 query_id=query.query_id,
-                full_text=transcript_result["full_text"],
-                segments=transcript_result["segments"],
-                language=transcript_result["language"],
-                asr_model=settings.whisper_model_name,
+                frame_index=keyframe.frame_index,
+                timestamp_seconds=keyframe.timestamp_seconds,
+                frame_path=str(keyframe.frame_path),
+                phash=phash,
             )
         )
-        db.commit()
-        query_transcript_text = transcript_result["full_text"] or ""
+    db.commit()
+
+    # --- Audio transcription (Sec 5.7) ---
+    audio_path = raw_path.with_suffix(".wav")
+    if ffmpeg_utils.has_audio_stream(normalised_path):
+        ffmpeg_utils.extract_audio(normalised_path, audio_path)
+        transcript_result = whisper_asr.transcribe(audio_path)
+    else:
+        logger.warning(
+            f"Query {query.query_id} has no audio track; storing an empty transcript"
+        )
+        transcript_result = {"full_text": "", "segments": [], "language": None}
+
+    db.add(
+        QueryTranscript(
+            query_id=query.query_id,
+            full_text=transcript_result["full_text"],
+            segments=transcript_result["segments"],
+            language=transcript_result["language"],
+            asr_model=settings.whisper_model_name,
+        )
+    )
+    db.commit()
 
     # --- OCR on selected frames (Sec 5.8) ---
-    existing_ocr = (
-        db.query(QueryOcrResult)
-        .filter_by(query_id=query.query_id)
-        .order_by(QueryOcrResult.frame_index)
-        .all()
-    )
-    if existing_ocr:
-        query_ocr_text = " ".join(
-            (r.cleaned_text or r.raw_text or "") for r in existing_ocr
-        ).strip()
-    else:
-        ocr_texts: list[str] = []
-        for keyframe in keyframes[:MAX_OCR_FRAMES_PER_QUERY]:
-            cleaned_text, _confidence = ocr_module.extract_text(keyframe.frame_path)
-            if not cleaned_text:
-                continue
-            ocr_texts.append(cleaned_text)
-            db.add(
-                QueryOcrResult(
-                    query_id=query.query_id,
-                    frame_index=keyframe.frame_index,
-                    raw_text=cleaned_text,
-                    cleaned_text=cleaned_text,
-                )
+    ocr_texts: list[str] = []
+    for keyframe in keyframes[:MAX_OCR_FRAMES_PER_QUERY]:
+        cleaned_text, _confidence = ocr_module.extract_text(keyframe.frame_path)
+        if not cleaned_text:
+            continue
+        ocr_texts.append(cleaned_text)
+        db.add(
+            QueryOcrResult(
+                query_id=query.query_id,
+                frame_index=keyframe.frame_index,
+                raw_text=cleaned_text,
+                cleaned_text=cleaned_text,
             )
-        db.commit()
-        query_ocr_text = " ".join(ocr_texts)
+        )
+    db.commit()
+
+    query_ocr_text = " ".join(ocr_texts)
+    query_transcript_text = transcript_result["full_text"] or ""
 
     # --- Stage 1: fast candidate generation (Sec 5.10.1) ---
     if pull_index:
@@ -406,21 +374,20 @@ def _process_query(
 
     # --- Decision + Forensic / AI-Misinformation & Cross-Modal Entailment Analysis (Sec 5.12) ---
     report = decide(best_candidate, best_video, claim)
-    verified_video = best_video if report.matched_video_id else None
     forensics = analyze_forensics(
         claim=claim,
         vlm_analysis=vlm_analysis,
         query_frame_paths=query_frame_paths,
         query_transcript=query_transcript_text,
         query_ocr=query_ocr_text,
-        matched_video=verified_video,
-        visual_score=float(best_candidate.visual_score or 0.0) if (best_candidate and verified_video) else 0.0,
-        transcript_score=float(best_candidate.transcript_score or 0.0) if (best_candidate and verified_video) else 0.0,
-        ocr_score=float(best_candidate.ocr_score or 0.0) if (best_candidate and verified_video) else 0.0,
+        matched_video=best_video,
+        visual_score=float(best_candidate.visual_score or 0.0) if best_candidate else 0.0,
+        transcript_score=float(best_candidate.transcript_score or 0.0) if best_candidate else 0.0,
+        ocr_score=float(best_candidate.ocr_score or 0.0) if best_candidate else 0.0,
     )
     entailment = evaluate_cross_modal_entailment(
         claim=claim,
-        matched_video=verified_video,
+        matched_video=best_video if report.matched_video_id else None,
         vlm_analysis=vlm_analysis,
         forensics=forensics,
     )
@@ -442,12 +409,8 @@ def _process_query(
     db.add(
         Decision(
             query_id=query.query_id,
-            matched_video_id=verified_video.video_id if verified_video else None,
-            matched_candidate_id=(
-                best_candidate.candidate_id
-                if (best_candidate and verified_video)
-                else None
-            ),
+            matched_video_id=best_video.video_id if best_video else None,
+            matched_candidate_id=best_candidate.candidate_id if best_candidate else None,
             label=report.label,
             confidence_score=report.confidence_score,
             explanation=report.explanation,

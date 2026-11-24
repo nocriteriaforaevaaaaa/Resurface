@@ -20,7 +20,7 @@ def extract_text(image_path: Path) -> tuple[str, float]:
     """Returns (cleaned_text, mean_confidence) for one frame."""
     image_path = ensure_local(image_path)
     reader = _load_reader()
-    results = reader.readtext(str(image_path), canvas_size=640, mag_ratio=1.0)
+    results = reader.readtext(str(image_path))
     if not results:
         return "", 0.0
 

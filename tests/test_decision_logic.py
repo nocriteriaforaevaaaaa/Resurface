@@ -189,23 +189,6 @@ def test_location_mismatch_is_flagged_as_old_repost():
     assert "location_mismatch" in report.explanation
 
 
-def test_location_mismatch_from_title_when_location_columns_empty():
-    publication = datetime(2024, 6, 26, tzinfo=timezone.utc)
-    video = _video(category=EventCategory.flood, publication=publication)
-    video.title = "विराटनगरका बस्तीमा पस्यो खोलाको बाढी, ५ सय घर डुबानमा|| Nepal Times"
-    video.location_text = None
-
-    claim = StructuredClaim(
-        claimed_date=publication,
-        claimed_location="Kathmandu",
-        claimed_event_category=EventCategory.flood,
-    )
-
-    report = decide(_candidate(video), video, claim)
-    assert report.label == DecisionLabel.old_video_reposted_as_recent
-    assert "location_mismatch" in report.explanation
-
-
 def test_nepali_devanagari_and_romanized_claim_extraction():
     reference = datetime(2026, 11, 8, 12, tzinfo=timezone.utc)
     claim = extract_claim(

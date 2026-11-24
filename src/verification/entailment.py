@@ -124,10 +124,6 @@ def evaluate_cross_modal_entailment(
         ]
         if p
     ).strip()
-    if not video_loc_str and matched_video.title:
-        title_locs = extract_canonical_locations(matched_video.title)
-        if title_locs:
-            video_loc_str = " ".join(sorted(title_locs))
 
     if claim.claimed_location and video_loc_str:
         broad_terms = {"nepal", "nationwide"}
