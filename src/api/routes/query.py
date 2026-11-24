@@ -130,4 +130,5 @@ def get_report(query_id: str, db: Session = Depends(get_db)) -> EvidenceReportRe
         matched_publication_date=matched_video.publication_ts if matched_video else None,
         explanation=decision.explanation or "",
         warnings=(decision.evidence_report or {}).get("warnings", []),
+        forensics=(decision.evidence_report or {}).get("forensics"),
     )

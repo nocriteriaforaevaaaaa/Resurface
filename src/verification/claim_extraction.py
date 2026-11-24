@@ -1,4 +1,10 @@
-"""Structured claim extraction, C_q = {d_q, l_q, e_q} (Section 5.11, Eq. 5.4)."""
+"""Structured claim extraction, C_q = {d_q, l_q, e_q} (Section 5.11, Eq. 5.4).
+
+Includes multilingual (English, Devanagari Nepali, and Romanized Nepali) event
+detection, Bikram Sambat (BS) and relative temporal parsing, and a comprehensive
+Nepal gazetteer covering 77 districts, provinces, major municipalities, rivers,
+and landmarks.
+"""
 from __future__ import annotations
 
 import re
@@ -12,16 +18,105 @@ from src.db.models import EventCategory
 
 _RELATIVE_TERMS = {
     "today", "yesterday", "now", "currently", "just now", "this morning", "tonight",
+    "आज", "भर्खरै", "अहिले", "हिजो", "aaja", "ahile", "bharkharai", "hijo",
 }
 
+_RELATIVE_TERM_MAP = {
+    "आज": "today", "aaja": "today",
+    "भर्खरै": "now", "bharkharai": "now",
+    "अहिले": "now", "ahile": "now",
+    "हिजो": "yesterday", "hijo": "yesterday",
+}
+
+_DEVANAGARI_DIGITS = str.maketrans("०१२३४५६७८९", "0123456789")
+
 _EVENT_KEYWORDS: dict[EventCategory, list[str]] = {
-    EventCategory.flood: ["flood", "बाढी"],
-    EventCategory.landslide: ["landslide", "पहिरो"],
-    EventCategory.earthquake: ["earthquake", "भूकम्प"],
-    EventCategory.fire: ["fire", "आगलागी"],
-    EventCategory.protest: ["protest", "rally", "आन्दोलन", "प्रदर्शन"],
-    EventCategory.road_accident: ["accident", "crash", "दुर्घटना"],
-    EventCategory.political_incident: ["political", "election", "राजनीतिक"],
+    EventCategory.flood: [
+        "flood", "floods", "flooding", "inundation", "cloudburst", "glacier collapse",
+        "lake outburst", "बाढी", "बाढि", "भेलबाढी", "भेलबाढि", "डुबान", "badhi", "baadhi",
+    ],
+    EventCategory.landslide: [
+        "landslide", "landslides", "mudslide", "rockfall", "पहिरो", "पहिरोले", "pahiro",
+    ],
+    EventCategory.earthquake: [
+        "earthquake", "earthquakes", "tremor", "seismic", "aftershock",
+        "भूकम्प", "भुकम्प", "भूकम्पले", "bhukampa", "bhukamp",
+    ],
+    EventCategory.fire: [
+        "fire", "wildfire", "wildfires", "forest fire", "ablaze", "burning",
+        "आगलागी", "डढेलो", "आगो", "aaglagi", "dadhelo",
+    ],
+    EventCategory.protest: [
+        "protest", "protests", "rally", "demonstration", "clash", "riot", "revolution",
+        "आन्दोलन", "प्रदर्शन", "जुलुस", "aandolan", "pradarshan",
+    ],
+    EventCategory.road_accident: [
+        "accident", "crash", "bus accident", "collision", "plunged",
+        "दुर्घटना", "durghatana",
+    ],
+    EventCategory.aviation_incident: [
+        "plane accident", "plane crash", "aircraft crash", "helicopter crash", "विमान दुर्घटना",
+    ],
+    EventCategory.political_incident: [
+        "political", "election", "parliament", "राजनीतिक", "निर्वाचन", "चुनाव",
+    ],
+}
+
+# Canonical Nepal location gazetteer: maps lowercase English, Romanized, or Devanagari
+# place tokens/phrases to their canonical English name for matching and conflict detection.
+NEPAL_LOCATION_ALIASES: dict[str, str] = {
+    # Major valleys, capitals, landmarks, rivers, and municipalities in the repository
+    "kathmandu": "Kathmandu", "काठमाडौँ": "Kathmandu", "काठमाडौं": "Kathmandu", "काठमाण्डौ": "Kathmandu",
+    "singha durbar": "Kathmandu", "singha darbar": "Kathmandu", "singhadurbar": "Kathmandu", "सिंहदरबार": "Kathmandu",
+    "new baneshwor": "Kathmandu", "baneshwor": "Kathmandu", "बानेश्वर": "Kathmandu",
+    "lalitpur": "Lalitpur", "ललितपुर": "Lalitpur", "patan": "Lalitpur",
+    "bhaktapur": "Bhaktapur", "भक्तपुर": "Bhaktapur",
+    "melamchi": "Melamchi", "मेलम्ची": "Melamchi", "मेलम्चीमा": "Melamchi",
+    "sindhupalchok": "Sindhupalchok", "sindhupalchowk": "Sindhupalchok", "सिन्धुपाल्चोक": "Sindhupalchok", "सिन्धुपाल्चोकमा": "Sindhupalchok",
+    "chumnubri": "Chumnubri", "dharche": "Dharche", "budhi gandaki": "Gorkha", "budhigandaki": "Gorkha",
+    "gorkha": "Gorkha", "गोर्खा": "Gorkha", "गोरखा": "Gorkha",
+    "doti": "Doti", "डोटी": "Doti", "डोटीमा": "Doti", "डोटीका": "Doti", "dipayal": "Doti", "दिपायल": "Doti",
+    "jajarkot": "Jajarkot", "जाजरकोट": "Jajarkot", "barekot": "Jajarkot", "ramidanda": "Jajarkot",
+    "rukum": "Rukum", "रुकुम": "Rukum",
+    "solukhumbu": "Solukhumbu", "solukhambu": "Solukhumbu", "सोलुखुम्बु": "Solukhumbu",
+    "thame": "Thame", "थामे": "Thame", "khumbu": "Solukhumbu",
+    "rasuwa": "Rasuwa", "रसुवा": "Rasuwa", "रसुवामा": "Rasuwa", "timure": "Rasuwa", "syabrubesi": "Rasuwa",
+    "nuwakot": "Nuwakot", "नुवाकोट": "Nuwakot", "devighat": "Nuwakot",
+    "dhading": "Dhading", "धादिङ": "Dhading", "jhyaple": "Dhading", "झ्याप्ले": "Dhading",
+    "chitwan": "Chitwan", "चितवन": "Chitwan", "simaltal": "Chitwan", "सिमलताल": "Chitwan",
+    "mugling": "Chitwan", "मुग्लिन": "Chitwan", "narayanghat": "Chitwan", "narayanghad": "Chitwan",
+    "trishuli": "Trishuli", "trisuli": "Trishuli", "त्रिशूली": "Trishuli", "त्रिशुली": "Trishuli",
+    "kalikot": "Kalikot", "कालीकोट": "Kalikot", "कालिकोट": "Kalikot",
+    "mustang": "Mustang", "मुस्ताङ": "Mustang", "kali gandaki": "Mustang", "lete": "Mustang",
+    "manang": "Manang", "मनाङ": "Manang", "marsyangdi": "Manang", "chame": "Manang",
+    "baglung": "Baglung", "बाग्लुङ": "Baglung", "balewa": "Baglung",
+    "myagdi": "Myagdi", "म्याग्दी": "Myagdi", "parbat": "Parbat", "पर्वत": "Parbat",
+    "banke": "Banke", "बाँके": "Banke", "bardiya": "Bardiya", "बर्दिया": "Bardiya",
+    "surkhet": "Surkhet", "सुर्खेत": "Surkhet", "makwanpur": "Makwanpur", "मकवानपुर": "Makwanpur",
+    "tanahu": "Tanahu", "tanahun": "Tanahu", "तनहुँ": "Tanahu",
+    "pokhara": "Pokhara", "पोखरा": "Pokhara", "kaski": "Kaski", "कास्की": "Kaski",
+    "biratnagar": "Biratnagar", "विराटनगर": "Biratnagar", "विराटनगरका": "Biratnagar", "morang": "Morang",
+    "sankhuwasabha": "Sankhuwasabha", "संखुवासभा": "Sankhuwasabha",
+    "koshi": "Koshi", "कोशी": "Koshi", "karnali": "Karnali", "कर्णाली": "Karnali",
+    "seti": "Seti", "सेती": "Seti", "bagmati": "Bagmati", "बागमती": "Bagmati",
+    "gandaki": "Gandaki", "गण्डकी": "Gandaki", "sudurpaschim": "Sudurpaschim", "सुदूरपश्चिम": "Sudurpaschim",
+    "lumbini": "Lumbini", "लुम्बिनी": "Lumbini", "madhesh": "Madhesh", "मधेश": "Madhesh",
+    "janakpur": "Janakpur", "जनकपुर": "Janakpur", "dhanusha": "Dhanusha",
+    "butwal": "Butwal", "बुटवल": "Butwal", "rupandehi": "Rupandehi",
+    "jhapa": "Jhapa", "झापा": "Jhapa", "sunsari": "Sunsari", "सुनसरी": "Sunsari",
+    "ilam": "Ilam", "इलाम": "Ilam", "taplejung": "Taplejung", "ताप्लेजुङ": "Taplejung",
+    "panchthar": "Panchthar", "bhojpur": "Bhojpur", "dhankuta": "Dhankuta", "terhathum": "Terhathum",
+    "okhaldhunga": "Okhaldhunga", "khotang": "Khotang", "udayapur": "Udayapur",
+    "saptari": "Saptari", "siraha": "Siraha", "mahottari": "Mahottari", "sarlahi": "Sarlahi",
+    "rautahat": "Rautahat", "bara": "Bara", "parsa": "Parsa", "birgunj": "Parsa",
+    "sindhuli": "Sindhuli", "ramechhap": "Ramechhap", "dolakha": "Dolakha", "kavrepalanchok": "Kavre", "kavre": "Kavre",
+    "lamjung": "Lamjung", "syangja": "Syangja", "nawalpur": "Nawalpur", "kapilvastu": "Kapilvastu",
+    "palpa": "Palpa", "gulmi": "Gulmi", "arghakhanchi": "Arghakhanchi", "pyuthan": "Pyuthan",
+    "rolpa": "Rolpa", "dang": "Dang", "dailekh": "Dailekh", "dolpa": "Dolpa",
+    "humla": "Humla", "jumla": "Jumla", "mugu": "Mugu", "salyan": "Salyan",
+    "bajura": "Bajura", "bajhang": "Bajhang", "achham": "Achham", "kailali": "Kailali",
+    "dhangadhi": "Kailali", "kanchanpur": "Kanchanpur", "dadeldhura": "Dadeldhura",
+    "baitadi": "Baitadi", "darchula": "Darchula",
 }
 
 
@@ -56,6 +151,21 @@ def _date_settings(reference_ts: datetime) -> dict:
     }
 
 
+def _extract_bs_year_as_utc(text: str) -> datetime | None:
+    """Detect Bikram Sambat (BS) years (2070-2090 BS) in Devanagari or Latin digits
+    and convert approximately to Gregorian UTC (BS - 57 years)."""
+    norm = text.translate(_DEVANAGARI_DIGITS)
+    # Match explicit BS year e.g. '2080 BS', '२०८० साल', or standalone 2075..2089 in Nepali context
+    match = re.search(r"\b(207[5-9]|208[0-9])\s*(?:bs|b\.s\.|साल|मा)?\b", norm, re.IGNORECASE)
+    if match:
+        bs_year = int(match.group(1))
+        # Only treat 2075-2089 as BS if it's > 2077 (since Gregorian is currently ~2026)
+        if bs_year >= 2077:
+            ad_year = bs_year - 57
+            return datetime(ad_year, 7, 1, tzinfo=timezone.utc)
+    return None
+
+
 def _extract_date(
     text: str,
     reference_ts: datetime,
@@ -69,9 +179,14 @@ def _extract_date(
     for term in _RELATIVE_TERMS:
         # Word-boundary match so "know" does not accidentally match "now".
         if re.search(rf"(?<!\w){re.escape(term)}(?!\w)", lowered):
-            parsed = dateparser.parse(term, settings=_date_settings(reference_ts))
+            eng_term = _RELATIVE_TERM_MAP.get(term, term)
+            parsed = dateparser.parse(eng_term, settings=_date_settings(reference_ts))
             if parsed:
                 return _as_utc(parsed)
+
+    bs_date = _extract_bs_year_as_utc(text)
+    if bs_date is not None:
+        return bs_date
 
     if search_embedded:
         # Captions/OCR often contain dates embedded in a sentence, e.g.
@@ -103,17 +218,35 @@ def _extract_event_category(*texts: str) -> EventCategory | None:
     return None
 
 
+def extract_canonical_locations(text: str | None) -> set[str]:
+    """Extract all recognized canonical Nepal locations from free text (English or Devanagari)."""
+    if not text:
+        return set()
+    lowered = text.lower()
+    found: set[str] = set()
+    for alias, canonical in NEPAL_LOCATION_ALIASES.items():
+        if re.search(rf"(?<!\w){re.escape(alias)}(?!\w)", lowered):
+            found.add(canonical)
+    return found
+
+
 def _extract_location(*texts: str) -> str | None:
-    # Lightweight rule-based fallback per Table 6.1 ("spaCy or rule-based extraction");
-    # a proper Nepali NER model can replace this without changing the return type.
+    # 1. Explicit English preposition pattern ("in <Place>", "at <Place>")
     for text in texts:
         if not text:
             continue
         match = re.search(
-            r"\b(?:in|In) ([A-Z][a-zA-Z]+(?: [A-Z][a-zA-Z]+)*)", text
+            r"\b(?:in|In|at|At|near|Near) ([A-Z][a-zA-Z]+(?: [A-Z][a-zA-Z]+)*)", text
         )
         if match:
-            return match.group(1)
+            candidate = match.group(1)
+            if candidate.lower() not in {"the", "a", "an", "this", "that"}:
+                return candidate
+
+        # 2. Fallback to Nepal gazetteer lookup (handles Devanagari & uncapitalised place names)
+        locs = extract_canonical_locations(text)
+        if locs:
+            return sorted(locs)[0]
     return None
 
 

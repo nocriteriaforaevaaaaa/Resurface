@@ -170,3 +170,33 @@ def test_extract_claim_parses_embedded_date_as_aware_utc():
     assert claim.claimed_date is not None
     assert claim.claimed_date.tzinfo is not None
     assert claim.claimed_date.year == 2015
+
+
+def test_location_mismatch_is_flagged_as_old_repost():
+    publication = datetime(2026, 10, 11, tzinfo=timezone.utc)
+    video = _video(category=EventCategory.flood, publication=publication)
+    video.location_text = "Melamchi Municipality, Sindhupalchok, Bagmati Province"
+
+    # Same event category and same date, but false location ("Kathmandu" vs "Melamchi, Sindhupalchok")
+    claim = StructuredClaim(
+        claimed_date=publication,
+        claimed_location="Kathmandu",
+        claimed_event_category=EventCategory.flood,
+    )
+
+    report = decide(_candidate(video), video, claim)
+    assert report.label == DecisionLabel.old_video_reposted_as_recent
+    assert "location_mismatch" in report.explanation
+
+
+def test_nepali_devanagari_and_romanized_claim_extraction():
+    reference = datetime(2026, 11, 8, 12, tzinfo=timezone.utc)
+    claim = extract_claim(
+        caption_text="डोटीमा आज ठूलो भूकम्प गयो",
+        ocr_text="",
+        transcript_text="",
+        post_timestamp=reference,
+    )
+    assert claim.claimed_event_category == EventCategory.earthquake
+    assert claim.claimed_location == "Doti"
+    assert claim.claimed_date is not None

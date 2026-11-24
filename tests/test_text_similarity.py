@@ -32,3 +32,9 @@ def test_normalize_and_tokens_keep_devanagari():
     text = "बाढी in Nepal!"
     assert "बाढी" in token_set(text)
     assert normalize_text(text) == "बाढी in nepal"
+
+
+def test_cross_lingual_nepali_romanized_and_english_match():
+    # Devanagari 'बाढी सिन्धुपाल्चोकमा' should match English/Romanized 'flood in sindhupalchok'
+    assert text_similarity("flood in sindhupalchok", "सिन्धुपाल्चोकमा भयानक बाढी") >= 0.8
+    assert text_similarity("kalikot badhi pahiro", "कालीकोटमा बाढी र पहिरो") >= 0.8

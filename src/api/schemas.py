@@ -28,6 +28,7 @@ class EvidenceReportResponse(BaseModel):
     matched_publication_date: datetime | None = None
     explanation: str
     warnings: list[str] = []
+    forensics: dict | None = None
 
 
 class HealthResponse(BaseModel):

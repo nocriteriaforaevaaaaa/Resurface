@@ -64,3 +64,23 @@ def search(index: faiss.Index, query_vectors: np.ndarray, top_k: int | None = No
 def next_vector_id(index: faiss.Index) -> int:
     """Monotonically increasing id allocator; safe as long as ids are never reused."""
     return int(index.ntotal)
+
+
+def reconstruct_vectors(index: faiss.Index, vector_ids: list[int]) -> dict[int, np.ndarray]:
+    """Reconstruct raw L2-normalised 512-D vectors from FAISS by their ``faiss_vector_id``s.
+
+    Because the index is an ``IndexIDMap2(IndexFlatIP)``, every indexed keyframe's
+    vector can be retrieved in O(1) memory lookup without re-downloading the
+    keyframe image from Google Drive or re-running OpenCLIP.
+    """
+    out: dict[int, np.ndarray] = {}
+    for vid in vector_ids:
+        if vid is None or int(vid) < 0:
+            continue
+        try:
+            vec = index.reconstruct(int(vid))
+            out[int(vid)] = np.asarray(vec, dtype=np.float32)
+        except RuntimeError:
+            # ID not present in this index snapshot
+            continue
+    return out

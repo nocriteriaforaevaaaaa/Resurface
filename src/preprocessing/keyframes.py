@@ -47,9 +47,18 @@ def _save_frame_at(cap: cv2.VideoCapture, timestamp_seconds: float, out_path: Pa
     return True
 
 
-def extract_keyframes(video_id: str, video_path: Path, output_dir: Path | None = None) -> list[Keyframe]:
+def extract_keyframes(
+    video_id: str,
+    video_path: Path,
+    output_dir: Path | None = None,
+    *,
+    ensure_dense_coverage: bool = False,
+) -> list[Keyframe]:
     video_path = ensure_local(video_path)
     output_dir = output_dir or (settings.keyframes_dir / video_id)
+    if output_dir.exists():
+        for stale in output_dir.glob("frame_*.jpg"):
+            stale.unlink(missing_ok=True)
     output_dir.mkdir(parents=True, exist_ok=True)
 
     try:
@@ -82,6 +91,23 @@ def extract_keyframes(video_id: str, video_path: Path, output_dir: Path | None =
             out_path = output_dir / f"frame_{scene_index:05d}.jpg"
             if _save_frame_at(cap, mid, out_path):
                 keyframes.append(Keyframe(scene_index, round(mid, 3), scene_index, out_path))
+
+        # When ensure_dense_coverage is enabled and scene detection produced <= 3
+        # scenes on a clip, switch to fixed-interval sampling so continuous-shot
+        # clips align with interval-indexed repository videos.
+        if ensure_dense_coverage and len(keyframes) <= 3 and duration > settings.fallback_interval_seconds * 2:
+            keyframes.clear()
+            for stale in output_dir.glob("frame_*.jpg"):
+                stale.unlink(missing_ok=True)
+            step = settings.fallback_interval_seconds
+            t = 0.0
+            idx = 0
+            while t < duration:
+                out_path = output_dir / f"frame_{idx:05d}.jpg"
+                if _save_frame_at(cap, t, out_path):
+                    keyframes.append(Keyframe(idx, round(t, 3), None, out_path))
+                    idx += 1
+                t += step
 
     cap.release()
     return keyframes

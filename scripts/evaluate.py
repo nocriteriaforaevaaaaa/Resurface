@@ -49,7 +49,9 @@ from src.db.models import (
     RetrievalCandidate,
 )
 from src.db.session import SessionLocal
+from src.indexing.faiss_index import INDEX_PATH
 from src.query.pipeline import run_query_pipeline
+from src.storage.remote import pull
 
 LABELS = [label.value for label in DecisionLabel]
 
@@ -118,7 +120,7 @@ def _run_one(row: dict, top_k: int) -> dict:
         "top_final": 0.0,
     }
     try:
-        report = run_query_pipeline(query_id)
+        report = run_query_pipeline(query_id, pull_index=False)
     except Exception as exc:  # pipeline already logged + marked the row failed
         logger.error(f"{row['video_path'].name}: pipeline failed: {exc}")
         return result
@@ -232,6 +234,7 @@ def main() -> None:
 
     rows = _load_rows(args.test_csv.resolve())
     logger.info(f"Evaluating {len(rows)} queries (each runs the full pipeline)")
+    pull(INDEX_PATH)
 
     results = []
     for i, row in enumerate(rows, start=1):
