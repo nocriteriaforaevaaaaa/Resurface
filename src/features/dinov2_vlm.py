@@ -64,12 +64,17 @@ class VLMVisualAnalysis:
 
 
 @lru_cache(maxsize=1)
-def _encode_vlm_text_prompts() -> tuple[list[EventCategory], torch.Tensor, torch.Tensor, str]:
-    """Pre-compute L2-normalised OpenCLIP text embeddings for zero-shot VLM scene & authenticity probing."""
+def _get_openclip_tokenizer():
     import open_clip
 
+    return open_clip.get_tokenizer(settings.open_clip_model_name)
+
+
+@lru_cache(maxsize=1)
+def _encode_vlm_text_prompts() -> tuple[list[EventCategory], torch.Tensor, torch.Tensor, str]:
+    """Pre-compute L2-normalised OpenCLIP text embeddings for zero-shot VLM scene & authenticity probing."""
     model, _, device = _load_openclip()
-    tokenizer = open_clip.get_tokenizer(settings.open_clip_model_name)
+    tokenizer = _get_openclip_tokenizer()
 
     categories = list(_VLM_SCENE_PROMPTS.keys())
     scene_texts = [_VLM_SCENE_PROMPTS[c] for c in categories]
@@ -129,7 +134,7 @@ def analyze_query_visual_semantics(
     # 3. Direct VLM Visual-Caption alignment (COSMOS / CLIPScore style)
     vis_cap_sim = 0.0
     if caption_text and caption_text.strip():
-        tokenizer = open_clip.get_tokenizer(settings.open_clip_model_name)
+        tokenizer = _get_openclip_tokenizer()
         cap_tokens = tokenizer([caption_text.strip()[:200]]).to(device)
         cap_feat = model.encode_text(cap_tokens)
         cap_feat = cap_feat / cap_feat.norm(dim=-1, keepdim=True)
@@ -149,13 +154,16 @@ def analyze_query_visual_semantics(
 @lru_cache(maxsize=1)
 def _load_dinov2():
     """Lazy-load DINOv2-small via HuggingFace transformers if cached/available."""
-    from transformers import AutoImageProcessor, AutoModel
+    try:
+        from transformers import AutoImageProcessor, AutoModel
 
-    device = resolve_device(settings.torch_device)
-    model_id = "facebook/dinov2-small"
-    processor = AutoImageProcessor.from_pretrained(model_id)
-    model = AutoModel.from_pretrained(model_id).to(device).eval()
-    return processor, model, device
+        device = resolve_device(settings.torch_device)
+        model_id = "facebook/dinov2-small"
+        processor = AutoImageProcessor.from_pretrained(model_id, local_files_only=True)
+        model = AutoModel.from_pretrained(model_id, local_files_only=True).to(device).eval()
+        return processor, model, device
+    except Exception:
+        return None, None, None
 
 
 @torch.no_grad()
@@ -175,9 +183,8 @@ def compute_dinov2_structural_similarity(
     if not local_q or not local_c:
         return None
 
-    try:
-        processor, model, device = _load_dinov2()
-    except Exception:
+    processor, model, device = _load_dinov2()
+    if processor is None or model is None:
         return None
 
     def _embed(paths: list[Path]) -> np.ndarray:

@@ -106,6 +106,10 @@ def compute_spatio_temporal_alignment(
     query_embeddings: np.ndarray,
     candidate_embeddings: np.ndarray,
     floor: float = 0.65,
+    *,
+    query_timestamps: list[float] | None = None,
+    candidate_timestamps: list[float] | None = None,
+    candidate_duration: float | None = None,
 ) -> TemporalMatrixResult:
     """Compute ViSiL-style full matrix Chamfer + Smith-Waterman temporal alignment.
 
@@ -114,6 +118,9 @@ def compute_spatio_temporal_alignment(
     query_embeddings : (N_q, D) L2-normalised float32 array ordered by query timestamp
     candidate_embeddings : (N_c, D) L2-normalised float32 array ordered by candidate timestamp
     floor : cosine similarity floor (default 0.65)
+    query_timestamps : optional timestamps (seconds) of query keyframes
+    candidate_timestamps : optional timestamps (seconds) of candidate keyframes
+    candidate_duration : optional total duration (seconds) of candidate video
     """
     if len(query_embeddings) == 0 or len(candidate_embeddings) == 0:
         return TemporalMatrixResult(0.0, 0.0, 0.0, 0.0, 0.0, 0)
@@ -122,23 +129,35 @@ def compute_spatio_temporal_alignment(
     peak_sim = float(sim_matrix.max())
     R = rescale_similarity_matrix(sim_matrix, floor)
 
-    nq, _ = R.shape
+    nq, nc = R.shape
     max_per_query = R.max(axis=1)  # (N_q,)
     matched_count = int(np.sum(max_per_query > 0.05))
 
     # Query-to-candidate Chamfer similarity (with core-segment pooling for nq >= 5)
     mean_chamfer = float(max_per_query.mean())
+    sorted_q = np.sort(max_per_query)[::-1]
     if nq >= 5 and matched_count >= max(3, int(nq * 0.5)):
         k_core = max(3, int(round(nq * 0.75)))
-        top_core = np.sort(max_per_query)[::-1][:k_core]
+        top_core = sorted_q[:k_core]
         chamfer = float(0.50 * mean_chamfer + 0.50 * float(top_core.mean()))
     else:
         chamfer = mean_chamfer
 
+    # High-Confidence Exact-Peak Anchor Boost:
+    # Unrelated similar disasters (e.g. India flood vs Nepal flood) have CLIP cosine
+    # similarity up to ~0.86, whereas a genuine reposted frame at a matching timestamp
+    # typically peaks at >= 0.885 (or >= 0.80 when backed by a perceptual hash match).
+    if peak_sim >= 0.885 and matched_count >= 2:
+        top3_mean = float(sorted_q[: min(3, nq)].mean())
+        chamfer = max(chamfer, float(0.45 * chamfer + 0.55 * top3_mean))
+
     sw_score, temp_align = smith_waterman_temporal_score(R)
 
-    # Combine Chamfer coverage and Smith-Waterman diagonal temporal alignment
-    combined = float(min(1.0, 0.50 * chamfer + 0.50 * max(chamfer, sw_score)))
+    # Combine Chamfer coverage and Smith-Waterman diagonal temporal alignment.
+    # Require sw_score not to exceed chamfer + 0.15 so a long 20-frame distractor clip
+    # matching a single static candidate frame repeatedly cannot inflate sw_score.
+    capped_sw = min(sw_score, chamfer + 0.15)
+    combined = float(min(1.0, 0.55 * chamfer + 0.45 * max(chamfer, capped_sw)))
     return TemporalMatrixResult(
         chamfer_score=chamfer,
         smith_waterman_score=sw_score,

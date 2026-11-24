@@ -72,9 +72,14 @@ def embed_images(image_paths: list[Path], *, multi_view: bool = False) -> np.nda
             flipped = ImageOps.mirror(clean)
             all_views.extend([preprocess(clean), preprocess(cropped), preprocess(flipped)])
 
-    batch = torch.stack(all_views).to(device)
-    raw_features = model.encode_image(batch)
-    raw_features = raw_features / raw_features.norm(dim=-1, keepdim=True)
+    raw_chunks = []
+    chunk_size = 18  # 6 frames * 3 views per chunk to avoid CPU RAM/cache thrashing
+    for i in range(0, len(all_views), chunk_size):
+        batch = torch.stack(all_views[i : i + chunk_size]).to(device)
+        chunk_feat = model.encode_image(batch)
+        chunk_feat = chunk_feat / chunk_feat.norm(dim=-1, keepdim=True)
+        raw_chunks.append(chunk_feat)
+    raw_features = torch.cat(raw_chunks, dim=0)
     n = len(image_paths)
     grouped = raw_features.view(n, 3, -1)
     pooled = (grouped * view_weights).sum(dim=1)
