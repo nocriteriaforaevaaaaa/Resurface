@@ -49,18 +49,21 @@ class RerankScores:
         # similarity (typical when a 30s query slice overlaps only 2-3 keyframes of a long
         # repository video), transfer partial hash weight to the visual channel.
         if self.hash_score < 0.35 and self.visual_score >= 0.45 and temporal_alignment >= 0.65:
-            transfer = w_hash * 0.80 * temporal_alignment
+            transfer = w_hash * 0.90 * temporal_alignment
             w_vis += transfer
             w_hash -= transfer
 
-        # Hash-confirmed sparse keyframe boost: a real pHash match (hash_score > 0.12)
-        # has near-zero false-positive probability on distractor videos (all 7 negatives
-        # have hash_score == 0.0). When a candidate has both pHash confirmation and
-        # visual similarity >= 0.38, boost effective visual score to compensate for
-        # sparse repository keyframe intervals.
+        # Hash-confirmed or spatio-temporally aligned sparse keyframe boost:
+        # 1. A real pHash match (hash_score >= 0.12) has near-zero false-positive
+        #    probability on distractor videos.
+        # 2. A contiguous diagonal sequence match (visual_score >= 0.54 and
+        #    temporal_alignment >= 0.75) where a graphic overlay or crop degraded pHash
+        #    still provides strong spatio-temporal evidence.
         effective_visual = self.visual_score
         if self.hash_score >= 0.12 and self.visual_score >= 0.38:
             effective_visual = min(1.0, self.visual_score + 0.18)
+        elif self.visual_score >= 0.54 and temporal_alignment >= 0.75:
+            effective_visual = min(1.0, self.visual_score + 0.06)
 
         active_sum = w_vis + w_hash + w_tr + w_ocr + w_meta
         if active_sum <= 1e-6:
