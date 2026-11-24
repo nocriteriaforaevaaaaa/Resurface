@@ -18,15 +18,19 @@ class EvidenceReport:
     matched_video_id: str | None
     explanation: str
     warnings: list[str] = field(default_factory=list)
+    forensics: dict | None = None
 
     def to_dict(self) -> dict:
-        return {
+        payload = {
             "label": self.label.value,
             "confidence_score": self.confidence_score,
             "matched_video_id": self.matched_video_id,
             "explanation": self.explanation,
             "warnings": self.warnings,
         }
+        if self.forensics is not None:
+            payload["forensics"] = self.forensics
+        return payload
 
 
 def _as_utc(value: datetime | None) -> datetime | None:

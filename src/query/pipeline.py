@@ -32,9 +32,17 @@ from src.db.models import (
 from src.db.session import SessionLocal
 from src.features import ocr as ocr_module
 from src.features import whisper_asr
+from src.features.dinov2_vlm import (
+    analyze_query_visual_semantics,
+    compute_dinov2_structural_similarity,
+)
 from src.features.openclip_embed import embed_images
 from src.features.phash import compute_phash, compute_phash_variants
-from src.indexing.faiss_index import INDEX_PATH, load_or_create_index
+from src.indexing.faiss_index import (
+    INDEX_PATH,
+    load_or_create_index,
+    reconstruct_vectors,
+)
 from src.preprocessing import ffmpeg_utils
 from src.preprocessing.keyframes import extract_keyframes
 from src.retrieval.candidate_retrieval import stage1_fast_candidates
@@ -47,10 +55,12 @@ from src.retrieval.reranking import (
     temporal_alignment_ratio,
     visual_similarity_score,
 )
+from src.retrieval.temporal_matrix import compute_spatio_temporal_alignment
 from src.retrieval.text_similarity import text_similarity, token_set
 from src.storage.remote import pull
 from src.verification.claim_extraction import extract_claim
 from src.verification.decision_logic import EvidenceReport, decide
+from src.verification.forensics import analyze_forensics
 
 MAX_OCR_FRAMES_PER_QUERY = 8
 
@@ -157,13 +167,14 @@ def _process_query(query: QueryPost, db: Session) -> EvidenceReport:
         db, index, query_embeddings, query_phash_variants
     )
 
-    # --- Stage 2: multimodal reranking (Sec 5.10.2) ---
+    # --- Stage 2: multimodal reranking with ViSiL Spatio-Temporal Matrix + DINOv2 (Sec 5.10.2) ---
     weights = get_active_weights(db)
     candidate_rows: list[RetrievalCandidate] = []
     videos_by_id: dict[uuid.UUID, Video] = {}
 
     query_has_transcript = bool(token_set(query_transcript_text))
     query_has_ocr = bool(token_set(query_ocr_text))
+    query_frame_paths = [kf.frame_path for kf in keyframes]
 
     for video_id, signal in candidates.items():
         video = db.get(Video, video_id)
@@ -171,11 +182,42 @@ def _process_query(query: QueryPost, db: Session) -> EvidenceReport:
             continue
         videos_by_id[video_id] = video
 
-        visual_score = visual_similarity_score(
+        # 1. Stage-1 baseline frame similarity score
+        stage1_visual = visual_similarity_score(
             signal["frame_similarities"],
             len(keyframes),
             settings.visual_similarity_floor,
         )
+
+        # 2. Full Spatio-Temporal Similarity Matrix Alignment (ViSiL Chamfer + Smith-Waterman)
+        # Reconstruct all candidate keyframe vectors directly from FAISS in memory (zero Drive I/O)
+        ordered_cand_kfs = sorted(video.keyframes, key=lambda k: float(k.timestamp_seconds))
+        cand_vec_ids = [
+            int(k.faiss_vector_id) for k in ordered_cand_kfs if k.faiss_vector_id is not None
+        ]
+        reconstructed = reconstruct_vectors(index, cand_vec_ids)
+        if reconstructed and len(query_embeddings) > 0:
+            cand_matrix = np.stack(
+                [reconstructed[vid] for vid in cand_vec_ids if vid in reconstructed],
+                axis=0,
+            )
+            st_result = compute_spatio_temporal_alignment(
+                query_embeddings,
+                cand_matrix,
+                floor=settings.visual_similarity_floor,
+            )
+            visual_score = max(stage1_visual, st_result.combined_visual_score)
+            matrix_temp_align = st_result.temporal_alignment
+        else:
+            visual_score = stage1_visual
+            matrix_temp_align = 0.0
+
+        # 3. Optional DINOv2 Structural Reranking when candidate keyframes exist locally
+        cand_frame_paths = [Path(k.frame_path) for k in ordered_cand_kfs]
+        dino_score = compute_dinov2_structural_similarity(query_frame_paths, cand_frame_paths)
+        if dino_score is not None:
+            visual_score = float(0.75 * visual_score + 0.25 * dino_score)
+
         hash_score = soft_hash_similarity_score(
             signal["hash_matches"],
             signal.get("best_hash_distances"),
@@ -202,7 +244,7 @@ def _process_query(query: QueryPost, db: Session) -> EvidenceReport:
             signal.get("matched_visual_timestamps", []), key=lambda item: item[0]
         )
         ordered_ts = [timestamp for _, timestamp in matched_timestamps]
-        temp_align = temporal_alignment_ratio(ordered_ts)
+        temp_align = max(temporal_alignment_ratio(ordered_ts), matrix_temp_align)
 
         rerank_scores = RerankScores(
             visual_score=visual_score,
@@ -229,7 +271,7 @@ def _process_query(query: QueryPost, db: Session) -> EvidenceReport:
             ocr_score=ocr_score,
             metadata_score=meta_score,
             final_score=final_score,
-            temporal_consistent=check_temporal_consistency(ordered_ts),
+            temporal_consistent=check_temporal_consistency(ordered_ts) or (temp_align >= 0.70),
         )
         db.add(row)
         candidate_rows.append(row)
@@ -246,7 +288,7 @@ def _process_query(query: QueryPost, db: Session) -> EvidenceReport:
         videos_by_id.get(best_candidate.video_id) if best_candidate is not None else None
     )
 
-    # --- Claim extraction (Sec 5.11) ---
+    # --- Claim extraction + VLM Zero-Shot Visual Grounding (Sec 5.11) ---
     reference_time = (
         query.post_timestamp or query.submitted_at or datetime.now(timezone.utc)
     )
@@ -256,13 +298,50 @@ def _process_query(query: QueryPost, db: Session) -> EvidenceReport:
         transcript_text=query_transcript_text,
         post_timestamp=reference_time,
     )
+    vlm_analysis = analyze_query_visual_semantics(
+        query_embeddings, caption_text=query.caption_text
+    )
+    # If text-based claim extraction found no explicit event keyword in caption/OCR/ASR,
+    # fall back to the VLM's zero-shot visual event classification when high-confidence.
+    if (
+        claim.claimed_event_category is None
+        and vlm_analysis.inferred_category is not None
+        and vlm_analysis.category_confidence >= 0.45
+    ):
+        claim.claimed_event_category = vlm_analysis.inferred_category
+
     query.claimed_date = claim.claimed_date
     query.claimed_location = claim.claimed_location
     query.claimed_event_category = claim.claimed_event_category
     db.commit()
 
-    # --- Decision (Sec 5.12) ---
+    # --- Decision + Forensic / AI-Misinformation Analysis (Sec 5.12) ---
     report = decide(best_candidate, best_video, claim)
+    forensics = analyze_forensics(
+        claim=claim,
+        vlm_analysis=vlm_analysis,
+        query_frame_paths=query_frame_paths,
+        query_transcript=query_transcript_text,
+        query_ocr=query_ocr_text,
+        matched_video=best_video,
+        visual_score=float(best_candidate.visual_score or 0.0) if best_candidate else 0.0,
+        transcript_score=float(best_candidate.transcript_score or 0.0) if best_candidate else 0.0,
+        ocr_score=float(best_candidate.ocr_score or 0.0) if best_candidate else 0.0,
+    )
+    report.forensics = {
+        **forensics.to_dict(),
+        "vlm_inferred_category": (
+            vlm_analysis.inferred_category.value if vlm_analysis.inferred_category else None
+        ),
+        "vlm_category_confidence": round(vlm_analysis.category_confidence, 4),
+        "vlm_visual_caption_consistency": round(vlm_analysis.visual_caption_consistency, 4),
+    }
+    for flag in forensics.manipulation_flags:
+        warning_msg = f"forensic_alert: {flag}"
+        if warning_msg not in report.warnings:
+            report.warnings.append(warning_msg)
+    if forensics.forensic_summary:
+        report.explanation = f"{report.explanation} [Forensics: {forensics.forensic_summary}]"
     db.add(
         Decision(
             query_id=query.query_id,

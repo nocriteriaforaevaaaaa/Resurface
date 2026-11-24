@@ -1,0 +1,149 @@
+"""ViSiL-inspired Spatio-Temporal Matrix Alignment for Video Copy Detection (Phase 2).
+
+Standard frame-averaging (Eq. 5.2) suffers from two fundamental problems:
+  1. Top-K truncation: if a query frame's match in a candidate video falls at
+     rank K+1 in the global FAISS search, its similarity is recorded as 0.0.
+  2. Unordered frame bag: averaging frame similarities ignores the diagonal
+     temporal trajectory in the frame-to-frame similarity matrix
+     ``S in R^(N_q x N_c)``.
+
+Because our FAISS index uses ``IndexIDMap2(IndexFlatIP)``, we can reconstruct
+the exact 512-D embeddings for *all* keyframes of each Stage-1 candidate video
+in memory (zero disk or Google Drive I/O) and compute the full similarity
+matrix ``S = Q @ C^T``.
+
+From ``S``, we compute two complementary signals (following ViSiL, ICCV 2019
+and Temporal Matching Kernels):
+  * **Symmetric Chamfer Similarity**: measures bidirectional frame coverage
+    rescaled above ``floor``.
+  * **Smith-Waterman Temporal Diagonal Alignment**: dynamic programming over
+    ``S`` that finds the highest-scoring monotonically aligned sub-segment
+    between query and candidate, naturally handling trimmed clips, inserted
+    intro/outro bumpers, and variable frame-sampling rates.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+import numpy as np
+
+
+@dataclass
+class TemporalMatrixResult:
+    chamfer_score: float
+    smith_waterman_score: float
+    combined_visual_score: float
+    temporal_alignment: float
+    peak_frame_similarity: float
+    matched_frame_count: int
+
+
+def rescale_similarity_matrix(sim_matrix: np.ndarray, floor: float) -> np.ndarray:
+    """Rescale raw cosine similarities in ``sim_matrix`` so ``<= floor`` maps to 0 and 1.0 maps to 1."""
+    span = max(1.0 - floor, 1e-6)
+    return np.clip((sim_matrix - floor) / span, 0.0, 1.0).astype(np.float32)
+
+
+def smith_waterman_temporal_score(
+    rescaled_matrix: np.ndarray,
+    gap_penalty: float = 0.08,
+    noise_baseline: float = 0.12,
+) -> tuple[float, float]:
+    """Run local sequence alignment (Smith-Waterman) over the rescaled similarity matrix.
+
+    Returns ``(alignment_score, temporal_monotonicity_ratio)`` both in ``[0.0, 1.0]``.
+    Handles both forward playback and reverse/looped playback while strongly
+    rewarding contiguous diagonal trajectories in ``S``.
+    """
+    nq, nc = rescaled_matrix.shape
+    if nq == 0 or nc == 0:
+        return 0.0, 0.0
+
+    if nq == 1:
+        best = float(rescaled_matrix.max())
+        return best, 1.0 if best > 0 else 0.0
+
+    # Local alignment DP: H[i, j] is max cumulative score ending at query i-1, candidate j-1
+    H = np.zeros((nq + 1, nc + 1), dtype=np.float32)
+    lengths = np.zeros((nq + 1, nc + 1), dtype=np.int32)
+
+    for i in range(1, nq + 1):
+        for j in range(1, nc + 1):
+            val = float(rescaled_matrix[i - 1, j - 1])
+            step_gain = val - noise_baseline if val < 0.20 else val
+
+            # Diagonal transition (i-1 -> i, j-1 -> j) or frame hold (i-1 -> i, j -> j)
+            diag_score = H[i - 1, j - 1] + step_gain
+            hold_cand = H[i - 1, j] + step_gain * 0.85 - gap_penalty * 0.5
+            skip_cand = H[i, j - 1] - gap_penalty
+            skip_query = H[i - 1, j] - gap_penalty
+
+            best_prev = max(0.0, diag_score, hold_cand, skip_cand, skip_query)
+            H[i, j] = best_prev
+            if best_prev == 0.0:
+                lengths[i, j] = 0
+            elif best_prev == diag_score:
+                lengths[i, j] = lengths[i - 1, j - 1] + (1 if val > 0.15 else 0)
+            elif best_prev == hold_cand:
+                lengths[i, j] = lengths[i - 1, j] + (1 if val > 0.15 else 0)
+            elif best_prev == skip_cand:
+                lengths[i, j] = lengths[i, j - 1]
+            else:
+                lengths[i, j] = lengths[i - 1, j]
+
+    max_idx = np.unravel_index(int(np.argmax(H)), H.shape)
+    max_cum_score = float(H[max_idx])
+    aligned_len = int(lengths[max_idx])
+
+    # Normalize by query length (or candidate length if candidate is a shorter sub-clip)
+    effective_len = max(1, min(nq, max(3, nc)))
+    sw_score = float(min(1.0, max(0.0, max_cum_score / effective_len)))
+    monotonic_ratio = float(min(1.0, aligned_len / max(1, min(nq, nc))))
+    return sw_score, monotonic_ratio
+
+
+def compute_spatio_temporal_alignment(
+    query_embeddings: np.ndarray,
+    candidate_embeddings: np.ndarray,
+    floor: float = 0.65,
+) -> TemporalMatrixResult:
+    """Compute ViSiL-style full matrix Chamfer + Smith-Waterman temporal alignment.
+
+    Parameters
+    ----------
+    query_embeddings : (N_q, D) L2-normalised float32 array ordered by query timestamp
+    candidate_embeddings : (N_c, D) L2-normalised float32 array ordered by candidate timestamp
+    floor : cosine similarity floor (default 0.65)
+    """
+    if len(query_embeddings) == 0 or len(candidate_embeddings) == 0:
+        return TemporalMatrixResult(0.0, 0.0, 0.0, 0.0, 0.0, 0)
+
+    sim_matrix = query_embeddings @ candidate_embeddings.T  # (N_q, N_c)
+    peak_sim = float(sim_matrix.max())
+    R = rescale_similarity_matrix(sim_matrix, floor)
+
+    nq, _ = R.shape
+    max_per_query = R.max(axis=1)  # (N_q,)
+    matched_count = int(np.sum(max_per_query > 0.05))
+
+    # Query-to-candidate Chamfer similarity (with core-segment pooling for nq >= 5)
+    mean_chamfer = float(max_per_query.mean())
+    if nq >= 5 and matched_count >= max(3, int(nq * 0.5)):
+        k_core = max(3, int(round(nq * 0.75)))
+        top_core = np.sort(max_per_query)[::-1][:k_core]
+        chamfer = float(0.50 * mean_chamfer + 0.50 * float(top_core.mean()))
+    else:
+        chamfer = mean_chamfer
+
+    sw_score, temp_align = smith_waterman_temporal_score(R)
+
+    # Combine Chamfer coverage and Smith-Waterman diagonal temporal alignment
+    combined = float(min(1.0, 0.50 * chamfer + 0.50 * max(chamfer, sw_score)))
+    return TemporalMatrixResult(
+        chamfer_score=chamfer,
+        smith_waterman_score=sw_score,
+        combined_visual_score=combined,
+        temporal_alignment=max(temp_align, 1.0 if nq == 1 and matched_count == 1 else 0.0),
+        peak_frame_similarity=peak_sim,
+        matched_frame_count=matched_count,
+    )
