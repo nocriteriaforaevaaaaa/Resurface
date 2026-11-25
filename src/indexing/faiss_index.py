@@ -51,12 +51,17 @@ def save_index(index: faiss.Index, path: Path = INDEX_PATH) -> None:
 def add_vectors(index: faiss.Index, ids: np.ndarray, vectors: np.ndarray) -> None:
     """ids: (N,) int64 array of faiss_vector_id values; vectors: (N, D) float32, L2-normalised."""
     with _lock:
+        faiss.omp_set_num_threads(1)  # per-thread setting, see search()
         index.add_with_ids(vectors.astype("float32"), ids.astype("int64"))
 
 
 def search(index: faiss.Index, query_vectors: np.ndarray, top_k: int | None = None) -> tuple[np.ndarray, np.ndarray]:
     """Returns (distances, ids) both shaped (Nq, top_k). Distances are cosine similarities."""
     top_k = top_k or settings.faiss_top_k
+    # omp_set_num_threads is per-thread: the module-level call above only covers the importing
+    # (main) thread. The API runs queries in a worker thread, where faiss would otherwise use
+    # all cores and deadlock against torch's OpenMP runtime on macOS (search never returns).
+    faiss.omp_set_num_threads(1)
     distances, ids = index.search(query_vectors.astype("float32"), top_k)
     return distances, ids
 
