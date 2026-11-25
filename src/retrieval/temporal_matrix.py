@@ -39,9 +39,16 @@ class TemporalMatrixResult:
 
 
 def rescale_similarity_matrix(sim_matrix: np.ndarray, floor: float) -> np.ndarray:
-    """Rescale raw cosine similarities in ``sim_matrix`` so ``<= floor`` maps to 0 and 1.0 maps to 1."""
+    """Rescale raw cosine similarities in ``sim_matrix`` so ``<= floor`` maps to 0 and 1.0 maps to 1.
+
+    Uses a mild concave power curve (gamma=0.75) above ``floor`` so genuine sub-clips
+    subjected to heavy photometric/color-LUT/sepia filters or mirror+watermark edits
+    (which sit around cosine 0.72-0.82) are not compressed near zero while keeping all
+    unrelated frames (<= floor) strictly at 0.0.
+    """
     span = max(1.0 - floor, 1e-6)
-    return np.clip((sim_matrix - floor) / span, 0.0, 1.0).astype(np.float32)
+    linear = np.clip((sim_matrix - floor) / span, 0.0, 1.0).astype(np.float32)
+    return np.power(linear, 0.75).astype(np.float32)
 
 
 def smith_waterman_temporal_score(
@@ -158,6 +165,15 @@ def compute_spatio_temporal_alignment(
     # matching a single static candidate frame repeatedly cannot inflate sw_score.
     capped_sw = min(sw_score, chamfer + 0.15)
     combined = float(min(1.0, 0.55 * chamfer + 0.45 * max(chamfer, capped_sw)))
+
+    # Multi-Frame Chronological Sequence Synergy:
+    # When a multi-frame query (nq >= 3) has >= 75% of its frames matching above the
+    # similarity floor in monotonic chronological order (temp_align >= 0.75) with a
+    # strong anchor peak (>= 0.76), reward the contiguous spatio-temporal trajectory.
+    coverage_ratio = matched_count / max(nq, 1)
+    if nq >= 3 and coverage_ratio >= 0.75 and temp_align >= 0.75 and peak_sim >= 0.76:
+        combined = float(min(1.0, combined + 0.15 * coverage_ratio * temp_align))
+
     return TemporalMatrixResult(
         chamfer_score=chamfer,
         smith_waterman_score=sw_score,

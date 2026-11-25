@@ -86,17 +86,45 @@ def compute_phash(image_path: Path, hash_size: int = 8) -> str:
         return str(imagehash.phash(clean, hash_size=hash_size))
 
 
+def gray_world_balance(img: Image.Image) -> Image.Image:
+    """Apply Gray-World white-balance normalisation to counter sepia/color-graded filters."""
+    arr = np.asarray(img.convert("RGB"), dtype=np.float32)
+    means = arr.mean(axis=(0, 1), keepdims=True)
+    gray = float(means.mean())
+    if gray < 1.0:
+        return img
+    balanced = np.clip(arr * (gray / np.maximum(means, 1.0)), 0.0, 255.0).astype(np.uint8)
+    return Image.fromarray(balanced)
+
+
 def compute_phash_variants(image_path: Path, hash_size: int = 8) -> list[str]:
-    """Return deduplicated pHash variants for query-side invariance to borders, crops, and flips."""
+    """Return deduplicated pHash variants for query-side invariance to borders, crops, flips, and color filters."""
     image_path = ensure_local(image_path)
     with Image.open(image_path) as img:
         raw_rgb = img.convert("RGB")
         clean = strip_solid_borders(raw_rgb)
-        cropped = center_crop(clean, keep_ratio=0.85)
+        cropped85 = center_crop(clean, keep_ratio=0.85)
+        cropped78 = center_crop(clean, keep_ratio=0.78)
         flipped = ImageOps.mirror(clean)
+        flipped_crop85 = center_crop(flipped, keep_ratio=0.85)
+        flipped_crop78 = center_crop(flipped, keep_ratio=0.78)
+        gw_clean = gray_world_balance(clean)
+        gw_flipped = gray_world_balance(flipped)
+        gw_flipped_crop82 = center_crop(gw_flipped, keep_ratio=0.82)
 
         variants: list[str] = []
-        for view in (clean, raw_rgb, cropped, flipped):
+        for view in (
+            clean,
+            raw_rgb,
+            cropped85,
+            cropped78,
+            flipped,
+            flipped_crop85,
+            flipped_crop78,
+            gw_clean,
+            gw_flipped,
+            gw_flipped_crop82,
+        ):
             h_str = str(imagehash.phash(view, hash_size=hash_size))
             if h_str not in variants:
                 variants.append(h_str)

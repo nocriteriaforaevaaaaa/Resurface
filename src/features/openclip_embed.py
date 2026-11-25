@@ -9,7 +9,7 @@ import torch
 from PIL import Image, ImageOps
 
 from src.config import settings
-from src.features.phash import center_crop, strip_solid_borders
+from src.features.phash import center_crop, gray_world_balance, strip_solid_borders
 from src.storage.remote import ensure_local
 
 
@@ -85,6 +85,62 @@ def embed_images(image_paths: list[Path], *, multi_view: bool = False) -> np.nda
     pooled = (grouped * view_weights).sum(dim=1)
     pooled = pooled / pooled.norm(dim=-1, keepdim=True)
     return pooled.cpu().numpy().astype("float32")
+
+
+def embed_images_views(image_paths: list[Path]) -> list[np.ndarray]:
+    """Return a list of (N, 512) L2-normalised OpenCLIP embedding matrices across
+    canonical geometric & photometric views:
+      0. Clean border-stripped full frame
+      1. Multi-view pooled (clean + 85% crop + horizontal flip)
+      2. Horizontally flipped + 82% cropped + Gray-World color-balanced view
+         (Recovers clips that were simultaneously mirrored, color-graded/sepia,
+         and watermarked/subtitled on the edges).
+    """
+    if not image_paths:
+        empty = np.empty((0, 512), dtype=np.float32)
+        return [empty, empty, empty]
+
+    model, preprocess, device = _load_model()
+    image_paths = [ensure_local(p) for p in image_paths]
+
+    view_weights = torch.tensor([0.55, 0.30, 0.15], device=device).view(1, 3, 1)
+    all_views = []
+    for p in image_paths:
+        with Image.open(p) as img:
+            clean = strip_solid_borders(img)
+            cropped = center_crop(clean, keep_ratio=0.85)
+            flipped = ImageOps.mirror(clean)
+            flip_crop_gw = gray_world_balance(center_crop(flipped, keep_ratio=0.82))
+            all_views.extend(
+                [
+                    preprocess(clean),
+                    preprocess(cropped),
+                    preprocess(flipped),
+                    preprocess(flip_crop_gw),
+                ]
+            )
+
+    raw_chunks = []
+    chunk_size = 20  # 5 frames * 4 views per chunk
+    with torch.no_grad():
+        for i in range(0, len(all_views), chunk_size):
+            batch = torch.stack(all_views[i : i + chunk_size]).to(device)
+            chunk_feat = model.encode_image(batch)
+            chunk_feat = chunk_feat / chunk_feat.norm(dim=-1, keepdim=True)
+            raw_chunks.append(chunk_feat)
+        raw_features = torch.cat(raw_chunks, dim=0)
+        n = len(image_paths)
+        grouped = raw_features.view(n, 4, -1)
+        clean_feats = grouped[:, 0, :]
+        pooled = (grouped[:, :3, :] * view_weights).sum(dim=1)
+        pooled = pooled / pooled.norm(dim=-1, keepdim=True)
+        flip_gw_feats = grouped[:, 3, :]
+
+    return [
+        clean_feats.cpu().numpy().astype("float32"),
+        pooled.cpu().numpy().astype("float32"),
+        flip_gw_feats.cpu().numpy().astype("float32"),
+    ]
 
 
 def video_level_similarity(query_embeddings: np.ndarray, candidate_embeddings: np.ndarray) -> float:

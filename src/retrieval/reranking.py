@@ -48,7 +48,7 @@ class RerankScores:
         # consistent, OR if at least one perceptual hash matched alongside moderate visual
         # similarity (typical when a 30s query slice overlaps only 2-3 keyframes of a long
         # repository video), transfer partial hash weight to the visual channel.
-        if self.hash_score < 0.35 and self.visual_score >= 0.45 and temporal_alignment >= 0.65:
+        if self.hash_score < 0.35 and self.visual_score >= 0.38 and temporal_alignment >= 0.65:
             transfer = w_hash * 0.90 * temporal_alignment
             w_vis += transfer
             w_hash -= transfer
@@ -62,8 +62,10 @@ class RerankScores:
         effective_visual = self.visual_score
         if self.hash_score >= 0.12 and self.visual_score >= 0.38:
             effective_visual = min(1.0, self.visual_score + 0.18)
-        elif self.visual_score >= 0.54 and temporal_alignment >= 0.75:
-            effective_visual = min(1.0, self.visual_score + 0.06)
+        elif self.hash_score >= 0.12 and self.visual_score >= 0.25 and temporal_alignment >= 0.75:
+            effective_visual = min(1.0, self.visual_score + 0.22)
+        elif self.visual_score >= 0.48 and temporal_alignment >= 0.75:
+            effective_visual = min(1.0, self.visual_score + 0.08)
 
         active_sum = w_vis + w_hash + w_tr + w_ocr + w_meta
         if active_sum <= 1e-6:
