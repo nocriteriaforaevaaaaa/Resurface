@@ -17,6 +17,50 @@ class QueryStatusResponse(BaseModel):
     label: str | None = None
 
 
+class CandidateMetricResponse(BaseModel):
+    rank: int
+    video_id: str
+    title: str | None = None
+    source_name: str | None = None
+    source_url: str | None = None
+    publication_date: datetime | None = None
+    location_text: str | None = None
+    event_category: str | None = None
+    transcript_text: str | None = None
+    ocr_text: str | None = None
+    final_score: float = 0.0
+    visual_score: float = 0.0
+    hash_score: float = 0.0
+    transcript_score: float = 0.0
+    ocr_score: float = 0.0
+    metadata_score: float = 0.0
+    hash_matches: int = 0
+    visual_frame_matches: int = 0
+    temporal_consistent: bool = False
+
+
+class QueryDiagnosticsResponse(BaseModel):
+    caption_text: str | None = None
+    ocr_text: str | None = None
+    transcript_text: str | None = None
+    transcript_language: str | None = None
+    keyframe_count: int = 0
+    post_timestamp: datetime | None = None
+    claimed_date: datetime | None = None
+    claimed_location: str | None = None
+    claimed_event_category: str | None = None
+    matched_title: str | None = None
+    matched_source_name: str | None = None
+    matched_source_tier: int | None = None
+    matched_publication_date: datetime | None = None
+    matched_location: str | None = None
+    matched_event_category: str | None = None
+    matched_transcript_text: str | None = None
+    matched_ocr_text: str | None = None
+    min_final_score_threshold: float = 0.55
+    visual_similarity_floor: float = 0.65
+
+
 class EvidenceReportResponse(BaseModel):
     query_id: str
     label: str
@@ -29,6 +73,8 @@ class EvidenceReportResponse(BaseModel):
     explanation: str
     warnings: list[str] = []
     forensics: dict | None = None
+    diagnostics: QueryDiagnosticsResponse | None = None
+    candidates: list[CandidateMetricResponse] = []
 
 
 class HealthResponse(BaseModel):

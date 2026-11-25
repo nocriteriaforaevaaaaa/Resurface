@@ -275,9 +275,11 @@ def _process_query(
             )
             best_matrix_vis = 0.0
             matrix_temp_align = 0.0
-            for q_mat in (query_view_matrices or [query_embeddings]):
-                if len(q_mat) != len(query_embeddings):
-                    continue
+            view_list = [
+                q_mat for q_mat in (query_view_matrices or [query_embeddings])
+                if len(q_mat) == len(query_embeddings)
+            ]
+            for q_mat in view_list:
                 st_res = compute_spatio_temporal_alignment(
                     q_mat,
                     cand_matrix,
@@ -290,6 +292,22 @@ def _process_query(
                     best_matrix_vis = st_res.combined_visual_score
                 if st_res.temporal_alignment > matrix_temp_align:
                     matrix_temp_align = st_res.temporal_alignment
+
+            # Per-frame view-invariant envelope alignment: handles stitched/mashup
+            # clips where some shots are unmirrored and other shots are mirrored/color-graded.
+            if len(view_list) > 1:
+                from src.retrieval.temporal_matrix import compute_multiview_envelope_alignment
+
+                st_env = compute_multiview_envelope_alignment(
+                    view_list,
+                    cand_matrix,
+                    floor=settings.visual_similarity_floor,
+                )
+                if st_env.combined_visual_score > best_matrix_vis:
+                    best_matrix_vis = st_env.combined_visual_score
+                if st_env.temporal_alignment > matrix_temp_align:
+                    matrix_temp_align = st_env.temporal_alignment
+
             visual_score = max(stage1_visual, best_matrix_vis)
         else:
             visual_score = stage1_visual

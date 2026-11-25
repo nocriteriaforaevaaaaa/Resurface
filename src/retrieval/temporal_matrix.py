@@ -182,3 +182,68 @@ def compute_spatio_temporal_alignment(
         peak_frame_similarity=peak_sim,
         matched_frame_count=matched_count,
     )
+
+
+def compute_multiview_envelope_alignment(
+    query_view_matrices: list[np.ndarray],
+    candidate_embeddings: np.ndarray,
+    floor: float = 0.65,
+) -> TemporalMatrixResult:
+    """Compute spatio-temporal alignment over the per-frame view envelope ``S_max = max_v (Q_v @ C^T)``.
+
+    Handles composite/stitched mashup clips where different sub-segments have different
+    transforms applied (e.g. Segment 1 is unflipped with a text overlay while Segment 2
+    is horizontally mirrored, sped up, and color-filtered). Also performs partial-clip
+    segment pooling so a candidate video that supplies >= 50% (at least 3 frames) of a
+    multi-event mashup is not diluted by frames belonging to a second stitched event.
+    """
+    if not query_view_matrices or len(candidate_embeddings) == 0:
+        return TemporalMatrixResult(0.0, 0.0, 0.0, 0.0, 0.0, 0)
+
+    sim_matrices = [q_mat @ candidate_embeddings.T for q_mat in query_view_matrices]
+    sim_matrix = np.maximum.reduce(sim_matrices)  # (N_q, N_c)
+    peak_sim = float(sim_matrix.max())
+    R = rescale_similarity_matrix(sim_matrix, floor)
+
+    nq, nc = R.shape
+    max_per_query = R.max(axis=1)
+    matched_count = int(np.sum(max_per_query > 0.05))
+
+    mean_chamfer = float(max_per_query.mean())
+    sorted_q = np.sort(max_per_query)[::-1]
+    if nq >= 5 and matched_count >= max(3, int(nq * 0.5)):
+        # Partial-clip / mashup segment pooling: if at least 60% (or >=4) frames match
+        # strongly (mean of top-K >= 0.42), weight the matched segment more strongly so
+        # a 2-event stitched compilation still flags the primary archival source.
+        k_core = max(3, int(round(nq * 0.75)))
+        top_core = sorted_q[:k_core]
+        core_mean = float(top_core.mean())
+        if matched_count >= 4 and core_mean >= 0.42 and peak_sim >= 0.78:
+            chamfer = float(0.30 * mean_chamfer + 0.70 * core_mean)
+        else:
+            chamfer = float(0.50 * mean_chamfer + 0.50 * core_mean)
+    else:
+        chamfer = mean_chamfer
+
+    sw_score, temp_align = smith_waterman_temporal_score(R)
+    capped_sw = min(sw_score, chamfer + 0.15)
+    combined = float(min(1.0, 0.55 * chamfer + 0.45 * max(chamfer, capped_sw)))
+
+    coverage_ratio = matched_count / max(nq, 1)
+    if nq >= 3 and coverage_ratio >= 0.65 and peak_sim >= 0.78 and matched_count >= 4:
+        # For stitched mashups where 4+ frames match one video across non-monotonic jump cuts,
+        # grant a partial multi-frame segment boost when distinct candidate frames are hit.
+        best_c_indices = set(int(idx) for idx in np.argmax(R, axis=1)[max_per_query > 0.15])
+        if len(best_c_indices) >= 2:
+            eff_align = max(temp_align, 0.75)
+            combined = float(min(1.0, combined + 0.15 * coverage_ratio * eff_align))
+            temp_align = max(temp_align, eff_align)
+
+    return TemporalMatrixResult(
+        chamfer_score=chamfer,
+        smith_waterman_score=sw_score,
+        combined_visual_score=combined,
+        temporal_alignment=temp_align,
+        peak_frame_similarity=peak_sim,
+        matched_frame_count=matched_count,
+    )

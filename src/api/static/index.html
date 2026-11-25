@@ -359,6 +359,171 @@
       line-height: 1.55;
     }
 
+    .diag-section {
+      border-top: 1px solid var(--border);
+      padding-top: 16px;
+      display: grid;
+      gap: 14px;
+    }
+
+    .diag-title {
+      font-size: 12px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      font-weight: 800;
+      color: var(--accent-2);
+      margin: 0;
+    }
+
+    .diag-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .diag-box {
+      padding: 11px 12px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: rgba(7, 11, 22, 0.38);
+      font-size: 13px;
+    }
+
+    .diag-box span {
+      display: block;
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .diag-box strong {
+      color: var(--text);
+      font-weight: 650;
+      overflow-wrap: anywhere;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: rgba(7, 11, 22, 0.38);
+    }
+
+    table.rank-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+      text-align: left;
+    }
+
+    table.rank-table th, table.rank-table td {
+      padding: 10px 12px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+      white-space: nowrap;
+    }
+
+    table.rank-table th {
+      font-size: 10.5px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.025);
+    }
+
+    table.rank-table td.title-cell {
+      white-space: normal;
+      min-width: 220px;
+      max-width: 320px;
+      line-height: 1.35;
+    }
+
+    table.rank-table tr.pass-row {
+      background: rgba(74, 222, 128, 0.06);
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .badge.ok { background: rgba(74, 222, 128, 0.16); color: var(--success); }
+    .badge.warn { background: rgba(255, 200, 87, 0.16); color: var(--warning); }
+    .badge.bad { background: rgba(255, 107, 129, 0.16); color: var(--danger); }
+
+    .compare-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .compare-card {
+      padding: 15px;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: rgba(7, 11, 22, 0.42);
+      display: grid;
+      gap: 10px;
+      align-content: start;
+    }
+
+    .compare-card h4 {
+      margin: 0;
+      font-size: 12px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--accent);
+    }
+
+    .compare-card.archival h4 {
+      color: var(--accent-2);
+    }
+
+    .kv-row {
+      display: grid;
+      gap: 3px;
+      font-size: 12.5px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.1);
+      padding-bottom: 7px;
+    }
+
+    .kv-row:last-child {
+      border-bottom: 0;
+      padding-bottom: 0;
+    }
+
+    .kv-row span {
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .kv-row strong, .kv-row div {
+      color: var(--text);
+      line-height: 1.45;
+      overflow-wrap: anywhere;
+    }
+
+    .reasoning-list {
+      margin: 0;
+      padding: 12px 16px 12px 30px;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: rgba(7, 11, 22, 0.42);
+      font-size: 13px;
+      line-height: 1.65;
+      color: #d6e0f5;
+    }
+
+    @media (max-width: 720px) {
+      .compare-grid, .diag-grid { grid-template-columns: 1fr; }
+    }
+
     .notes {
       margin-top: 24px;
       display: grid;
@@ -460,6 +625,37 @@
 
         <div class="explanation" id="explanation">—</div>
         <ul class="warnings hidden" id="warnings"></ul>
+
+        <div class="diag-section" id="diag-section">
+          <h3 class="diag-title">Side-by-Side Evidence Comparison: Uploaded Video vs. Matched Archive Video</h3>
+          <div class="compare-grid" id="compare-grid"></div>
+
+          <h3 class="diag-title">Step-by-Step Verification &amp; Entailment Reasoning Chain (Why Old vs. New)</h3>
+          <ul class="reasoning-list" id="reasoning-list"></ul>
+
+          <h3 class="diag-title">Forensic &amp; Cross-Modal Entailment Metrics</h3>
+          <div class="diag-grid" id="diag-grid"></div>
+
+          <h3 class="diag-title">Stage-2 Multimodal Candidate Ranking Breakdown (Top 10)</h3>
+          <div class="table-wrap">
+            <table class="rank-table">
+              <thead>
+                <tr>
+                  <th>Rank</th>
+                  <th>Candidate Video &amp; Source</th>
+                  <th>Final Score</th>
+                  <th>Visual</th>
+                  <th>pHash (Hits)</th>
+                  <th>Transcript</th>
+                  <th>OCR</th>
+                  <th>Metadata</th>
+                  <th>Temporal</th>
+                </tr>
+              </thead>
+              <tbody id="rank-tbody"></tbody>
+            </table>
+          </div>
+        </div>
 
         <div class="actions">
           <button type="button" class="ghost" id="again">Analyse another video</button>
@@ -620,6 +816,164 @@
         warnings.classList.remove("hidden");
       } else {
         warnings.classList.add("hidden");
+      }
+
+      // Render extracted signals, claims, forensics & entailment diagnostics
+      const diagGrid = $("diag-grid");
+      diagGrid.innerHTML = "";
+      const diag = report.diagnostics || {};
+      const foren = report.forensics || {};
+      const ent = foren.entailment || {};
+      const threshold = diag.min_final_score_threshold ?? 0.55;
+
+      // 1. Side-by-Side Comparison Card (Uploaded Query vs. Matched/Top-1 Archive Video)
+      const compareGrid = $("compare-grid");
+      compareGrid.innerHTML = "";
+
+      const makeCard = (title, isArchival, rows) => {
+        const card = document.createElement("div");
+        card.className = `compare-card ${isArchival ? "archival" : ""}`;
+        const h4 = document.createElement("h4");
+        h4.textContent = title;
+        card.appendChild(h4);
+        rows.forEach(([k, v]) => {
+          const row = document.createElement("div");
+          row.className = "kv-row";
+          const sp = document.createElement("span");
+          sp.textContent = k;
+          const val = document.createElement("div");
+          val.textContent = v || "None";
+          row.appendChild(sp);
+          row.appendChild(val);
+          card.appendChild(row);
+        });
+        return card;
+      };
+
+      const queryRows = [
+        ["Submitted User Caption", diag.caption_text || "(Empty — no caption provided)"],
+        ["Extracted On-Screen OCR Text", diag.ocr_text || "(None detected in keyframes)"],
+        ["Extracted Whisper ASR Transcript", diag.transcript_text ? `${diag.transcript_text} [lang: ${diag.transcript_language || "auto"}]` : "(None — silent or ambient noise)"],
+        ["Inferred Claimed Event Category", diag.claimed_event_category ? `${diag.claimed_event_category} (VLM visual scene: ${foren.vlm_inferred_category || "—"} @ ${Math.round((foren.vlm_category_confidence || 0) * 100)}%)` : "None"],
+        ["Inferred Claimed Location", diag.claimed_location || "None (not specified in caption/OCR/ASR)"],
+        ["Inferred Claimed Date / Post Time", diag.claimed_date ? `${formatDate(diag.claimed_date)} (explicit/relative claim)` : (diag.post_timestamp ? `Post uploaded ${formatDate(diag.post_timestamp)} (no explicit date word)` : "None")],
+        ["Extracted Keyframes", `${diag.keyframe_count ?? 0} keyframes analysed`],
+      ];
+
+      const archivalHeader = report.matched_video_id
+        ? "Matched Historical Video (Verified Archive Source)"
+        : "Closest Archive Candidate (Below Match Threshold)";
+      const archivalRows = [
+        ["Archive Title", diag.matched_title || "No candidate"],
+        ["Source Channel & Reliability Tier", diag.matched_source_name ? `${diag.matched_source_name} (Tier ${diag.matched_source_tier ?? "—"})` : "—"],
+        ["Original Publication Date", diag.matched_publication_date ? formatDate(diag.matched_publication_date) : "—"],
+        ["Recorded Archive Location", diag.matched_location || "—"],
+        ["Recorded Event Category", diag.matched_event_category || "—"],
+        ["Archive On-Screen OCR Text", diag.matched_ocr_text || "(None recorded in archive keyframes)"],
+        ["Archive Whisper ASR Transcript", diag.matched_transcript_text || "(None — silent/ambient archive footage)"],
+      ];
+
+      compareGrid.appendChild(makeCard("Uploaded Query Video (Extracted Evidence)", false, queryRows));
+      compareGrid.appendChild(makeCard(archivalHeader, true, archivalRows));
+
+      // 2. Step-by-Step Verification & Reasoning Chain
+      const reasoningList = $("reasoning-list");
+      reasoningList.innerHTML = "";
+      const reasons = [];
+      if (report.explanation) {
+        reasons.push(`Decision Summary: ${report.explanation}`);
+      }
+      if (Array.isArray(ent.reasoning_chain)) {
+        ent.reasoning_chain.forEach((r) => reasons.push(r));
+      }
+      if (Array.isArray(ent.conflict_dimensions) && ent.conflict_dimensions.length) {
+        reasons.push(`Detected Context Conflicts: ${ent.conflict_dimensions.join(", ")}`);
+      }
+      if (foren.forensic_summary) {
+        reasons.push(`Forensic Manipulation Check: ${foren.forensic_summary}`);
+      }
+      if (!reasons.length) {
+        reasons.push("No additional reasoning steps recorded.");
+      }
+      reasons.forEach((r) => {
+        const li = document.createElement("li");
+        li.textContent = r;
+        reasoningList.appendChild(li);
+      });
+
+      // 3. Forensic & Entailment Metrics Grid
+      const diagItems = [
+        ["Forensic Taxonomy", ent.forensic_taxonomy || "—"],
+        ["Conflict Dimensions", Array.isArray(ent.conflict_dimensions) && ent.conflict_dimensions.length ? ent.conflict_dimensions.join(", ") : "None"],
+        ["Temporal Consistency", ent.temporal_consistency !== undefined ? `${(ent.temporal_consistency * 100).toFixed(0)}% (${ent.temporal_consistency})` : "—"],
+        ["Spatial (Location) Consistency", ent.spatial_consistency !== undefined ? `${(ent.spatial_consistency * 100).toFixed(0)}% (${ent.spatial_consistency})` : "—"],
+        ["Event Category Consistency", ent.event_consistency !== undefined ? `${(ent.event_consistency * 100).toFixed(0)}% (${ent.event_consistency})` : "—"],
+        ["Overall Context Entailment", ent.overall_context_entailment !== undefined ? `${(ent.overall_context_entailment * 100).toFixed(1)}%` : "—"],
+        ["VLM Visual Scene", foren.vlm_inferred_category ? `${foren.vlm_inferred_category} (${Math.round((foren.vlm_category_confidence || 0) * 100)}%)` : "—"],
+        ["Synthetic / AI Probability", foren.synthetic_media_probability !== undefined ? `${(foren.synthetic_media_probability * 100).toFixed(1)}% (FFT: ${foren.spectral_anomaly_score ?? 0})` : "—"],
+        ["Audio Tampering Suspected", foren.audio_tampering_suspected ? "YES (Diverges from original)" : "No"],
+        ["Overlay Tampering Suspected", foren.overlay_tampering_suspected ? "YES (Modified banner/subtitle)" : "No"],
+        ["Manipulation Flags", Array.isArray(foren.manipulation_flags) && foren.manipulation_flags.length ? foren.manipulation_flags.join(", ") : "None"],
+        ["Match Gate Threshold", `>= ${(threshold * 100).toFixed(0)}% (${threshold.toFixed(2)}) · Floor=${diag.visual_similarity_floor ?? 0.65}`],
+      ];
+
+      diagItems.forEach(([label, val]) => {
+        const box = document.createElement("div");
+        box.className = "diag-box";
+        const sp = document.createElement("span");
+        sp.textContent = label;
+        const st = document.createElement("strong");
+        st.textContent = val;
+        box.appendChild(sp);
+        box.appendChild(st);
+        diagGrid.appendChild(box);
+      });
+
+      // 4. Render Stage-2 Candidate Ranking Table (with expandable/hover OCR & Transcript preview)
+      const tbody = $("rank-tbody");
+      tbody.innerHTML = "";
+      const cands = Array.isArray(report.candidates) ? report.candidates : [];
+      if (!cands.length) {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `<td colspan="9" class="muted">No candidates retrieved from FAISS/pHash.</td>`;
+        tbody.appendChild(tr);
+      } else {
+        cands.forEach((c) => {
+          const tr = document.createElement("tr");
+          const passed = (c.final_score || 0) >= threshold;
+          if (passed) tr.className = "pass-row";
+
+          const titleHtml = c.source_url
+            ? `<a href="${c.source_url}" target="_blank" rel="noreferrer" style="color:var(--accent);text-decoration:none;font-weight:650;">${c.title || c.video_id}</a>`
+            : `<strong>${c.title || c.video_id}</strong>`;
+          const metaSub = [c.source_name, formatDate(c.publication_date), c.location_text, c.event_category].filter(Boolean).join(" · ");
+          const textSub = [
+            c.ocr_text ? `OCR: "${c.ocr_text.slice(0, 70)}${c.ocr_text.length > 70 ? "…" : ""}"` : null,
+            c.transcript_text ? `ASR: "${c.transcript_text.slice(0, 80)}${c.transcript_text.length > 80 ? "…" : ""}"` : null,
+          ].filter(Boolean).join(" | ");
+
+          const finalBadgeCls = passed ? "ok" : (c.final_score >= threshold - 0.10 ? "warn" : "bad");
+          const tempBadge = c.temporal_consistent
+            ? `<span class="badge ok">Aligned</span>`
+            : `<span class="badge warn">Scrambled</span>`;
+
+          tr.innerHTML = `
+            <td><strong>#${c.rank}</strong></td>
+            <td class="title-cell">
+              ${titleHtml}
+              <div class="muted" style="font-size:11px;margin-top:3px;">${metaSub}</div>
+              ${textSub ? `<div class="muted" style="font-size:10.5px;margin-top:2px;color:#8fa3c7;">${textSub}</div>` : ""}
+            </td>
+            <td><span class="badge ${finalBadgeCls}">${(c.final_score * 100).toFixed(1)}%</span> <span class="muted">(${c.final_score.toFixed(3)})</span></td>
+            <td>${c.visual_score.toFixed(3)} <span class="muted">(${c.visual_frame_matches}f)</span></td>
+            <td>${c.hash_score.toFixed(3)} <span class="muted">(${c.hash_matches})</span></td>
+            <td>${c.transcript_score.toFixed(3)}</td>
+            <td>${c.ocr_score.toFixed(3)}</td>
+            <td>${c.metadata_score.toFixed(3)}</td>
+            <td>${tempBadge}</td>
+          `;
+          tbody.appendChild(tr);
+        });
       }
 
       resultBox.classList.remove("hidden");

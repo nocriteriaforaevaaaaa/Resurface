@@ -18,12 +18,24 @@ from fastapi import (
 from sqlalchemy.orm import Session
 
 from src.api.schemas import (
+    CandidateMetricResponse,
     EvidenceReportResponse,
+    QueryDiagnosticsResponse,
     QueryStatusResponse,
     QuerySubmitResponse,
 )
 from src.config import settings
-from src.db.models import Decision, DecisionLabel, ProcessingStatus, QueryPost
+from src.db.models import (
+    Decision,
+    DecisionLabel,
+    ProcessingStatus,
+    QueryKeyframe,
+    QueryOcrResult,
+    QueryPost,
+    QueryTranscript,
+    RetrievalCandidate,
+    Video,
+)
 from src.db.session import get_db
 from src.query.pipeline import run_query_pipeline
 
@@ -111,9 +123,161 @@ def get_report(query_id: str, db: Session = Depends(get_db)) -> EvidenceReportRe
 
     matched_video = None
     if decision.matched_video_id and decision.label != DecisionLabel.insufficient_evidence:
-        from src.db.models import Video
-
         matched_video = db.get(Video, decision.matched_video_id)
+
+    query_row = db.get(QueryPost, query_uuid)
+    tr_row = db.query(QueryTranscript).filter_by(query_id=query_uuid).one_or_none()
+    ocr_rows = (
+        db.query(QueryOcrResult)
+        .filter_by(query_id=query_uuid)
+        .order_by(QueryOcrResult.frame_index)
+        .all()
+    )
+    kf_count = db.query(QueryKeyframe).filter_by(query_id=query_uuid).count()
+
+    cand_rows = (
+        db.query(RetrievalCandidate)
+        .filter_by(query_id=query_uuid)
+        .order_by(RetrievalCandidate.rank)
+        .limit(10)
+        .all()
+    )
+    cand_videos = {}
+    if cand_rows:
+        from sqlalchemy.orm import selectinload
+
+        vids = [c.video_id for c in cand_rows if c.video_id is not None]
+        for v in (
+            db.query(Video)
+            .filter(Video.video_id.in_(vids))
+            .options(
+                selectinload(Video.source),
+                selectinload(Video.transcript),
+                selectinload(Video.ocr_results),
+            )
+            .all()
+        ):
+            cand_videos[v.video_id] = v
+
+    candidate_metrics: list[CandidateMetricResponse] = []
+    for idx, c in enumerate(cand_rows, start=1):
+        v = cand_videos.get(c.video_id)
+        v_tr = (v.transcript.full_text or "").strip() if (v and v.transcript) else ""
+        v_ocr = (
+            " | ".join(
+                (r.cleaned_text or r.raw_text or "")
+                for r in (v.ocr_results if v else [])
+                if (r.cleaned_text or r.raw_text)
+            ).strip()
+        )
+        v_loc = (
+            " · ".join(
+                p
+                for p in [
+                    v.location_text if v else None,
+                    v.district if v else None,
+                    v.municipality if v else None,
+                    v.province if v else None,
+                ]
+                if p
+            )
+            if v
+            else None
+        )
+        candidate_metrics.append(
+            CandidateMetricResponse(
+                rank=int(c.rank or idx),
+                video_id=str(c.video_id),
+                title=v.title if v else None,
+                source_name=v.source.name if (v and v.source) else None,
+                source_url=v.source_url if v else None,
+                publication_date=v.publication_ts if v else None,
+                location_text=v_loc or None,
+                event_category=(
+                    v.event_category.value if (v and v.event_category) else None
+                ),
+                transcript_text=v_tr or None,
+                ocr_text=v_ocr or None,
+                final_score=round(float(c.final_score or 0.0), 4),
+                visual_score=round(float(c.visual_score or 0.0), 4),
+                hash_score=round(float(c.hash_score or 0.0), 4),
+                transcript_score=round(float(c.transcript_score or 0.0), 4),
+                ocr_score=round(float(c.ocr_score or 0.0), 4),
+                metadata_score=round(float(c.metadata_score or 0.0), 4),
+                hash_matches=int(c.hash_matches or 0),
+                visual_frame_matches=int(c.visual_frame_matches or 0),
+                temporal_consistent=bool(c.temporal_consistent),
+            )
+        )
+
+    # Use matched_video if decision accepted it, otherwise show top-1 candidate in comparison card
+    compare_video = matched_video or (cand_videos.get(cand_rows[0].video_id) if cand_rows else None)
+    comp_tr = (
+        (compare_video.transcript.full_text or "").strip()
+        if (compare_video and compare_video.transcript)
+        else ""
+    )
+    comp_ocr = (
+        " | ".join(
+            (r.cleaned_text or r.raw_text or "")
+            for r in (compare_video.ocr_results if compare_video else [])
+            if (r.cleaned_text or r.raw_text)
+        ).strip()
+    )
+    comp_loc = (
+        " · ".join(
+            p
+            for p in [
+                compare_video.location_text if compare_video else None,
+                compare_video.district if compare_video else None,
+                compare_video.municipality if compare_video else None,
+                compare_video.province if compare_video else None,
+            ]
+            if p
+        )
+        if compare_video
+        else None
+    )
+
+    diagnostics = QueryDiagnosticsResponse(
+        caption_text=query_row.caption_text if query_row else None,
+        ocr_text=" | ".join(
+            (r.cleaned_text or r.raw_text or "") for r in ocr_rows if (r.cleaned_text or r.raw_text)
+        ),
+        transcript_text=tr_row.full_text if tr_row else None,
+        transcript_language=tr_row.language if tr_row else None,
+        keyframe_count=int(kf_count),
+        post_timestamp=(query_row.post_timestamp or query_row.submitted_at) if query_row else None,
+        claimed_date=query_row.claimed_date if query_row else None,
+        claimed_location=query_row.claimed_location if query_row else None,
+        claimed_event_category=(
+            query_row.claimed_event_category.value
+            if (query_row and query_row.claimed_event_category)
+            else None
+        ),
+        matched_title=compare_video.title if compare_video else None,
+        matched_source_name=(
+            compare_video.source.name
+            if (compare_video and compare_video.source)
+            else None
+        ),
+        matched_source_tier=(
+            compare_video.source.reliability_tier
+            if (compare_video and compare_video.source)
+            else None
+        ),
+        matched_publication_date=compare_video.publication_ts if compare_video else None,
+        matched_location=comp_loc or None,
+        matched_event_category=(
+            compare_video.event_category.value
+            if (compare_video and compare_video.event_category)
+            else None
+        ),
+        matched_transcript_text=comp_tr or None,
+        matched_ocr_text=comp_ocr or None,
+        min_final_score_threshold=float(settings.min_final_score_for_match),
+        visual_similarity_floor=float(settings.visual_similarity_floor),
+    )
 
     return EvidenceReportResponse(
         query_id=str(decision.query_id),
@@ -131,4 +295,6 @@ def get_report(query_id: str, db: Session = Depends(get_db)) -> EvidenceReportRe
         explanation=decision.explanation or "",
         warnings=(decision.evidence_report or {}).get("warnings", []),
         forensics=(decision.evidence_report or {}).get("forensics"),
+        diagnostics=diagnostics,
+        candidates=candidate_metrics,
     )
