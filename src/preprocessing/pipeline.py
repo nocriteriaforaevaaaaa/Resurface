@@ -46,13 +46,16 @@ def process_video(video: Video, db: Session) -> None:
         db.commit()
 
         # --- Keyframes + visual features (Sec 5.5, 5.6) ---
-        kfs = extract_keyframes(video_id, normalised_path)
+        kfs = extract_keyframes(video_id, normalised_path, ensure_dense_coverage=True)
         pull(INDEX_PATH)  # pick up any vectors a teammate has pushed since our last run
         index = load_or_create_index()
 
         if kfs:
+            from sqlalchemy import func, select
             embeddings = embed_images([kf.frame_path for kf in kfs])
-            ids = np.array([next_vector_id(index) + i for i in range(len(kfs))])
+            db_max = db.scalar(select(func.max(Keyframe.faiss_vector_id)))
+            start_id = next_vector_id(index, db_max_id=db_max)
+            ids = np.array([start_id + i for i in range(len(kfs))])
             add_vectors(index, ids, embeddings)
             save_index(index)
             push(INDEX_PATH)  # share our additions immediately (see remote.py caveat)

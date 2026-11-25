@@ -22,6 +22,7 @@ from sqlalchemy.orm import Session, selectinload
 from src.config import settings
 from src.db.models import (
     Decision,
+    DecisionLabel,
     ProcessingStatus,
     QueryKeyframe,
     QueryOcrResult,
@@ -37,7 +38,7 @@ from src.features.dinov2_vlm import (
     analyze_query_visual_semantics,
     compute_dinov2_structural_similarity,
 )
-from src.features.openclip_embed import embed_images
+from src.features.openclip_embed import embed_images, embed_images_views
 from src.features.phash import compute_phash, compute_phash_variants
 from src.indexing.faiss_index import (
     INDEX_PATH,
@@ -142,11 +143,13 @@ def _process_query(
         db.commit()
 
     if keyframes:
-        query_embeddings_clean = embed_images(kf_paths, multi_view=False)
-        query_embeddings = embed_images(kf_paths, multi_view=True)
+        query_view_matrices = embed_images_views(kf_paths)
+        query_embeddings_clean = query_view_matrices[0]
+        query_embeddings = query_view_matrices[1]
     else:
         query_embeddings_clean = np.empty((0, 512), dtype=np.float32)
         query_embeddings = np.empty((0, 512), dtype=np.float32)
+        query_view_matrices = []
 
     # --- Audio transcription (Sec 5.7) ---
     existing_tr = (
@@ -270,32 +273,23 @@ def _process_query(
                 [reconstructed[vid] for vid in cand_vec_ids if vid in reconstructed],
                 axis=0,
             )
-            st_result = compute_spatio_temporal_alignment(
-                query_embeddings,
-                cand_matrix,
-                floor=settings.visual_similarity_floor,
-                query_timestamps=query_timestamps,
-                candidate_timestamps=cand_timestamps,
-                candidate_duration=cand_duration,
-            )
-            if len(query_embeddings_clean) == len(query_embeddings):
-                st_clean = compute_spatio_temporal_alignment(
-                    query_embeddings_clean,
+            best_matrix_vis = 0.0
+            matrix_temp_align = 0.0
+            for q_mat in (query_view_matrices or [query_embeddings]):
+                if len(q_mat) != len(query_embeddings):
+                    continue
+                st_res = compute_spatio_temporal_alignment(
+                    q_mat,
                     cand_matrix,
                     floor=settings.visual_similarity_floor,
                     query_timestamps=query_timestamps,
                     candidate_timestamps=cand_timestamps,
                     candidate_duration=cand_duration,
                 )
-                best_matrix_vis = max(
-                    st_result.combined_visual_score, st_clean.combined_visual_score
-                )
-                matrix_temp_align = max(
-                    st_result.temporal_alignment, st_clean.temporal_alignment
-                )
-            else:
-                best_matrix_vis = st_result.combined_visual_score
-                matrix_temp_align = st_result.temporal_alignment
+                if st_res.combined_visual_score > best_matrix_vis:
+                    best_matrix_vis = st_res.combined_visual_score
+                if st_res.temporal_alignment > matrix_temp_align:
+                    matrix_temp_align = st_res.temporal_alignment
             visual_score = max(stage1_visual, best_matrix_vis)
         else:
             visual_score = stage1_visual
@@ -439,6 +433,38 @@ def _process_query(
             report.warnings.append(warning_msg)
     if forensics.forensic_summary:
         report.explanation = f"{report.explanation} [Forensics: {forensics.forensic_summary}]"
+    # If an older historical video (>30 days old) was reposted with detected forensic
+    # tampering (added text overlay/banner/subtitle or redubbed audio) and had no
+    # explicit date conflict only because the user left the caption blank, reclassify
+    # it as old_video_reposted_as_recent so tampered old reposts are never marked authentic.
+    if (
+        report.label == DecisionLabel.recent_or_correctly_contextualised
+        and verified_video is not None
+        and (forensics.audio_tampering_suspected or forensics.overlay_tampering_suspected)
+        and verified_video.publication_ts is not None
+    ):
+        pub_utc = (
+            verified_video.publication_ts
+            if verified_video.publication_ts.tzinfo is not None
+            else verified_video.publication_ts.replace(tzinfo=timezone.utc)
+        )
+        ref_utc = (
+            reference_time
+            if reference_time.tzinfo is not None
+            else reference_time.replace(tzinfo=timezone.utc)
+        )
+        if abs((ref_utc - pub_utc).total_seconds()) > 30 * 86400:
+            report.label = DecisionLabel.old_video_reposted_as_recent
+            source_name = (
+                verified_video.source.name
+                if verified_video.source is not None
+                else "an archival source"
+            )
+            report.explanation = (
+                f"Matched an earlier video published {pub_utc.date()} by {source_name}, "
+                f"reposted with cross-modal tampering ({', '.join(forensics.manipulation_flags)}). "
+                f"[Forensics: {forensics.forensic_summary}]"
+            )
     db.add(
         Decision(
             query_id=query.query_id,

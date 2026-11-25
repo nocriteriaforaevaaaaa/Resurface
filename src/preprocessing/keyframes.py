@@ -61,15 +61,21 @@ def extract_keyframes(
             stale.unlink(missing_ok=True)
     output_dir.mkdir(parents=True, exist_ok=True)
 
-    try:
-        scenes = _detect_scenes(video_path)
-    except Exception:
-        scenes = []
-
     cap = cv2.VideoCapture(str(video_path))
     total_frames = cap.get(cv2.CAP_PROP_FRAME_COUNT)
     fps = cap.get(cv2.CAP_PROP_FPS) or settings.ffmpeg_target_fps
     duration = total_frames / fps if fps else 0.0
+
+    # Skip slow full-video PySceneDetect pass when ensure_dense_coverage is enabled
+    # on a video longer than 180s (where interval sampling is both 20x faster and
+    # guarantees uniform dense coverage).
+    if ensure_dense_coverage and duration > 180.0:
+        scenes = []
+    else:
+        try:
+            scenes = _detect_scenes(video_path)
+        except Exception:
+            scenes = []
 
     keyframes: list[Keyframe] = []
 
@@ -93,9 +99,15 @@ def extract_keyframes(
                 keyframes.append(Keyframe(scene_index, round(mid, 3), scene_index, out_path))
 
         # When ensure_dense_coverage is enabled and scene detection produced <= 3
-        # scenes on a clip, switch to fixed-interval sampling so continuous-shot
-        # clips align with interval-indexed repository videos.
-        if ensure_dense_coverage and len(keyframes) <= 3 and duration > settings.fallback_interval_seconds * 2:
+        # scenes on a clip (or an average keyframe gap > 8 seconds), switch to
+        # fixed-interval sampling so continuous-shot clips align with interval-indexed
+        # repository videos.
+        avg_gap = duration / max(len(keyframes), 1)
+        if (
+            ensure_dense_coverage
+            and (len(keyframes) <= 3 or avg_gap > settings.fallback_interval_seconds * 2.0)
+            and duration > settings.fallback_interval_seconds * 2
+        ):
             keyframes.clear()
             for stale in output_dir.glob("frame_*.jpg"):
                 stale.unlink(missing_ok=True)

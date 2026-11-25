@@ -61,9 +61,19 @@ def search(index: faiss.Index, query_vectors: np.ndarray, top_k: int | None = No
     return distances, ids
 
 
-def next_vector_id(index: faiss.Index) -> int:
-    """Monotonically increasing id allocator; safe as long as ids are never reused."""
-    return int(index.ntotal)
+def next_vector_id(index: faiss.Index, db_max_id: int | None = None) -> int:
+    """Monotonically increasing id allocator; takes the max of FAISS IDs, index.ntotal, and db_max_id + 1."""
+    next_id = int(index.ntotal)
+    try:
+        if index.ntotal > 0 and hasattr(index, "id_map"):
+            arr = faiss.vector_to_array(index.id_map)
+            if len(arr) > 0:
+                next_id = max(next_id, int(arr.max()) + 1)
+    except Exception:
+        pass
+    if db_max_id is not None:
+        next_id = max(next_id, int(db_max_id) + 1)
+    return next_id
 
 
 def reconstruct_vectors(index: faiss.Index, vector_ids: list[int]) -> dict[int, np.ndarray]:

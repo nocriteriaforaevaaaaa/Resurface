@@ -138,7 +138,7 @@ def analyze_forensics(
         )
         q_ocr_toks = token_set(query_ocr)
         c_ocr_toks = token_set(cand_ocr)
-        if len(q_ocr_toks) >= 3 and (not c_ocr_toks or ocr_score < 0.10):
+        if len(q_ocr_toks) >= 2 and (not c_ocr_toks or ocr_score < 0.15):
             overlay_tampered = True
             flags.append("modified_text_overlay_or_banner")
             summaries.append(
