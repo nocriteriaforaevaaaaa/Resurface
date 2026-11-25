@@ -76,7 +76,53 @@ def download(url: str, dest: Path) -> Path | None:
         return None
 
 
+FFMPEG = shutil.which("ffmpeg") or "/opt/anaconda3/bin/ffmpeg"
+FFPROBE = shutil.which("ffprobe") or "/opt/anaconda3/bin/ffprobe"
+
+
+def probe_duration(path: Path) -> float:
+    import subprocess
+
+    try:
+        out = subprocess.run([FFPROBE, "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(path)],
+                             capture_output=True, text=True, timeout=30).stdout.strip()
+        return float(out)
+    except Exception:
+        return 0.0
+
+
+def sample_frames_ffmpeg(path: Path, step_s: float, max_frames: int, duration: float):
+    """Fallback for streams OpenCV stops decoding early (e.g. some AV1/VP9 video-only files)."""
+    import subprocess
+
+    if duration > step_s * max_frames:
+        step_s = duration / max_frames
+    tmp = Path(tempfile.mkdtemp(prefix="ff_"))
+    try:
+        subprocess.run([FFMPEG, "-v", "error", "-i", str(path), "-vf", f"fps=1/{step_s},scale=360:-2",
+                        "-q:v", "4", str(tmp / "f_%05d.jpg")], capture_output=True, timeout=900)
+        files = sorted(tmp.glob("f_*.jpg"))
+        frames = [Image.open(f).convert("RGB") for f in files]
+        for im in frames:
+            im.load()
+        times = np.array([i * step_s for i in range(len(frames))])
+        return frames, times, duration, step_s
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
 def sample_frames(path: Path, step_s: float, max_frames: int):
+    frames, times, dur, step = _sample_frames_cv2(path, step_s, max_frames)
+    real = probe_duration(path)
+    if real > 20 and (len(times) == 0 or times[-1] < 0.6 * real):
+        logger.warning(f"{path.name}: OpenCV decoded only {times[-1] if len(times) else 0:.0f}s of {real:.0f}s; using ffmpeg")
+        f2, t2, d2, s2 = sample_frames_ffmpeg(path, step_s, max_frames, real)
+        if len(t2) > len(times):
+            return f2, t2, d2, s2
+    return frames, times, dur, step
+
+
+def _sample_frames_cv2(path: Path, step_s: float, max_frames: int):
     cap = cv2.VideoCapture(str(path))
     fps = cap.get(cv2.CAP_PROP_FPS) or 25.0
     n = cap.get(cv2.CAP_PROP_FRAME_COUNT) or 0
