@@ -11,9 +11,11 @@ transcripts and OCR banners through:
 """
 from __future__ import annotations
 
+from collections import Counter
 import re
 
 _WORD_RE = re.compile(r"[\w\u0900-\u097F]+", re.UNICODE)
+_ALLOWED_TOKEN_RE = re.compile(r"^[a-z0-9_\u0900-\u097F]+$")
 
 # Small stop-word list for English and romanised/Nepali particles.  This is not
 # meant to be exhaustive; it removes the high-frequency tokens that would make
@@ -93,8 +95,40 @@ def normalize_text(text: str | None) -> str:
     return " ".join(_WORD_RE.findall(text.lower()))
 
 
+def is_hallucinated_text(text: str | None) -> bool:
+    """Detect repetitive Whisper ASR loops or severely garbled encoding output."""
+    if not text:
+        return False
+    non_space = "".join(text.split())
+    if not non_space:
+        return False
+    bad_chars = text.count("\ufffd")
+    if bad_chars >= 4 and (bad_chars / len(non_space)) >= 0.10:
+        return True
+    raw_tokens = normalize_text(text).split()
+    if len(raw_tokens) >= 6:
+        counts = Counter(raw_tokens)
+        most_common_freq = counts.most_common(1)[0][1]
+        if (len(counts) / len(raw_tokens)) < 0.25 or (most_common_freq / len(raw_tokens)) >= 0.45:
+            return True
+    return False
+
+
+def _clean_informative_tokens(text: str | None) -> list[str]:
+    if not text or is_hallucinated_text(text):
+        return []
+    tokens: list[str] = []
+    for tok in normalize_text(text).split():
+        if tok in _STOPWORDS:
+            continue
+        if len(tok) < 2 or not _ALLOWED_TOKEN_RE.match(tok):
+            continue
+        tokens.append(tok)
+    return tokens
+
+
 def token_set(text: str | None) -> set[str]:
-    raw_tokens = [tok for tok in normalize_text(text).split() if tok not in _STOPWORDS]
+    raw_tokens = _clean_informative_tokens(text)
     expanded: set[str] = set()
     for tok in raw_tokens:
         expanded.add(tok)
@@ -117,17 +151,16 @@ def text_similarity(query_text: str | None, candidate_text: str | None) -> float
     ``0.0`` means no shared informative tokens; ``1.0`` means every query token
     is present in the candidate.  The score is deliberately asymmetric: a short
     query that is fully contained in a long candidate transcript should score
-    highly.
+    highly, while hallucinated ASR loops and stray single-token collisions in
+    long transcripts are rejected.
     """
-    query_tokens = token_set(query_text)
-    candidate_tokens = token_set(candidate_text)
-    if not query_tokens or not candidate_tokens:
+    q_raw = set(_clean_informative_tokens(query_text))
+    c_raw = set(_clean_informative_tokens(candidate_text))
+    if not q_raw or not c_raw:
         return 0.0
 
     # Strip canonical expansion tokens when calculating denominator so single-script
     # identical strings still score 1.0 and non-overlapping strings score 0.0.
-    q_raw = {tok for tok in normalize_text(query_text).split() if tok not in _STOPWORDS}
-    c_raw = {tok for tok in normalize_text(candidate_text).split() if tok not in _STOPWORDS}
     q_canon = {_canonicalize_token(t) for t in q_raw}
     c_canon = {_canonicalize_token(t) for t in c_raw}
 
@@ -135,15 +168,20 @@ def text_similarity(query_text: str | None, candidate_text: str | None) -> float
     if shared:
         containment = len(shared) / len(q_canon)
         jaccard = len(shared) / len(q_canon | c_canon)
+        # Prevent a single stray/noisy query token from scoring 1.0 against a long
+        # multi-hundred-word candidate transcript.
+        if len(q_canon) == 1 and len(c_canon) >= 10:
+            containment = min(containment, 0.25)
         return float(min(1.0, max(containment, jaccard)))
 
-    # Fuzzy character 4-gram fallback for noisy OCR / ASR tokens (only triggers above 0.35 overlap)
-    q_ngrams = _char_ngrams(q_canon, n=4)
-    c_ngrams = _char_ngrams(c_canon, n=4)
-    if q_ngrams and c_ngrams:
-        ngram_shared = len(q_ngrams & c_ngrams)
-        ngram_containment = ngram_shared / len(q_ngrams)
-        if ngram_containment >= 0.45:
-            return float(min(0.85, ngram_containment * 0.8))
+    # Fuzzy character 4-gram fallback for noisy OCR / ASR tokens (only triggers above 0.45 overlap)
+    if len(q_canon) >= 2 and len(c_canon) >= 2:
+        q_ngrams = _char_ngrams(q_canon, n=4)
+        c_ngrams = _char_ngrams(c_canon, n=4)
+        if q_ngrams and c_ngrams:
+            ngram_shared = len(q_ngrams & c_ngrams)
+            ngram_containment = ngram_shared / len(q_ngrams)
+            if ngram_containment >= 0.45:
+                return float(min(0.85, ngram_containment * 0.8))
 
     return 0.0

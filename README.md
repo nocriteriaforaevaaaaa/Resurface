@@ -75,12 +75,14 @@ The page submits the file to `POST /queries` with `auto_process=true`, polls
 `GET /queries/<id>/status`, then renders the evidence report from
 `GET /queries/<id>/report`:
 
-- **Old video reposted as recent** — the closest historical match has a different
-  event category or a publication date outside the tolerance window.
-- **Recent or correctly contextualised** — the historical match is consistent with
-  the caption.
-- **Insufficient evidence** — no sufficiently reliable match; this is *not* proof
-  that the video is new.
+- **Old video reposted as recent** — the closest historical match is copy-verified
+  (perceptual-hash, DINOv2 structural, or matching transcript/OCR evidence) and has
+  a different event category or a publication date outside the tolerance window.
+- **Recent or correctly contextualised** — a copy-verified historical match is
+  consistent with the caption.
+- **Insufficient evidence** — no copy-verified match. High OpenCLIP semantic
+  similarity alone (e.g. two different muddy-river videos) is not treated as a
+  duplicate, and this is *not* proof that the video is new.
 
 The full pipeline (normalisation, keyframes, OpenCLIP, pHash, Whisper, OCR,
 retrieval, reranking, decision) runs as a FastAPI background task. The first run is

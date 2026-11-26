@@ -10,6 +10,17 @@ from src.verification.claim_extraction import StructuredClaim, extract_canonical
 
 SAME_EVENT_DATE_TOLERANCE = timedelta(days=2)
 
+# Copy-identity evidence gates.  A high CLIP/final score is only *semantic*
+# similarity: two unrelated muddy-river scenes routinely reach cosine ~0.88.
+# An "old video reposted" decision therefore needs at least one signal that is
+# specific to the same footage (perceptual hash, DINOv2 structure, or textual
+# corroboration), otherwise a normal river clip can be accused of being an old
+# flood/landslide video.
+MIN_HASH_SCORE_FOR_IDENTITY = 0.12
+MIN_DINO_SCORE_FOR_IDENTITY = 0.70
+MIN_TEXT_SCORE_FOR_IDENTITY = 0.35
+MIN_VISUAL_WITH_TEXT_IDENTITY = 0.55
+
 
 @dataclass
 class EvidenceReport:
@@ -60,6 +71,53 @@ def effective_evidence_quality(video: Video) -> float:
     if video.is_verified_subset:
         return max(0.6, tier_score)
     return tier_score
+
+
+def has_copy_identity_evidence(candidate: RetrievalCandidate | None) -> bool:
+    """Return True when a candidate carries copy-specific identity evidence.
+
+    ``final_score``/``visual_score`` from OpenCLIP measure *semantic* similarity,
+    not whether two clips are the same footage.  A candidate is accepted as a
+    real duplicate only when at least one of these is present:
+
+    * a perceptual-hash match (``hash_matches >= 1`` or a soft hash score above
+      the identity threshold),
+    * a high DINOv2 structural score when that verification ran, or
+    * substantial transcript/OCR overlap plus above-moderate visual similarity.
+
+    In-memory candidates created by evaluation scripts with only ``final_score``
+    are treated as legacy score-only calls and are not blocked here.
+    """
+    if candidate is None:
+        return False
+
+    evidence_fields = (
+        candidate.hash_score,
+        candidate.visual_score,
+        candidate.transcript_score,
+        candidate.ocr_score,
+    )
+    if all(value is None for value in evidence_fields) and not candidate.hash_matches:
+        return True
+
+    hash_matches = int(candidate.hash_matches or 0)
+    hash_score = float(candidate.hash_score or 0.0)
+    visual_score = float(candidate.visual_score or 0.0)
+    transcript_score = float(candidate.transcript_score or 0.0)
+    ocr_score = float(candidate.ocr_score or 0.0)
+    dino_score = getattr(candidate, "dino_score", None)
+
+    if hash_matches >= 1 or hash_score >= MIN_HASH_SCORE_FOR_IDENTITY:
+        return True
+    if hash_score >= 0.02 and visual_score >= 0.75 and bool(candidate.temporal_consistent):
+        return True
+    if dino_score is not None and float(dino_score) >= MIN_DINO_SCORE_FOR_IDENTITY:
+        return True
+    if visual_score >= MIN_VISUAL_WITH_TEXT_IDENTITY and max(
+        transcript_score, ocr_score
+    ) >= MIN_TEXT_SCORE_FOR_IDENTITY:
+        return True
+    return False
 
 
 def _locations_conflict(claimed_location: str | None, matched_video: Video) -> bool:
@@ -127,6 +185,8 @@ def decide(
     best_candidate: RetrievalCandidate | None,
     matched_video: Video | None,
     claim: StructuredClaim,
+    *,
+    require_identity_evidence: bool = True,
 ) -> EvidenceReport:
     """Implements the decision diamond in Figure 5.1."""
     if (
@@ -143,6 +203,33 @@ def decide(
                 "No sufficiently reliable historical match was found. This does not prove "
                 "the video is new -- only that no confident match exists in the repository."
             ),
+        )
+
+    if require_identity_evidence and not has_copy_identity_evidence(best_candidate):
+        candidate_desc = "The closest historical candidate"
+        if matched_video.title:
+            source_name = (
+                matched_video.source.name
+                if matched_video.source is not None
+                else "an unknown source"
+            )
+            candidate_desc = (
+                f"The closest historical candidate ({matched_video.title!r}, {source_name})"
+            )
+        return EvidenceReport(
+            label=DecisionLabel.insufficient_evidence,
+            confidence_score=0.0,
+            matched_video_id=None,
+            explanation=(
+                f"{candidate_desc} is only visually/semantically similar but lacks "
+                "copy-specific identity evidence (no perceptual-hash or matching "
+                "transcript/OCR corroboration), so it cannot be reported as the same "
+                "footage. This does not prove the video is new."
+            ),
+            warnings=[
+                "visual_only_candidate_rejected: semantic similarity without "
+                f"hash/text corroboration (retrieval score {float(best_candidate.final_score or 0.0):.3f})"
+            ],
         )
 
     warnings = []

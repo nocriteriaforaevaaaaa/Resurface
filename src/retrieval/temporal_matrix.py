@@ -73,6 +73,8 @@ def smith_waterman_temporal_score(
     # Local alignment DP: H[i, j] is max cumulative score ending at query i-1, candidate j-1
     H = np.zeros((nq + 1, nc + 1), dtype=np.float32)
     lengths = np.zeros((nq + 1, nc + 1), dtype=np.int32)
+    # Backpointers: 0=stop, 1=diag, 2=hold_cand, 3=skip_cand, 4=skip_query
+    prev = np.zeros((nq + 1, nc + 1), dtype=np.int8)
 
     for i in range(1, nq + 1):
         for j in range(1, nc + 1):
@@ -81,7 +83,7 @@ def smith_waterman_temporal_score(
 
             # Diagonal transition (i-1 -> i, j-1 -> j) or frame hold (i-1 -> i, j -> j)
             diag_score = H[i - 1, j - 1] + step_gain
-            hold_cand = H[i - 1, j] + step_gain * 0.85 - gap_penalty * 0.5
+            hold_cand = H[i - 1, j] + step_gain * 0.65 - gap_penalty * 0.75
             skip_cand = H[i, j - 1] - gap_penalty
             skip_query = H[i - 1, j] - gap_penalty
 
@@ -89,24 +91,76 @@ def smith_waterman_temporal_score(
             H[i, j] = best_prev
             if best_prev == 0.0:
                 lengths[i, j] = 0
+                prev[i, j] = 0
             elif best_prev == diag_score:
                 lengths[i, j] = lengths[i - 1, j - 1] + (1 if val > 0.15 else 0)
+                prev[i, j] = 1
             elif best_prev == hold_cand:
                 lengths[i, j] = lengths[i - 1, j] + (1 if val > 0.15 else 0)
+                prev[i, j] = 2
             elif best_prev == skip_cand:
                 lengths[i, j] = lengths[i, j - 1]
+                prev[i, j] = 3
             else:
                 lengths[i, j] = lengths[i - 1, j]
+                prev[i, j] = 4
 
     max_idx = np.unravel_index(int(np.argmax(H)), H.shape)
     max_cum_score = float(H[max_idx])
     aligned_len = int(lengths[max_idx])
 
+    # Backtrack winning alignment path to check how many distinct candidate frames were hit.
+    # If all matched query frames collapse onto a single candidate frame in a multi-frame
+    # video, it is a generic single-frame hub match rather than a chronological sequence.
+    unique_c: set[int] = set()
+    bi, bj = int(max_idx[0]), int(max_idx[1])
+    while bi > 0 and bj > 0 and prev[bi, bj] != 0:
+        move = int(prev[bi, bj])
+        if move in (1, 2):
+            if float(rescaled_matrix[bi - 1, bj - 1]) > 0.15:
+                unique_c.add(bj - 1)
+            if move == 1:
+                bi -= 1
+                bj -= 1
+            else:
+                bi -= 1
+        elif move == 3:
+            bj -= 1
+        else:
+            bi -= 1
+
     # Normalize by query length (or candidate length if candidate is a shorter sub-clip)
     effective_len = max(1, min(nq, max(3, nc)))
     sw_score = float(min(1.0, max(0.0, max_cum_score / effective_len)))
     monotonic_ratio = float(min(1.0, aligned_len / max(1, min(nq, nc))))
+
+    if nq >= 3 and nc >= 3 and len(unique_c) <= 1:
+        single_cap = 1.0 / max(1, min(nq, nc))
+        monotonic_ratio = min(monotonic_ratio, single_cap)
+        sw_score = min(sw_score, float(rescaled_matrix.max()) / max(2, min(nq, nc)))
+
     return sw_score, monotonic_ratio
+
+
+def _strict_lis_length(seq: list[int]) -> int:
+    """Return length of the longest strictly increasing subsequence of integer indices."""
+    if not seq:
+        return 0
+    dp = [1] * len(seq)
+    for i in range(1, len(seq)):
+        for j in range(i):
+            if seq[j] < seq[i] and dp[j] + 1 > dp[i]:
+                dp[i] = dp[j] + 1
+    return max(dp)
+
+
+def _has_single_frame_collapse(R: np.ndarray, max_per_query: np.ndarray) -> bool:
+    """Return True when matched query peaks all collapse onto 1 hub frame or move backwards."""
+    nq, nc = R.shape
+    if nq < 3 or nc < 3:
+        return False
+    matched_c = [int(idx) for idx in np.argmax(R, axis=1)[max_per_query > 0.15]]
+    return len(matched_c) >= 2 and _strict_lis_length(matched_c) <= 1
 
 
 def compute_spatio_temporal_alignment(
@@ -159,6 +213,8 @@ def compute_spatio_temporal_alignment(
         chamfer = max(chamfer, float(0.45 * chamfer + 0.55 * top3_mean))
 
     sw_score, temp_align = smith_waterman_temporal_score(R)
+    if _has_single_frame_collapse(R, max_per_query):
+        temp_align = min(temp_align, 0.50)
 
     # Combine Chamfer coverage and Smith-Waterman diagonal temporal alignment.
     # Require sw_score not to exceed chamfer + 0.15 so a long 20-frame distractor clip
@@ -226,6 +282,10 @@ def compute_multiview_envelope_alignment(
         chamfer = mean_chamfer
 
     sw_score, temp_align = smith_waterman_temporal_score(R)
+    best_c_indices = set(int(idx) for idx in np.argmax(R, axis=1)[max_per_query > 0.15])
+    if nq >= 3 and nc >= 3 and len(best_c_indices) <= 1:
+        temp_align = min(temp_align, 0.50)
+
     capped_sw = min(sw_score, chamfer + 0.15)
     combined = float(min(1.0, 0.55 * chamfer + 0.45 * max(chamfer, capped_sw)))
 
@@ -233,7 +293,6 @@ def compute_multiview_envelope_alignment(
     if nq >= 3 and coverage_ratio >= 0.65 and peak_sim >= 0.78 and matched_count >= 4:
         # For stitched mashups where 4+ frames match one video across non-monotonic jump cuts,
         # grant a partial multi-frame segment boost when distinct candidate frames are hit.
-        best_c_indices = set(int(idx) for idx in np.argmax(R, axis=1)[max_per_query > 0.15])
         if len(best_c_indices) >= 2:
             eff_align = max(temp_align, 0.75)
             combined = float(min(1.0, combined + 0.15 * coverage_ratio * eff_align))
