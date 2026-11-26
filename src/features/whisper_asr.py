@@ -1,12 +1,29 @@
 """Audio transcription via Whisper (Section 5.7)."""
 from __future__ import annotations
 
+from collections import Counter
 from functools import lru_cache
 from pathlib import Path
 from typing import TypedDict
 
 from src.config import settings
 from src.storage.remote import ensure_local
+
+
+def _is_hallucinated_segment(text: str) -> bool:
+    """Return True when a Whisper segment is an obvious repetition/encoding hallucination."""
+    stripped = text.strip()
+    if not stripped:
+        return True
+    if stripped.count("\ufffd") >= 2:
+        return True
+    words = stripped.lower().split()
+    if len(words) >= 6:
+        counts = Counter(words)
+        most_common_freq = counts.most_common(1)[0][1]
+        if len(counts) / len(words) < 0.28 or (most_common_freq / len(words)) >= 0.50:
+            return True
+    return False
 
 
 class TranscriptSegment(TypedDict):
@@ -44,6 +61,7 @@ def transcribe(audio_path: Path) -> TranscriptResult:
         {"start": seg["start"], "end": seg["end"], "text": seg["text"].strip()}
         for seg in result.get("segments", [])
         if seg.get("no_speech_prob", 0.0) < 0.70
+        and not _is_hallucinated_segment(seg.get("text", ""))
     ]
     full_text = " ".join(s["text"] for s in segments if s["text"]).strip()
     return {

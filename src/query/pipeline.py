@@ -16,6 +16,7 @@ from pathlib import Path
 
 import numpy as np
 from loguru import logger
+from PIL import Image
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
@@ -39,7 +40,12 @@ from src.features.dinov2_vlm import (
     compute_dinov2_structural_similarity,
 )
 from src.features.openclip_embed import embed_images, embed_images_views
-from src.features.phash import compute_phash, compute_phash_variants
+from src.features.phash import (
+    compute_phash,
+    compute_phash_variants,
+    crop_panel_image,
+    detect_split_panels,
+)
 from src.indexing.faiss_index import (
     INDEX_PATH,
     load_or_create_index,
@@ -75,6 +81,129 @@ def _reset_query_artifacts(db: Session, query_id: uuid.UUID) -> None:
         synchronize_session=False
     )
     db.commit()
+
+
+def _score_track_for_candidate(
+    *,
+    track_frame_paths: list[Path],
+    track_view_matrices: list[np.ndarray],
+    track_embeddings: np.ndarray,
+    signal: dict | None,
+    n_query_frames: int,
+    query_timestamps: list[float],
+    cand_matrix: np.ndarray | None,
+    cand_timestamps: list[float],
+    cand_duration: float | None,
+    cand_frame_paths: list[Path],
+) -> tuple[float, float, float, int, int, float | None, bool]:
+    """Compute (visual_score, hash_score, temp_align, hash_matches, vf_matches, dino, temp_ok) for one query track."""
+    sig = signal or {
+        "frame_similarities": {},
+        "hash_matches": 0,
+        "best_hash_distances": {},
+        "visual_frame_matches": 0,
+        "matched_visual_timestamps": [],
+    }
+    stage1_visual = visual_similarity_score(
+        sig["frame_similarities"],
+        n_query_frames,
+        settings.visual_similarity_floor,
+    )
+
+    if cand_matrix is not None and len(track_embeddings) > 0:
+        best_matrix_vis = 0.0
+        matrix_temp_align = 0.0
+        view_list = [
+            q_mat for q_mat in (track_view_matrices or [track_embeddings])
+            if len(q_mat) == len(track_embeddings)
+        ]
+        for q_mat in view_list:
+            st_res = compute_spatio_temporal_alignment(
+                q_mat,
+                cand_matrix,
+                floor=settings.visual_similarity_floor,
+                query_timestamps=query_timestamps,
+                candidate_timestamps=cand_timestamps,
+                candidate_duration=cand_duration,
+            )
+            if st_res.combined_visual_score > best_matrix_vis:
+                best_matrix_vis = st_res.combined_visual_score
+            if st_res.temporal_alignment > matrix_temp_align:
+                matrix_temp_align = st_res.temporal_alignment
+
+        if len(view_list) > 1:
+            from src.retrieval.temporal_matrix import compute_multiview_envelope_alignment
+
+            st_env = compute_multiview_envelope_alignment(
+                view_list,
+                cand_matrix,
+                floor=settings.visual_similarity_floor,
+            )
+            if st_env.combined_visual_score > best_matrix_vis:
+                best_matrix_vis = st_env.combined_visual_score
+            if st_env.temporal_alignment > matrix_temp_align:
+                matrix_temp_align = st_env.temporal_alignment
+
+        visual_score = max(stage1_visual, best_matrix_vis)
+    else:
+        visual_score = stage1_visual
+        matrix_temp_align = 0.0
+
+    dino_score = compute_dinov2_structural_similarity(track_frame_paths, cand_frame_paths)
+    if dino_score is not None:
+        visual_score = float(0.75 * visual_score + 0.25 * dino_score)
+
+    hash_score = soft_hash_similarity_score(
+        sig["hash_matches"],
+        sig.get("best_hash_distances"),
+        max(n_query_frames, 1),
+        settings.phash_hamming_threshold,
+    )
+    matched_timestamps = sorted(
+        sig.get("matched_visual_timestamps", []), key=lambda item: item[0]
+    )
+    ordered_ts = [timestamp for _, timestamp in matched_timestamps]
+    temp_align = max(temporal_alignment_ratio(ordered_ts), matrix_temp_align)
+    temp_ok = check_temporal_consistency(ordered_ts) or (temp_align >= 0.70)
+    return (
+        visual_score,
+        hash_score,
+        temp_align,
+        int(sig["hash_matches"]),
+        int(sig["visual_frame_matches"]),
+        dino_score,
+        temp_ok,
+    )
+
+
+def _extract_split_panel_tracks(
+    query_id: uuid.UUID,
+    kf_paths: list[Path],
+) -> list[tuple[str, list[Path], list[np.ndarray], np.ndarray, list[list[str]]]]:
+    """Detect split-screen panels and build per-panel embedding/pHash tracks."""
+    split_specs = detect_split_panels(kf_paths)
+    if not split_specs:
+        return []
+
+    tracks: list[tuple[str, list[Path], list[np.ndarray], np.ndarray, list[list[str]]]] = []
+    base_dir = settings.keyframes_dir / f"query_{query_id}"
+    for panel_name, box_frac in split_specs:
+        panel_dir = base_dir / f"panel_{panel_name}"
+        panel_dir.mkdir(parents=True, exist_ok=True)
+        panel_paths: list[Path] = []
+        for idx, src_path in enumerate(kf_paths):
+            out_path = panel_dir / f"frame_{idx:05d}.jpg"
+            with Image.open(src_path) as im:
+                cropped = crop_panel_image(im, box_frac)
+                cropped.save(out_path, format="JPEG", quality=92)
+            panel_paths.append(out_path)
+        panel_views = embed_images_views(panel_paths)
+        panel_phashes = [compute_phash_variants(p) for p in panel_paths]
+        tracks.append((panel_name, panel_paths, panel_views, panel_views[1], panel_phashes))
+    logger.info(
+        f"Query {query_id}: detected split-screen panels {[name for name, _ in split_specs]}"
+    )
+    return tracks
 
 
 def _process_query(
@@ -209,24 +338,35 @@ def _process_query(
         db.commit()
         query_ocr_text = " ".join(ocr_texts)
 
-    # --- Stage 1: fast candidate generation (Sec 5.10.1) ---
+    # --- Stage 1: fast candidate generation (Sec 5.10.1), including split-screen panels ---
     if pull_index:
         pull(INDEX_PATH)  # search against every teammate's latest indexed vectors
     index = load_or_create_index()
-    candidates = stage1_fast_candidates(
-        db, index, query_embeddings, query_phash_variants
-    )
+    query_frame_paths = [kf.frame_path for kf in keyframes]
+    split_tracks = _extract_split_panel_tracks(query.query_id, query_frame_paths)
+    tracks = [
+        ("full", query_frame_paths, query_view_matrices, query_embeddings, query_phash_variants),
+        *split_tracks,
+    ]
+    track_signals: dict[str, dict] = {}
+    all_candidate_ids: set[uuid.UUID] = set()
+    for track_name, _t_paths, _t_views, t_emb, t_phashes in tracks:
+        sig = stage1_fast_candidates(db, index, t_emb, t_phashes)
+        track_signals[track_name] = sig
+        all_candidate_ids.update(sig.keys())
 
     # --- Stage 2: multimodal reranking with ViSiL Spatio-Temporal Matrix + DINOv2 (Sec 5.10.2) ---
     weights = get_active_weights(db)
     candidate_rows: list[RetrievalCandidate] = []
     videos_by_id: dict[uuid.UUID, Video] = {}
+    dino_scores: dict[uuid.UUID, float] = {}
+    panel_best: dict[str, tuple[float, Video, float]] = {}
 
-    if candidates:
+    if all_candidate_ids:
         cand_videos = (
             db.execute(
                 select(Video)
-                .where(Video.video_id.in_(list(candidates.keys())))
+                .where(Video.video_id.in_(list(all_candidate_ids)))
                 .options(
                     selectinload(Video.source),
                     selectinload(Video.keyframes),
@@ -241,22 +381,13 @@ def _process_query(
 
     query_has_transcript = bool(token_set(query_transcript_text))
     query_has_ocr = bool(token_set(query_ocr_text))
-    query_frame_paths = [kf.frame_path for kf in keyframes]
+    query_timestamps = [float(k.timestamp_seconds) for k in keyframes]
 
-    for video_id, signal in candidates.items():
+    for video_id in all_candidate_ids:
         video = videos_by_id.get(video_id)
         if video is None:
             continue
 
-        # 1. Stage-1 baseline frame similarity score
-        stage1_visual = visual_similarity_score(
-            signal["frame_similarities"],
-            len(keyframes),
-            settings.visual_similarity_floor,
-        )
-
-        # 2. Full Spatio-Temporal Similarity Matrix Alignment (ViSiL Chamfer + Smith-Waterman)
-        # Reconstruct all candidate keyframe vectors directly from FAISS in memory (zero Drive I/O)
         ordered_cand_kfs = sorted(video.keyframes, key=lambda k: float(k.timestamp_seconds))
         cand_vec_ids = [
             int(k.faiss_vector_id) for k in ordered_cand_kfs if k.faiss_vector_id is not None
@@ -264,66 +395,14 @@ def _process_query(
         cand_timestamps = [
             float(k.timestamp_seconds) for k in ordered_cand_kfs if k.faiss_vector_id is not None
         ]
-        query_timestamps = [float(k.timestamp_seconds) for k in keyframes]
         cand_duration = float(video.duration_seconds) if video.duration_seconds else None
+        cand_frame_paths = [Path(k.frame_path) for k in ordered_cand_kfs]
 
         reconstructed = reconstruct_vectors(index, cand_vec_ids)
-        if reconstructed and len(query_embeddings) > 0:
-            cand_matrix = np.stack(
-                [reconstructed[vid] for vid in cand_vec_ids if vid in reconstructed],
-                axis=0,
-            )
-            best_matrix_vis = 0.0
-            matrix_temp_align = 0.0
-            view_list = [
-                q_mat for q_mat in (query_view_matrices or [query_embeddings])
-                if len(q_mat) == len(query_embeddings)
-            ]
-            for q_mat in view_list:
-                st_res = compute_spatio_temporal_alignment(
-                    q_mat,
-                    cand_matrix,
-                    floor=settings.visual_similarity_floor,
-                    query_timestamps=query_timestamps,
-                    candidate_timestamps=cand_timestamps,
-                    candidate_duration=cand_duration,
-                )
-                if st_res.combined_visual_score > best_matrix_vis:
-                    best_matrix_vis = st_res.combined_visual_score
-                if st_res.temporal_alignment > matrix_temp_align:
-                    matrix_temp_align = st_res.temporal_alignment
-
-            # Per-frame view-invariant envelope alignment: handles stitched/mashup
-            # clips where some shots are unmirrored and other shots are mirrored/color-graded.
-            if len(view_list) > 1:
-                from src.retrieval.temporal_matrix import compute_multiview_envelope_alignment
-
-                st_env = compute_multiview_envelope_alignment(
-                    view_list,
-                    cand_matrix,
-                    floor=settings.visual_similarity_floor,
-                )
-                if st_env.combined_visual_score > best_matrix_vis:
-                    best_matrix_vis = st_env.combined_visual_score
-                if st_env.temporal_alignment > matrix_temp_align:
-                    matrix_temp_align = st_env.temporal_alignment
-
-            visual_score = max(stage1_visual, best_matrix_vis)
-        else:
-            visual_score = stage1_visual
-            matrix_temp_align = 0.0
-
-        # 3. Optional DINOv2 Structural Reranking when candidate keyframes exist locally
-        cand_frame_paths = [Path(k.frame_path) for k in ordered_cand_kfs]
-        dino_score = compute_dinov2_structural_similarity(query_frame_paths, cand_frame_paths)
-        if dino_score is not None:
-            visual_score = float(0.75 * visual_score + 0.25 * dino_score)
-
-        hash_score = soft_hash_similarity_score(
-            signal["hash_matches"],
-            signal.get("best_hash_distances"),
-            max(len(keyframes), 1),
-            settings.phash_hamming_threshold,
+        cand_matrix = (
+            np.stack([reconstructed[vid] for vid in cand_vec_ids if vid in reconstructed], axis=0)
+            if reconstructed
+            else None
         )
 
         candidate_transcript = (
@@ -336,43 +415,65 @@ def _process_query(
             query_transcript_text, candidate_transcript
         )
         ocr_score = text_similarity(query_ocr_text, candidate_ocr)
-
         has_transcript = query_has_transcript and bool(token_set(candidate_transcript))
         has_ocr = query_has_ocr and bool(token_set(candidate_ocr))
-
         meta_score = metadata_score(db, video)
-        matched_timestamps = sorted(
-            signal.get("matched_visual_timestamps", []), key=lambda item: item[0]
-        )
-        ordered_ts = [timestamp for _, timestamp in matched_timestamps]
-        temp_align = max(temporal_alignment_ratio(ordered_ts), matrix_temp_align)
 
-        rerank_scores = RerankScores(
-            visual_score=visual_score,
-            hash_score=hash_score,
-            transcript_score=transcript_score,
-            ocr_score=ocr_score,
-            metadata_score=meta_score,
-        )
-        final_score = rerank_scores.final_score(
-            weights,
-            has_transcript=has_transcript,
-            has_ocr=has_ocr,
-            temporal_alignment=temp_align,
-        )
+        best_track_res = None
+        for track_name, t_paths, t_views, t_emb, _t_phashes in tracks:
+            vis_s, hash_s, temp_align, h_hits, vf_hits, dino_s, temp_ok = _score_track_for_candidate(
+                track_frame_paths=t_paths,
+                track_view_matrices=t_views,
+                track_embeddings=t_emb,
+                signal=track_signals[track_name].get(video_id),
+                n_query_frames=len(keyframes),
+                query_timestamps=query_timestamps,
+                cand_matrix=cand_matrix,
+                cand_timestamps=cand_timestamps,
+                cand_duration=cand_duration,
+                cand_frame_paths=cand_frame_paths,
+            )
+            rerank_scores = RerankScores(
+                visual_score=vis_s,
+                hash_score=hash_s,
+                transcript_score=transcript_score,
+                ocr_score=ocr_score,
+                metadata_score=meta_score,
+            )
+            fin_s = rerank_scores.final_score(
+                weights,
+                has_transcript=has_transcript,
+                has_ocr=has_ocr,
+                temporal_alignment=temp_align,
+            )
+            if track_name != "full":
+                prev_panel = panel_best.get(track_name)
+                if prev_panel is None or (vis_s, fin_s) > (prev_panel[2], prev_panel[0]):
+                    panel_best[track_name] = (fin_s, video, vis_s)
+            if best_track_res is None or (fin_s, vis_s, hash_s) > (
+                best_track_res[0],
+                best_track_res[1],
+                best_track_res[2],
+            ):
+                best_track_res = (fin_s, vis_s, hash_s, h_hits, vf_hits, dino_s, temp_ok)
+
+        assert best_track_res is not None
+        final_score, visual_score, hash_score, hash_matches, vf_matches, dino_score, temp_ok = best_track_res
+        if dino_score is not None:
+            dino_scores[video.video_id] = float(dino_score)
 
         row = RetrievalCandidate(
             query_id=query.query_id,
             video_id=video.video_id,
-            hash_matches=signal["hash_matches"],
-            visual_frame_matches=signal["visual_frame_matches"],
+            hash_matches=hash_matches,
+            visual_frame_matches=vf_matches,
             visual_score=visual_score,
             hash_score=hash_score,
             transcript_score=transcript_score,
             ocr_score=ocr_score,
             metadata_score=meta_score,
             final_score=final_score,
-            temporal_consistent=check_temporal_consistency(ordered_ts) or (temp_align >= 0.70),
+            temporal_consistent=temp_ok,
         )
         db.add(row)
         candidate_rows.append(row)
@@ -385,6 +486,8 @@ def _process_query(
     db.commit()
 
     best_candidate = candidate_rows[0] if candidate_rows else None
+    if best_candidate is not None:
+        best_candidate.dino_score = dino_scores.get(best_candidate.video_id)
     best_video = (
         videos_by_id.get(best_candidate.video_id) if best_candidate is not None else None
     )
@@ -402,15 +505,12 @@ def _process_query(
     vlm_analysis = analyze_query_visual_semantics(
         query_embeddings, caption_text=query.caption_text
     )
-    # If text-based claim extraction found no explicit event keyword in caption/OCR/ASR,
-    # fall back to the VLM's zero-shot visual event classification when high-confidence.
-    if (
-        claim.claimed_event_category is None
-        and vlm_analysis.inferred_category is not None
-        and vlm_analysis.category_confidence >= 0.45
-    ):
-        claim.claimed_event_category = vlm_analysis.inferred_category
-
+    # The VLM-inferred event category is deliberately NOT copied into the structured
+    # claim.  A model guess derived from the same frames is not a claim made by the
+    # poster and must never create a context "conflict" (e.g. a generic river clip
+    # inferred as "flood" being accused of mismatching an archival "landslide" video).
+    # It stays available to the forensic layer for visual-claim contradiction checks
+    # against the actual caption/OCR/ASR claim.
     query.claimed_date = claim.claimed_date
     query.claimed_location = claim.claimed_location
     query.claimed_event_category = claim.claimed_event_category

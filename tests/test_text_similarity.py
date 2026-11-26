@@ -38,3 +38,15 @@ def test_cross_lingual_nepali_romanized_and_english_match():
     # Devanagari 'बाढी सिन्धुपाल्चोकमा' should match English/Romanized 'flood in sindhupalchok'
     assert text_similarity("flood in sindhupalchok", "सिन्धुपाल्चोकमा भयानक बाढी") >= 0.8
     assert text_similarity("kalikot badhi pahiro", "कालीकोटमा बाढी र पहिरो") >= 0.8
+
+
+def test_whisper_repetition_hallucination_is_rejected():
+    hallucinated = ("आप " * 25) + ("आ\ufffd " * 30)
+    candidate = "आज देशभर भारी वर्षा र बाढी पहिरो आप आ आएको छ"
+    assert token_set(hallucinated) == set()
+    assert text_similarity(hallucinated, candidate) == 0.0
+
+
+def test_single_token_collision_in_long_transcript_is_capped():
+    long_cand = " ".join(f"word{i}" for i in range(40)) + " flood"
+    assert text_similarity("flood", long_cand) < 0.35

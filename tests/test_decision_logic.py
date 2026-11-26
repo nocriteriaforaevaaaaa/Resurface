@@ -42,6 +42,9 @@ def _candidate(video: Video, score: float = 0.9) -> RetrievalCandidate:
         candidate_id=uuid.uuid4(),
         video_id=video.video_id,
         final_score=score,
+        visual_score=0.8,
+        hash_score=0.2,
+        hash_matches=1,
     )
 
 
@@ -70,6 +73,40 @@ def test_category_mismatch_is_old_even_without_a_date():
     report = decide(_candidate(video), video, claim)
 
     assert report.label == DecisionLabel.old_video_reposted_as_recent
+
+
+def test_visual_lookalike_without_copy_evidence_is_insufficient():
+    """A generic river clip must not be accused of being an old archival video just
+    because OpenCLIP gives it high semantic similarity to muddy flood/landslide footage."""
+    video = _video(category=EventCategory.landslide)
+    candidate = RetrievalCandidate(
+        candidate_id=uuid.uuid4(),
+        video_id=video.video_id,
+        final_score=0.86,
+        visual_score=0.82,
+        hash_score=0.0,
+        transcript_score=0.0,
+        ocr_score=0.0,
+        hash_matches=0,
+    )
+
+    report = decide(
+        candidate,
+        video,
+        StructuredClaim(None, None, EventCategory.flood),
+    )
+
+    assert report.label == DecisionLabel.insufficient_evidence
+    assert report.matched_video_id is None
+    assert any("visual_only_candidate_rejected" in w for w in report.warnings)
+
+
+def test_no_claim_does_not_fabricate_a_context_mismatch():
+    video = _video(category=EventCategory.landslide)
+
+    report = decide(_candidate(video), video, StructuredClaim(None, None, None))
+
+    assert report.label == DecisionLabel.recent_or_correctly_contextualised
 
 
 def test_consistent_context_is_recent_or_contextualised():

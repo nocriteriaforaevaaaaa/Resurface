@@ -51,6 +51,21 @@ def test_spatio_temporal_matrix_rewards_diagonal_subsequence():
     assert res_ordered.smith_waterman_score > res_reversed.smith_waterman_score
 
 
+def test_spatio_temporal_matrix_penalizes_single_frame_hub_collapse():
+    rng = np.random.default_rng(7)
+    cand = rng.standard_normal((10, 512)).astype("float32")
+    cand /= np.linalg.norm(cand, axis=1, keepdims=True)
+
+    # All 4 query frames closely match only candidate frame 4 (generic hub frame),
+    # with zero sequential progression across distinct candidate frames.
+    hub_query = np.stack([cand[4] + rng.standard_normal(512).astype("float32") * 0.15 for _ in range(4)])
+    hub_query /= np.linalg.norm(hub_query, axis=1, keepdims=True)
+
+    res = compute_spatio_temporal_alignment(hub_query, cand, floor=0.65)
+    assert res.temporal_alignment <= 0.50
+    assert res.combined_visual_score < 0.75
+
+
 def test_forensics_detects_audio_redubbing_and_vlm_contradiction():
     source = Source(
         source_id=uuid.uuid4(),
