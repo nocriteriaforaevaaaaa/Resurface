@@ -29,9 +29,11 @@ VALID_CATEGORIES = {
 
 def _flag(value) -> str:
     """Normalise a TRUE/FALSE cell: 'true' | 'false' | 'undecided' (blank, NOT SURE, ...)."""
-    if value is True or str(value).strip().lower() == "true":
+    # Sheets exports can store the dropdown value as a formula, e.g. "=TRUE()".
+    text = str(value).strip().lower().lstrip("=").removesuffix("()")
+    if value is True or text == "true":
         return "true"
-    if value is False or str(value).strip().lower() == "false":
+    if value is False or text == "false":
         return "false"
     return "undecided"
 
