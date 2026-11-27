@@ -62,22 +62,24 @@ def main() -> None:
     from src.db.session import SessionLocal
     from src.ingestion.downloader import SourceConfig, _download_and_record, _get_or_create_source
 
-    db = SessionLocal()
+    from sqlalchemy.exc import OperationalError
+
     recorded = 0
-    try:
-        for r in rows:
-            if args.limit is not None and recorded >= args.limit:
-                break
-            tier = r.get("reliability_tier")
-            cfg = SourceConfig(
-                name=r["channel_name"],
-                platform="youtube",
-                homepage_url=r.get("channel_url") or "",
-                channel_url=r.get("channel_url") or "",
-                reliability_tier=int(tier) if isinstance(tier, (int, float)) and 1 <= tier <= 5 else 3,
-                is_verified=True,
-                event_categories=[],
-            )
+
+    def import_one(r: dict) -> bool:
+        # Fresh session per video: a downloaded video can take minutes, and the remote Postgres
+        # closes connections that sit idle, which used to abort the whole run.
+        tier = r.get("reliability_tier")
+        cfg = SourceConfig(
+            name=r["channel_name"],
+            platform="youtube",
+            homepage_url=r.get("channel_url") or "",
+            channel_url=r.get("channel_url") or "",
+            reliability_tier=int(tier) if isinstance(tier, (int, float)) and 1 <= tier <= 5 else 3,
+            is_verified=True,
+            event_categories=[],
+        )
+        with SessionLocal() as db:
             source: Source = _get_or_create_source(db, cfg)
             db.commit()
             video = _download_and_record(
@@ -88,10 +90,19 @@ def main() -> None:
             if video is not None:
                 video.location_text = r.get("location")
                 db.commit()
-                recorded += 1
-        logger.info(f"Import complete: {recorded} new video(s) recorded.")
-    finally:
-        db.close()
+                return True
+        return False
+
+    for r in rows:
+        if args.limit is not None and recorded >= args.limit:
+            break
+        for attempt in (1, 2):
+            try:
+                recorded += import_one(r)
+                break
+            except OperationalError as exc:
+                logger.warning(f"DB connection error on {r['video_url']} (attempt {attempt}): {str(exc)[:100]}")
+    logger.info(f"Import complete: {recorded} new video(s) recorded.")
 
 
 if __name__ == "__main__":

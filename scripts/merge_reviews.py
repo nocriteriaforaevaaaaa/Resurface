@@ -9,6 +9,7 @@ Usage: python scripts/merge_reviews.py
 from __future__ import annotations
 
 import glob
+import re
 import sys
 from collections import Counter
 from pathlib import Path
@@ -38,12 +39,40 @@ def _flag(value) -> str:
     return "undecided"
 
 
+# Channels whose name was empty in discovery (yt-dlp returned none); looked up once on 2026-11-27.
+_CHANNEL_NAMES = {
+    "UCA1Xs0ZbErLo44A741cCwGA": "Color Of Nepal",
+    "UCUqPfuazooXwens-WvS06rw": "Info khabar",
+}
+
+
+def _clean_url(url) -> str:
+    """Repair hand-edited YouTube URLs: stray whitespace/backslashes, and an extra typed character
+    after the 11-character video id. Non-YouTube URLs are only stripped."""
+    text = str(url).strip().rstrip("\\").strip()
+    m = re.match(r"(https://www\.youtube\.com/watch\?v=[\w-]{11})", text)
+    return m.group(1) if m else text
+
+
+def _master_metadata() -> dict[str, dict]:
+    """channel_name / channel_url from the pre-review master sheet, used only to fill cells a
+    reviewer left blank (the import needs a channel name to create the source)."""
+    path = DATA / "candidate_videos_master_checked.xlsx"
+    if not path.exists():
+        return {}
+    rows = list(openpyxl.load_workbook(path, read_only=True).active.iter_rows(values_only=True))
+    cols = list(rows[0])
+    return {r[cols.index("video_url")]: dict(zip(cols, r)) for r in rows[1:] if r[cols.index("video_url")]}
+
+
 def main() -> int:
     files = sorted(glob.glob(str(DATA / "candidate_videos_reviewer*.xlsx")))
     if not files:
         print("No reviewer files found in data/", file=sys.stderr)
         return 1
 
+    master = _master_metadata()
+    repaired: list[str] = []
     header: list[str] | None = None
     merged: dict[str, dict] = {}
     duplicates: list[str] = []
@@ -59,6 +88,19 @@ def main() -> int:
             url = rec.get("video_url")
             if not url:
                 continue  # trailing blank rows
+            clean = _clean_url(url)
+            if clean != url:
+                repaired.append(f"{url!r} -> {clean}")
+                rec["video_url"] = url = clean
+            if not rec.get("channel_name"):
+                cid = str(rec.get("channel_url") or "").rsplit("/", 1)[-1]
+                if cid in _CHANNEL_NAMES:
+                    rec["channel_name"] = _CHANNEL_NAMES[cid]
+                    repaired.append(f"blank channel_name set to {_CHANNEL_NAMES[cid]!r}: {url}")
+            for col in ("channel_name", "channel_url"):
+                if not rec.get(col) and master.get(url, {}).get(col):
+                    rec[col] = master[url][col]
+                    repaired.append(f"blank {col} filled from master: {url}")
             if url in merged:
                 duplicates.append(url)
                 continue
@@ -69,6 +111,8 @@ def main() -> int:
             rec["verified_status"] = _flag(rec.get("verified_real"))
             merged[url] = rec
 
+    for note in repaired:
+        print(f"  REPAIRED {note}")
     out_cols = [c for c in (header or []) if c != "event_category_db"] + [
         "event_category_db", "reviewer", "verified_status", "approved_status",
     ]
