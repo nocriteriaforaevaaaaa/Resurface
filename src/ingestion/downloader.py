@@ -93,8 +93,13 @@ def download_video(url: str, dest_dir: Path, max_height: int = 480) -> dict:
         # YouTube often serves video and audio as separate streams only; the old
         # "best[height<=...]" selector then picked a video-only file (no transcript possible).
         # Prefer mp4/m4a so the ffmpeg merge into mp4 always works.
+        # Avoid AV1 (vcodec av01): it is also served as .mp4, but common ffmpeg builds (e.g. 4.x)
+        # cannot decode it, so normalisation fails. Fall back to it only as a last resort.
         "format": (
-            f"bv*[height<={max_height}][ext=mp4]+ba[ext=m4a]"
+            f"bv*[height<={max_height}][ext=mp4][vcodec!^=av01]+ba[ext=m4a]"
+            f"/bv*[height<={max_height}][vcodec!^=av01]+ba"
+            f"/b[height<={max_height}][vcodec!^=av01]"
+            f"/bv*[height<={max_height}][ext=mp4]+ba[ext=m4a]"
             f"/bv*[height<={max_height}]+ba/b[height<={max_height}]/b"
         ),
         "merge_output_format": "mp4",
