@@ -341,7 +341,7 @@ def _process_query(
 
     # --- Stage 1: fast candidate generation (Sec 5.10.1), including split-screen panels ---
     if pull_index:
-        pull(INDEX_PATH)  # search against every teammate's latest indexed vectors
+        pull(INDEX_PATH, tolerate_failure=True)  # latest teammate vectors; keep local copy if Drive is slow
     index = load_or_create_index()
     query_frame_paths = [kf.frame_path for kf in keyframes]
     split_tracks = _extract_split_panel_tracks(query.query_id, query_frame_paths)

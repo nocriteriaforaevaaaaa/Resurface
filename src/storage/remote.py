@@ -145,16 +145,27 @@ def push(local_path: Path) -> str | None:
     return archive(local_path, delete_local=False)
 
 
-def pull(local_path: Path) -> Path:
+def pull(local_path: Path, *, tolerate_failure: bool = False) -> Path:
     """Unconditionally overwrites local_path with Drive's current copy, so a stale
     local version can't shadow a teammate's more recent push. No-op if remote storage
     is disabled/unconfigured, or if nothing has been pushed to Drive yet (e.g. the very
-    first run, before any teammate has a FAISS index to share)."""
+    first run, before any teammate has a FAISS index to share).
+
+    ``tolerate_failure=True`` is for READ-ONLY callers (answering a query, evaluation): if Drive is
+    slow or unreachable, log a warning and keep using the existing local copy instead of failing.
+    Never use it before a write (index build): pushing a stale local copy would overwrite teammates'
+    vectors on Drive."""
     if not settings.use_remote_storage or not is_configured():
         return local_path
 
     remote = _remote_target(local_path)
-    check = subprocess.run(["rclone", "lsf", remote], capture_output=True, text=True, timeout=30)
+    try:
+        check = subprocess.run(["rclone", "lsf", remote], capture_output=True, text=True, timeout=30)
+    except subprocess.TimeoutExpired:
+        if tolerate_failure and local_path.exists():
+            logger.warning(f"Drive check timed out for {remote}; using the existing local {local_path.name}")
+            return local_path
+        raise
     if check.returncode != 0 or not check.stdout.strip():
         return local_path  # nothing on Drive yet
 
@@ -164,7 +175,12 @@ def pull(local_path: Path) -> Path:
             ["rclone", "copyto", remote, str(local_path)],
             check=True, capture_output=True, text=True, timeout=1800,
         )
-    except subprocess.CalledProcessError as exc:
+    except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as exc:
+        if tolerate_failure and local_path.exists():
+            logger.warning(f"Could not pull {remote} ({type(exc).__name__}); using the existing local copy")
+            return local_path
+        if isinstance(exc, subprocess.TimeoutExpired):
+            raise
         raise RemoteStorageError(f"Failed to pull {local_path} from Drive ({remote}): {exc.stderr}") from exc
     logger.info(f"Pulled latest from Drive: {remote} -> {local_path}")
     return local_path
