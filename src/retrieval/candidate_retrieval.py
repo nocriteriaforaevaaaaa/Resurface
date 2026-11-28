@@ -13,6 +13,7 @@ from src.config import settings
 from src.db.models import Keyframe
 from src.features.phash import min_hamming_distance
 from src.indexing.faiss_index import search
+from src.retrieval.boilerplate import boilerplate_vector_ids
 
 
 @lru_cache(maxsize=1)
@@ -33,7 +34,10 @@ def _cached_repository_keyframes() -> tuple[dict[int, tuple], dict]:
         ).all()
         by_vec_id: dict[int, tuple] = {}
         by_video_phash: dict = defaultdict(list)
+        boilerplate = boilerplate_vector_ids()  # logos / end cards: never evidence of copied footage
         for vid, ts, ph, fvid in rows:
+            if fvid is not None and int(fvid) in boilerplate:
+                continue
             if fvid is not None:
                 by_vec_id[int(fvid)] = (vid, float(ts))
             if ph:
