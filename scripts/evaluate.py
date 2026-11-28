@@ -234,7 +234,7 @@ def main() -> None:
 
     rows = _load_rows(args.test_csv.resolve())
     logger.info(f"Evaluating {len(rows)} queries (each runs the full pipeline)")
-    pull(INDEX_PATH)
+    pull(INDEX_PATH, tolerate_failure=True)
 
     results = []
     for i, row in enumerate(rows, start=1):
