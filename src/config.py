@@ -57,6 +57,8 @@ class Settings(BaseSettings):
     # --- Decision thresholds (Sec 5.12) ---
     min_final_score_for_match: float = 0.55
     min_source_reliability_for_decision: float = 0.4
+    # Ignore repository frames judged to be logos/end cards (see src/retrieval/boilerplate.py)
+    suppress_boilerplate_frames: bool = True
 
     # --- API ---
     api_host: str = "0.0.0.0"

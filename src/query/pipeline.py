@@ -53,6 +53,7 @@ from src.indexing.faiss_index import (
 )
 from src.preprocessing import ffmpeg_utils
 from src.preprocessing.keyframes import extract_keyframes
+from src.retrieval.boilerplate import boilerplate_vector_ids
 from src.retrieval.candidate_retrieval import stage1_fast_candidates
 from src.retrieval.reranking import (
     RerankScores,
@@ -388,7 +389,11 @@ def _process_query(
         if video is None:
             continue
 
-        ordered_cand_kfs = sorted(video.keyframes, key=lambda k: float(k.timestamp_seconds))
+        _skip = boilerplate_vector_ids()
+        ordered_cand_kfs = sorted(
+            (k for k in video.keyframes if k.faiss_vector_id is None or int(k.faiss_vector_id) not in _skip),
+            key=lambda k: float(k.timestamp_seconds),
+        )
         cand_vec_ids = [
             int(k.faiss_vector_id) for k in ordered_cand_kfs if k.faiss_vector_id is not None
         ]
