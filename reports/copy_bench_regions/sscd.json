@@ -3,15 +3,15 @@
   "raw": {
    "groups": {
     "frozen_dev": {
-     "n": 192,
-     "R@1": 0.8854166666666666,
-     "R@5": 0.9739583333333334,
+     "n": 224,
+     "R@1": 0.8571428571428571,
+     "R@5": 0.9598214285714286,
      "TPR@0FP": 0.0
     },
     "frozen_test": {
-     "n": 240,
-     "R@1": 0.9,
-     "R@5": 1.0,
+     "n": 280,
+     "R@1": 0.8714285714285714,
+     "R@5": 0.9785714285714285,
      "TPR@0FP": 0.0
     },
     "legacy": {
@@ -22,6 +22,11 @@
     }
    },
    "by_edit": {
+    "cartoon": {
+     "n": 36,
+     "R@1": 0.6388888888888888,
+     "TPR@0FP": 0.0
+    },
     "combine": {
      "n": 36,
      "R@1": 0.9166666666666666,
@@ -45,6 +50,11 @@
     "mirror_crop": {
      "n": 36,
      "R@1": 0.9444444444444444,
+     "TPR@0FP": 0.0
+    },
+    "paint_filter": {
+     "n": 36,
+     "R@1": 0.75,
      "TPR@0FP": 0.0
     },
     "pip_40": {
@@ -83,14 +93,14 @@
      "TPR@0FP": 0.0
     }
    },
-   "n_pos": 486,
+   "n_pos": 558,
    "n_neg_clips": 14,
-   "R@1": 0.9012345679012346,
-   "R@5": 0.9897119341563786,
-   "R@1_lineage": 0.9238683127572016,
+   "R@1": 0.8745519713261649,
+   "R@5": 0.9731182795698925,
+   "R@1_lineage": 0.8978494623655914,
    "TPR@0FP": 0.0,
    "TPR@0FP_negclips_only": 0.0,
-   "AUC": 0.9688600823045267,
+   "AUC": 0.9077468230694037,
    "threshold_0FP": 1.000000238418579,
    "per_query": [
     {
@@ -202,6 +212,24 @@
      "caught_0fp": false
     },
     {
+     "set": "frozen_dev",
+     "edit": "cartoon",
+     "clip": "frozen_v1/videos/e85f0119_cartoon.mp4",
+     "rank": 4,
+     "score": 0.2486,
+     "best_impostor": 0.2632,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_dev",
+     "edit": "paint_filter",
+     "clip": "frozen_v1/videos/e85f0119_paint_filter.mp4",
+     "rank": 1,
+     "score": 0.4287,
+     "best_impostor": 0.2583,
+     "caught_0fp": false
+    },
+    {
      "set": "frozen_test",
      "edit": "recompress",
      "clip": "frozen_v1/videos/20e297e6_recompress.mp4",
@@ -307,6 +335,24 @@
      "rank": 1,
      "score": 0.593,
      "best_impostor": 0.3867,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_test",
+     "edit": "cartoon",
+     "clip": "frozen_v1/videos/20e297e6_cartoon.mp4",
+     "rank": 7,
+     "score": 0.2353,
+     "best_impostor": 0.2915,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_test",
+     "edit": "paint_filter",
+     "clip": "frozen_v1/videos/20e297e6_paint_filter.mp4",
+     "rank": 1,
+     "score": 0.3006,
+     "best_impostor": 0.2436,
      "caught_0fp": false
     },
     {
@@ -419,6 +465,24 @@
     },
     {
      "set": "frozen_dev",
+     "edit": "cartoon",
+     "clip": "frozen_v1/videos/e32f2f51_cartoon.mp4",
+     "rank": 1,
+     "score": 0.4984,
+     "best_impostor": 0.2769,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_dev",
+     "edit": "paint_filter",
+     "clip": "frozen_v1/videos/e32f2f51_paint_filter.mp4",
+     "rank": 1,
+     "score": 0.7173,
+     "best_impostor": 0.2872,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_dev",
      "edit": "recompress",
      "clip": "frozen_v1/videos/b11e975e_recompress.mp4",
      "rank": 1,
@@ -527,6 +591,24 @@
     },
     {
      "set": "frozen_dev",
+     "edit": "cartoon",
+     "clip": "frozen_v1/videos/b11e975e_cartoon.mp4",
+     "rank": 1,
+     "score": 0.3427,
+     "best_impostor": 0.32,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_dev",
+     "edit": "paint_filter",
+     "clip": "frozen_v1/videos/b11e975e_paint_filter.mp4",
+     "rank": 1,
+     "score": 0.4054,
+     "best_impostor": 0.3167,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_dev",
      "edit": "recompress",
      "clip": "frozen_v1/videos/0df8cada_recompress.mp4",
      "rank": 1,
@@ -631,6 +713,24 @@
      "rank": 1,
      "score": 0.7558,
      "best_impostor": 0.3208,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_dev",
+     "edit": "cartoon",
+     "clip": "frozen_v1/videos/0df8cada_cartoon.mp4",
+     "rank": 5,
+     "score": 0.4064,
+     "best_impostor": 0.4463,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_dev",
+     "edit": "paint_filter",
+     "clip": "frozen_v1/videos/0df8cada_paint_filter.mp4",
+     "rank": 1,
+     "score": 0.4958,
+     "best_impostor": 0.3165,
      "caught_0fp": false
     },
     {
@@ -743,6 +843,24 @@
     },
     {
      "set": "frozen_test",
+     "edit": "cartoon",
+     "clip": "frozen_v1/videos/a2a568ce_cartoon.mp4",
+     "rank": 1,
+     "score": 0.4331,
+     "best_impostor": 0.3774,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_test",
+     "edit": "paint_filter",
+     "clip": "frozen_v1/videos/a2a568ce_paint_filter.mp4",
+     "rank": 1,
+     "score": 0.3773,
+     "best_impostor": 0.3533,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_test",
      "edit": "recompress",
      "clip": "frozen_v1/videos/74d1b094_recompress.mp4",
      "rank": 1,
@@ -847,6 +965,24 @@
      "rank": 1,
      "score": 0.7368,
      "best_impostor": 0.3533,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_test",
+     "edit": "cartoon",
+     "clip": "frozen_v1/videos/74d1b094_cartoon.mp4",
+     "rank": 1,
+     "score": 0.3715,
+     "best_impostor": 0.303,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_test",
+     "edit": "paint_filter",
+     "clip": "frozen_v1/videos/74d1b094_paint_filter.mp4",
+     "rank": 1,
+     "score": 0.4293,
+     "best_impostor": 0.3237,
      "caught_0fp": false
     },
     {
@@ -959,6 +1095,24 @@
     },
     {
      "set": "frozen_dev",
+     "edit": "cartoon",
+     "clip": "frozen_v1/videos/b5259236_cartoon.mp4",
+     "rank": 1,
+     "score": 0.4579,
+     "best_impostor": 0.2847,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_dev",
+     "edit": "paint_filter",
+     "clip": "frozen_v1/videos/b5259236_paint_filter.mp4",
+     "rank": 1,
+     "score": 0.557,
+     "best_impostor": 0.2956,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_dev",
      "edit": "recompress",
      "clip": "frozen_v1/videos/c9df7aed_recompress.mp4",
      "rank": 1,
@@ -1067,6 +1221,24 @@
     },
     {
      "set": "frozen_dev",
+     "edit": "cartoon",
+     "clip": "frozen_v1/videos/c9df7aed_cartoon.mp4",
+     "rank": 1,
+     "score": 0.4367,
+     "best_impostor": 0.3691,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_dev",
+     "edit": "paint_filter",
+     "clip": "frozen_v1/videos/c9df7aed_paint_filter.mp4",
+     "rank": 1,
+     "score": 0.5071,
+     "best_impostor": 0.3304,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_dev",
      "edit": "recompress",
      "clip": "frozen_v1/videos/3f8ca68b_recompress.mp4",
      "rank": 1,
@@ -1171,6 +1343,24 @@
      "rank": 1,
      "score": 0.8035,
      "best_impostor": 0.4696,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_dev",
+     "edit": "cartoon",
+     "clip": "frozen_v1/videos/3f8ca68b_cartoon.mp4",
+     "rank": 1,
+     "score": 0.3064,
+     "best_impostor": 0.2838,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_dev",
+     "edit": "paint_filter",
+     "clip": "frozen_v1/videos/3f8ca68b_paint_filter.mp4",
+     "rank": 1,
+     "score": 0.5419,
+     "best_impostor": 0.2711,
      "caught_0fp": false
     },
     {
@@ -1283,6 +1473,24 @@
     },
     {
      "set": "frozen_test",
+     "edit": "cartoon",
+     "clip": "frozen_v1/videos/4e5272f0_cartoon.mp4",
+     "rank": 1,
+     "score": 0.3352,
+     "best_impostor": 0.2799,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_test",
+     "edit": "paint_filter",
+     "clip": "frozen_v1/videos/4e5272f0_paint_filter.mp4",
+     "rank": 1,
+     "score": 0.5788,
+     "best_impostor": 0.3598,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_test",
      "edit": "recompress",
      "clip": "frozen_v1/videos/77c83427_recompress.mp4",
      "rank": 1,
@@ -1387,6 +1595,24 @@
      "rank": 1,
      "score": 0.7387,
      "best_impostor": 0.4558,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_test",
+     "edit": "cartoon",
+     "clip": "frozen_v1/videos/77c83427_cartoon.mp4",
+     "rank": 21,
+     "score": 0.3352,
+     "best_impostor": 1.0,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_test",
+     "edit": "paint_filter",
+     "clip": "frozen_v1/videos/77c83427_paint_filter.mp4",
+     "rank": 1,
+     "score": 0.524,
+     "best_impostor": 0.319,
      "caught_0fp": false
     },
     {
@@ -1499,6 +1725,24 @@
     },
     {
      "set": "frozen_test",
+     "edit": "cartoon",
+     "clip": "frozen_v1/videos/fff536aa_cartoon.mp4",
+     "rank": 27,
+     "score": 0.2584,
+     "best_impostor": 0.3215,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_test",
+     "edit": "paint_filter",
+     "clip": "frozen_v1/videos/fff536aa_paint_filter.mp4",
+     "rank": 1,
+     "score": 0.4533,
+     "best_impostor": 0.3112,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_test",
      "edit": "recompress",
      "clip": "frozen_v1/videos/1be88e49_recompress.mp4",
      "rank": 1,
@@ -1603,6 +1847,24 @@
      "rank": 1,
      "score": 0.7549,
      "best_impostor": 0.3309,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_test",
+     "edit": "cartoon",
+     "clip": "frozen_v1/videos/1be88e49_cartoon.mp4",
+     "rank": 1,
+     "score": 0.3878,
+     "best_impostor": 0.3202,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_test",
+     "edit": "paint_filter",
+     "clip": "frozen_v1/videos/1be88e49_paint_filter.mp4",
+     "rank": 1,
+     "score": 0.4912,
+     "best_impostor": 0.2795,
      "caught_0fp": false
     },
     {
@@ -1715,6 +1977,24 @@
     },
     {
      "set": "frozen_test",
+     "edit": "cartoon",
+     "clip": "frozen_v1/videos/d54693a0_cartoon.mp4",
+     "rank": 76,
+     "score": 0.2232,
+     "best_impostor": 0.342,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_test",
+     "edit": "paint_filter",
+     "clip": "frozen_v1/videos/d54693a0_paint_filter.mp4",
+     "rank": 4,
+     "score": 0.2234,
+     "best_impostor": 0.2858,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_test",
      "edit": "recompress",
      "clip": "frozen_v1/videos/c0861ca2_recompress.mp4",
      "rank": 1,
@@ -1819,6 +2099,24 @@
      "rank": 1,
      "score": 0.6692,
      "best_impostor": 0.3821,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_test",
+     "edit": "cartoon",
+     "clip": "frozen_v1/videos/c0861ca2_cartoon.mp4",
+     "rank": 1,
+     "score": 0.3685,
+     "best_impostor": 0.2891,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_test",
+     "edit": "paint_filter",
+     "clip": "frozen_v1/videos/c0861ca2_paint_filter.mp4",
+     "rank": 1,
+     "score": 0.4087,
+     "best_impostor": 0.2639,
      "caught_0fp": false
     },
     {
@@ -1931,6 +2229,24 @@
     },
     {
      "set": "frozen_dev",
+     "edit": "cartoon",
+     "clip": "frozen_v1/videos/f864bbd0_cartoon.mp4",
+     "rank": 1,
+     "score": 0.5319,
+     "best_impostor": 0.3739,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_dev",
+     "edit": "paint_filter",
+     "clip": "frozen_v1/videos/f864bbd0_paint_filter.mp4",
+     "rank": 1,
+     "score": 0.3906,
+     "best_impostor": 0.3536,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_dev",
      "edit": "recompress",
      "clip": "frozen_v1/videos/62b0daea_recompress.mp4",
      "rank": 1,
@@ -2035,6 +2351,24 @@
      "rank": 1,
      "score": 0.6171,
      "best_impostor": 0.3328,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_dev",
+     "edit": "cartoon",
+     "clip": "frozen_v1/videos/62b0daea_cartoon.mp4",
+     "rank": 18,
+     "score": 0.3127,
+     "best_impostor": 0.4063,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_dev",
+     "edit": "paint_filter",
+     "clip": "frozen_v1/videos/62b0daea_paint_filter.mp4",
+     "rank": 1,
+     "score": 0.3639,
+     "best_impostor": 0.363,
      "caught_0fp": false
     },
     {
@@ -2146,6 +2480,24 @@
      "caught_0fp": false
     },
     {
+     "set": "frozen_test",
+     "edit": "cartoon",
+     "clip": "frozen_v1/videos/1ca8c115_cartoon.mp4",
+     "rank": 1,
+     "score": 0.4314,
+     "best_impostor": 0.3122,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_test",
+     "edit": "paint_filter",
+     "clip": "frozen_v1/videos/1ca8c115_paint_filter.mp4",
+     "rank": 1,
+     "score": 0.5538,
+     "best_impostor": 0.3346,
+     "caught_0fp": false
+    },
+    {
      "set": "frozen_dev",
      "edit": "recompress",
      "clip": "frozen_v1/videos/c96b4079_recompress.mp4",
@@ -2251,6 +2603,24 @@
      "rank": 1,
      "score": 0.6289,
      "best_impostor": 0.328,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_dev",
+     "edit": "cartoon",
+     "clip": "frozen_v1/videos/c96b4079_cartoon.mp4",
+     "rank": 1,
+     "score": 0.3846,
+     "best_impostor": 0.3148,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_dev",
+     "edit": "paint_filter",
+     "clip": "frozen_v1/videos/c96b4079_paint_filter.mp4",
+     "rank": 1,
+     "score": 0.5286,
+     "best_impostor": 0.303,
      "caught_0fp": false
     },
     {
@@ -2363,6 +2733,24 @@
     },
     {
      "set": "frozen_test",
+     "edit": "cartoon",
+     "clip": "frozen_v1/videos/b91053a9_cartoon.mp4",
+     "rank": 1,
+     "score": 0.4232,
+     "best_impostor": 0.34,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_test",
+     "edit": "paint_filter",
+     "clip": "frozen_v1/videos/b91053a9_paint_filter.mp4",
+     "rank": 1,
+     "score": 0.4724,
+     "best_impostor": 0.3264,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_test",
      "edit": "recompress",
      "clip": "frozen_v1/videos/7ec0ee3f_recompress.mp4",
      "rank": 1,
@@ -2467,6 +2855,24 @@
      "rank": 1,
      "score": 0.753,
      "best_impostor": 0.3352,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_test",
+     "edit": "cartoon",
+     "clip": "frozen_v1/videos/7ec0ee3f_cartoon.mp4",
+     "rank": 1,
+     "score": 0.3697,
+     "best_impostor": 0.3089,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_test",
+     "edit": "paint_filter",
+     "clip": "frozen_v1/videos/7ec0ee3f_paint_filter.mp4",
+     "rank": 1,
+     "score": 0.5245,
+     "best_impostor": 0.3221,
      "caught_0fp": false
     },
     {
@@ -2579,6 +2985,24 @@
     },
     {
      "set": "frozen_test",
+     "edit": "cartoon",
+     "clip": "frozen_v1/videos/1eaad062_cartoon.mp4",
+     "rank": 1,
+     "score": 0.3673,
+     "best_impostor": 0.3336,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_test",
+     "edit": "paint_filter",
+     "clip": "frozen_v1/videos/1eaad062_paint_filter.mp4",
+     "rank": 1,
+     "score": 0.3789,
+     "best_impostor": 0.2717,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_test",
      "edit": "recompress",
      "clip": "frozen_v1/videos/013bf2b4_recompress.mp4",
      "rank": 1,
@@ -2683,6 +3107,24 @@
      "rank": 1,
      "score": 0.6945,
      "best_impostor": 0.4721,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_test",
+     "edit": "cartoon",
+     "clip": "frozen_v1/videos/013bf2b4_cartoon.mp4",
+     "rank": 3,
+     "score": 0.3759,
+     "best_impostor": 0.4032,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_test",
+     "edit": "paint_filter",
+     "clip": "frozen_v1/videos/013bf2b4_paint_filter.mp4",
+     "rank": 3,
+     "score": 0.2745,
+     "best_impostor": 0.3376,
      "caught_0fp": false
     },
     {
@@ -2795,6 +3237,24 @@
     },
     {
      "set": "frozen_dev",
+     "edit": "cartoon",
+     "clip": "frozen_v1/videos/74ea286e_cartoon.mp4",
+     "rank": 3,
+     "score": 0.5164,
+     "best_impostor": 0.6706,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_dev",
+     "edit": "paint_filter",
+     "clip": "frozen_v1/videos/74ea286e_paint_filter.mp4",
+     "rank": 2,
+     "score": 0.3717,
+     "best_impostor": 0.3737,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_dev",
      "edit": "recompress",
      "clip": "frozen_v1/videos/1424d8d0_recompress.mp4",
      "rank": 1,
@@ -2899,6 +3359,24 @@
      "rank": 1,
      "score": 0.8331,
      "best_impostor": 0.4517,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_dev",
+     "edit": "cartoon",
+     "clip": "frozen_v1/videos/1424d8d0_cartoon.mp4",
+     "rank": 1,
+     "score": 0.2954,
+     "best_impostor": 0.2819,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_dev",
+     "edit": "paint_filter",
+     "clip": "frozen_v1/videos/1424d8d0_paint_filter.mp4",
+     "rank": 1,
+     "score": 0.437,
+     "best_impostor": 0.2827,
      "caught_0fp": false
     },
     {
@@ -3011,6 +3489,24 @@
     },
     {
      "set": "frozen_test",
+     "edit": "cartoon",
+     "clip": "frozen_v1/videos/11e36ae9_cartoon.mp4",
+     "rank": 1,
+     "score": 0.3538,
+     "best_impostor": 0.325,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_test",
+     "edit": "paint_filter",
+     "clip": "frozen_v1/videos/11e36ae9_paint_filter.mp4",
+     "rank": 3,
+     "score": 0.2679,
+     "best_impostor": 0.2905,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_test",
      "edit": "recompress",
      "clip": "frozen_v1/videos/991160e9_recompress.mp4",
      "rank": 1,
@@ -3115,6 +3611,24 @@
      "rank": 1,
      "score": 0.6892,
      "best_impostor": 0.3063,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_test",
+     "edit": "cartoon",
+     "clip": "frozen_v1/videos/991160e9_cartoon.mp4",
+     "rank": 2,
+     "score": 0.3053,
+     "best_impostor": 0.2966,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_test",
+     "edit": "paint_filter",
+     "clip": "frozen_v1/videos/991160e9_paint_filter.mp4",
+     "rank": 2,
+     "score": 0.4246,
+     "best_impostor": 0.3155,
      "caught_0fp": false
     },
     {
@@ -3227,6 +3741,24 @@
     },
     {
      "set": "frozen_dev",
+     "edit": "cartoon",
+     "clip": "frozen_v1/videos/c0ada9c0_cartoon.mp4",
+     "rank": 1,
+     "score": 0.4111,
+     "best_impostor": 0.3441,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_dev",
+     "edit": "paint_filter",
+     "clip": "frozen_v1/videos/c0ada9c0_paint_filter.mp4",
+     "rank": 1,
+     "score": 0.5912,
+     "best_impostor": 0.3417,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_dev",
      "edit": "recompress",
      "clip": "frozen_v1/videos/42b882ff_recompress.mp4",
      "rank": 3,
@@ -3331,6 +3863,24 @@
      "rank": 4,
      "score": 0.7018,
      "best_impostor": 0.7231,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_dev",
+     "edit": "cartoon",
+     "clip": "frozen_v1/videos/42b882ff_cartoon.mp4",
+     "rank": 6,
+     "score": 0.3767,
+     "best_impostor": 0.4156,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_dev",
+     "edit": "paint_filter",
+     "clip": "frozen_v1/videos/42b882ff_paint_filter.mp4",
+     "rank": 7,
+     "score": 0.7282,
+     "best_impostor": 0.7508,
      "caught_0fp": false
     },
     {
@@ -3442,6 +3992,24 @@
      "caught_0fp": false
     },
     {
+     "set": "frozen_dev",
+     "edit": "cartoon",
+     "clip": "frozen_v1/videos/19ada0bb_cartoon.mp4",
+     "rank": 5,
+     "score": 0.2891,
+     "best_impostor": 0.3212,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_dev",
+     "edit": "paint_filter",
+     "clip": "frozen_v1/videos/19ada0bb_paint_filter.mp4",
+     "rank": 3,
+     "score": 0.2961,
+     "best_impostor": 0.3109,
+     "caught_0fp": false
+    },
+    {
      "set": "frozen_test",
      "edit": "recompress",
      "clip": "frozen_v1/videos/77184e70_recompress.mp4",
@@ -3550,6 +4118,24 @@
      "caught_0fp": false
     },
     {
+     "set": "frozen_test",
+     "edit": "cartoon",
+     "clip": "frozen_v1/videos/77184e70_cartoon.mp4",
+     "rank": 11,
+     "score": 0.312,
+     "best_impostor": 0.3802,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_test",
+     "edit": "paint_filter",
+     "clip": "frozen_v1/videos/77184e70_paint_filter.mp4",
+     "rank": 6,
+     "score": 0.2571,
+     "best_impostor": 0.3254,
+     "caught_0fp": false
+    },
+    {
      "set": "frozen_dev",
      "edit": "recompress",
      "clip": "frozen_v1/videos/b7e1dc04_recompress.mp4",
@@ -3655,6 +4241,24 @@
      "rank": 1,
      "score": 0.5089,
      "best_impostor": 0.3286,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_dev",
+     "edit": "cartoon",
+     "clip": "frozen_v1/videos/b7e1dc04_cartoon.mp4",
+     "rank": 1,
+     "score": 0.4751,
+     "best_impostor": 0.4322,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_dev",
+     "edit": "paint_filter",
+     "clip": "frozen_v1/videos/b7e1dc04_paint_filter.mp4",
+     "rank": 11,
+     "score": 0.2394,
+     "best_impostor": 0.3312,
      "caught_0fp": false
     },
     {
@@ -3767,6 +4371,24 @@
     },
     {
      "set": "frozen_test",
+     "edit": "cartoon",
+     "clip": "frozen_v1/videos/7ff9f1d3_cartoon.mp4",
+     "rank": 1,
+     "score": 0.4557,
+     "best_impostor": 0.2877,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_test",
+     "edit": "paint_filter",
+     "clip": "frozen_v1/videos/7ff9f1d3_paint_filter.mp4",
+     "rank": 1,
+     "score": 0.5856,
+     "best_impostor": 0.2817,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_test",
      "edit": "recompress",
      "clip": "frozen_v1/videos/a71e2b31_recompress.mp4",
      "rank": 1,
@@ -3875,6 +4497,24 @@
     },
     {
      "set": "frozen_test",
+     "edit": "cartoon",
+     "clip": "frozen_v1/videos/a71e2b31_cartoon.mp4",
+     "rank": 1,
+     "score": 0.481,
+     "best_impostor": 0.3923,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_test",
+     "edit": "paint_filter",
+     "clip": "frozen_v1/videos/a71e2b31_paint_filter.mp4",
+     "rank": 1,
+     "score": 0.3498,
+     "best_impostor": 0.3105,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_test",
      "edit": "recompress",
      "clip": "frozen_v1/videos/0f7d9277_recompress.mp4",
      "rank": 1,
@@ -3979,6 +4619,24 @@
      "rank": 1,
      "score": 0.6578,
      "best_impostor": 0.5137,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_test",
+     "edit": "cartoon",
+     "clip": "frozen_v1/videos/0f7d9277_cartoon.mp4",
+     "rank": 1,
+     "score": 0.3336,
+     "best_impostor": 0.322,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_test",
+     "edit": "paint_filter",
+     "clip": "frozen_v1/videos/0f7d9277_paint_filter.mp4",
+     "rank": 1,
+     "score": 0.4733,
+     "best_impostor": 0.3112,
      "caught_0fp": false
     },
     {
@@ -4472,16 +5130,16 @@
   "norm": {
    "groups": {
     "frozen_dev": {
-     "n": 192,
-     "R@1": 0.9010416666666666,
-     "R@5": 0.96875,
-     "TPR@0FP": 0.7291666666666666
+     "n": 224,
+     "R@1": 0.8794642857142857,
+     "R@5": 0.9598214285714286,
+     "TPR@0FP": 0.6294642857142857
     },
     "frozen_test": {
-     "n": 240,
-     "R@1": 0.9291666666666667,
-     "R@5": 1.0,
-     "TPR@0FP": 0.8
+     "n": 280,
+     "R@1": 0.9035714285714286,
+     "R@5": 0.9857142857142858,
+     "TPR@0FP": 0.6857142857142857
     },
     "legacy": {
      "n": 54,
@@ -4491,6 +5149,11 @@
     }
    },
    "by_edit": {
+    "cartoon": {
+     "n": 36,
+     "R@1": 0.6944444444444444,
+     "TPR@0FP": 0.0
+    },
     "combine": {
      "n": 36,
      "R@1": 1.0,
@@ -4515,6 +5178,11 @@
      "n": 36,
      "R@1": 0.9722222222222222,
      "TPR@0FP": 0.8888888888888888
+    },
+    "paint_filter": {
+     "n": 36,
+     "R@1": 0.8055555555555556,
+     "TPR@0FP": 0.027777777777777776
     },
     "pip_40": {
      "n": 36,
@@ -4552,14 +5220,14 @@
      "TPR@0FP": 0.8611111111111112
     }
    },
-   "n_pos": 486,
+   "n_pos": 558,
    "n_neg_clips": 14,
-   "R@1": 0.9259259259259259,
-   "R@5": 0.9876543209876543,
-   "R@1_lineage": 0.9320987654320988,
-   "TPR@0FP": 0.7860082304526749,
-   "TPR@0FP_negclips_only": 0.9423868312757202,
-   "AUC": 0.9865020576131688,
+   "R@1": 0.9032258064516129,
+   "R@5": 0.9767025089605734,
+   "R@1_lineage": 0.9121863799283154,
+   "TPR@0FP": 0.6863799283154122,
+   "TPR@0FP_negclips_only": 0.8261648745519713,
+   "AUC": 0.9457164699100182,
    "threshold_0FP": 0.48097681005795795,
    "per_query": [
     {
@@ -4671,6 +5339,24 @@
      "caught_0fp": false
     },
     {
+     "set": "frozen_dev",
+     "edit": "cartoon",
+     "clip": "frozen_v1/videos/e85f0119_cartoon.mp4",
+     "rank": 2,
+     "score": 0.1072,
+     "best_impostor": 0.1105,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_dev",
+     "edit": "paint_filter",
+     "clip": "frozen_v1/videos/e85f0119_paint_filter.mp4",
+     "rank": 1,
+     "score": 0.2922,
+     "best_impostor": 0.1018,
+     "caught_0fp": false
+    },
+    {
      "set": "frozen_test",
      "edit": "recompress",
      "clip": "frozen_v1/videos/20e297e6_recompress.mp4",
@@ -4776,6 +5462,24 @@
      "rank": 1,
      "score": 0.4132,
      "best_impostor": 0.1108,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_test",
+     "edit": "cartoon",
+     "clip": "frozen_v1/videos/20e297e6_cartoon.mp4",
+     "rank": 8,
+     "score": 0.0713,
+     "best_impostor": 0.1308,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_test",
+     "edit": "paint_filter",
+     "clip": "frozen_v1/videos/20e297e6_paint_filter.mp4",
+     "rank": 1,
+     "score": 0.1735,
+     "best_impostor": 0.1025,
      "caught_0fp": false
     },
     {
@@ -4888,6 +5592,24 @@
     },
     {
      "set": "frozen_dev",
+     "edit": "cartoon",
+     "clip": "frozen_v1/videos/e32f2f51_cartoon.mp4",
+     "rank": 1,
+     "score": 0.3353,
+     "best_impostor": 0.1014,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_dev",
+     "edit": "paint_filter",
+     "clip": "frozen_v1/videos/e32f2f51_paint_filter.mp4",
+     "rank": 1,
+     "score": 0.5394,
+     "best_impostor": 0.1333,
+     "caught_0fp": true
+    },
+    {
+     "set": "frozen_dev",
      "edit": "recompress",
      "clip": "frozen_v1/videos/b11e975e_recompress.mp4",
      "rank": 1,
@@ -4996,6 +5718,24 @@
     },
     {
      "set": "frozen_dev",
+     "edit": "cartoon",
+     "clip": "frozen_v1/videos/b11e975e_cartoon.mp4",
+     "rank": 1,
+     "score": 0.1292,
+     "best_impostor": 0.1135,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_dev",
+     "edit": "paint_filter",
+     "clip": "frozen_v1/videos/b11e975e_paint_filter.mp4",
+     "rank": 1,
+     "score": 0.2325,
+     "best_impostor": 0.1298,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_dev",
      "edit": "recompress",
      "clip": "frozen_v1/videos/0df8cada_recompress.mp4",
      "rank": 1,
@@ -5100,6 +5840,24 @@
      "rank": 1,
      "score": 0.4165,
      "best_impostor": 0.0944,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_dev",
+     "edit": "cartoon",
+     "clip": "frozen_v1/videos/0df8cada_cartoon.mp4",
+     "rank": 3,
+     "score": 0.1896,
+     "best_impostor": 0.2069,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_dev",
+     "edit": "paint_filter",
+     "clip": "frozen_v1/videos/0df8cada_paint_filter.mp4",
+     "rank": 1,
+     "score": 0.2968,
+     "best_impostor": 0.1073,
      "caught_0fp": false
     },
     {
@@ -5212,6 +5970,24 @@
     },
     {
      "set": "frozen_test",
+     "edit": "cartoon",
+     "clip": "frozen_v1/videos/a2a568ce_cartoon.mp4",
+     "rank": 1,
+     "score": 0.2262,
+     "best_impostor": 0.1716,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_test",
+     "edit": "paint_filter",
+     "clip": "frozen_v1/videos/a2a568ce_paint_filter.mp4",
+     "rank": 1,
+     "score": 0.2191,
+     "best_impostor": 0.1629,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_test",
      "edit": "recompress",
      "clip": "frozen_v1/videos/74d1b094_recompress.mp4",
      "rank": 1,
@@ -5316,6 +6092,24 @@
      "rank": 1,
      "score": 0.4524,
      "best_impostor": 0.0987,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_test",
+     "edit": "cartoon",
+     "clip": "frozen_v1/videos/74d1b094_cartoon.mp4",
+     "rank": 1,
+     "score": 0.1612,
+     "best_impostor": 0.1006,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_test",
+     "edit": "paint_filter",
+     "clip": "frozen_v1/videos/74d1b094_paint_filter.mp4",
+     "rank": 1,
+     "score": 0.2454,
+     "best_impostor": 0.1378,
      "caught_0fp": false
     },
     {
@@ -5428,6 +6222,24 @@
     },
     {
      "set": "frozen_dev",
+     "edit": "cartoon",
+     "clip": "frozen_v1/videos/b5259236_cartoon.mp4",
+     "rank": 1,
+     "score": 0.2325,
+     "best_impostor": 0.0918,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_dev",
+     "edit": "paint_filter",
+     "clip": "frozen_v1/videos/b5259236_paint_filter.mp4",
+     "rank": 1,
+     "score": 0.3114,
+     "best_impostor": 0.0967,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_dev",
      "edit": "recompress",
      "clip": "frozen_v1/videos/c9df7aed_recompress.mp4",
      "rank": 1,
@@ -5533,6 +6345,24 @@
      "score": 0.4962,
      "best_impostor": 0.1893,
      "caught_0fp": true
+    },
+    {
+     "set": "frozen_dev",
+     "edit": "cartoon",
+     "clip": "frozen_v1/videos/c9df7aed_cartoon.mp4",
+     "rank": 1,
+     "score": 0.2446,
+     "best_impostor": 0.1685,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_dev",
+     "edit": "paint_filter",
+     "clip": "frozen_v1/videos/c9df7aed_paint_filter.mp4",
+     "rank": 1,
+     "score": 0.3199,
+     "best_impostor": 0.1735,
+     "caught_0fp": false
     },
     {
      "set": "frozen_dev",
@@ -5643,6 +6473,24 @@
      "caught_0fp": true
     },
     {
+     "set": "frozen_dev",
+     "edit": "cartoon",
+     "clip": "frozen_v1/videos/3f8ca68b_cartoon.mp4",
+     "rank": 1,
+     "score": 0.1385,
+     "best_impostor": 0.0936,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_dev",
+     "edit": "paint_filter",
+     "clip": "frozen_v1/videos/3f8ca68b_paint_filter.mp4",
+     "rank": 1,
+     "score": 0.3652,
+     "best_impostor": 0.1107,
+     "caught_0fp": false
+    },
+    {
      "set": "frozen_test",
      "edit": "recompress",
      "clip": "frozen_v1/videos/4e5272f0_recompress.mp4",
@@ -5748,6 +6596,24 @@
      "rank": 1,
      "score": 0.4345,
      "best_impostor": 0.1,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_test",
+     "edit": "cartoon",
+     "clip": "frozen_v1/videos/4e5272f0_cartoon.mp4",
+     "rank": 1,
+     "score": 0.1454,
+     "best_impostor": 0.0857,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_test",
+     "edit": "paint_filter",
+     "clip": "frozen_v1/videos/4e5272f0_paint_filter.mp4",
+     "rank": 1,
+     "score": 0.3265,
+     "best_impostor": 0.1317,
      "caught_0fp": false
     },
     {
@@ -5860,6 +6726,24 @@
     },
     {
      "set": "frozen_test",
+     "edit": "cartoon",
+     "clip": "frozen_v1/videos/77c83427_cartoon.mp4",
+     "rank": 13,
+     "score": 0.1125,
+     "best_impostor": 0.2457,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_test",
+     "edit": "paint_filter",
+     "clip": "frozen_v1/videos/77c83427_paint_filter.mp4",
+     "rank": 1,
+     "score": 0.3654,
+     "best_impostor": 0.1252,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_test",
      "edit": "recompress",
      "clip": "frozen_v1/videos/fff536aa_recompress.mp4",
      "rank": 1,
@@ -5964,6 +6848,24 @@
      "rank": 1,
      "score": 0.3899,
      "best_impostor": 0.1145,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_test",
+     "edit": "cartoon",
+     "clip": "frozen_v1/videos/fff536aa_cartoon.mp4",
+     "rank": 20,
+     "score": 0.0497,
+     "best_impostor": 0.0841,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_test",
+     "edit": "paint_filter",
+     "clip": "frozen_v1/videos/fff536aa_paint_filter.mp4",
+     "rank": 1,
+     "score": 0.2464,
+     "best_impostor": 0.1446,
      "caught_0fp": false
     },
     {
@@ -6076,6 +6978,24 @@
     },
     {
      "set": "frozen_test",
+     "edit": "cartoon",
+     "clip": "frozen_v1/videos/1be88e49_cartoon.mp4",
+     "rank": 1,
+     "score": 0.1573,
+     "best_impostor": 0.1154,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_test",
+     "edit": "paint_filter",
+     "clip": "frozen_v1/videos/1be88e49_paint_filter.mp4",
+     "rank": 1,
+     "score": 0.295,
+     "best_impostor": 0.123,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_test",
      "edit": "recompress",
      "clip": "frozen_v1/videos/d54693a0_recompress.mp4",
      "rank": 1,
@@ -6184,6 +7104,24 @@
     },
     {
      "set": "frozen_test",
+     "edit": "cartoon",
+     "clip": "frozen_v1/videos/d54693a0_cartoon.mp4",
+     "rank": 26,
+     "score": 0.0479,
+     "best_impostor": 0.1312,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_test",
+     "edit": "paint_filter",
+     "clip": "frozen_v1/videos/d54693a0_paint_filter.mp4",
+     "rank": 4,
+     "score": 0.0851,
+     "best_impostor": 0.1348,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_test",
      "edit": "recompress",
      "clip": "frozen_v1/videos/c0861ca2_recompress.mp4",
      "rank": 1,
@@ -6288,6 +7226,24 @@
      "rank": 1,
      "score": 0.4607,
      "best_impostor": 0.1116,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_test",
+     "edit": "cartoon",
+     "clip": "frozen_v1/videos/c0861ca2_cartoon.mp4",
+     "rank": 1,
+     "score": 0.1959,
+     "best_impostor": 0.1005,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_test",
+     "edit": "paint_filter",
+     "clip": "frozen_v1/videos/c0861ca2_paint_filter.mp4",
+     "rank": 1,
+     "score": 0.2551,
+     "best_impostor": 0.1009,
      "caught_0fp": false
     },
     {
@@ -6400,6 +7356,24 @@
     },
     {
      "set": "frozen_dev",
+     "edit": "cartoon",
+     "clip": "frozen_v1/videos/f864bbd0_cartoon.mp4",
+     "rank": 1,
+     "score": 0.3012,
+     "best_impostor": 0.203,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_dev",
+     "edit": "paint_filter",
+     "clip": "frozen_v1/videos/f864bbd0_paint_filter.mp4",
+     "rank": 1,
+     "score": 0.2002,
+     "best_impostor": 0.1609,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_dev",
      "edit": "recompress",
      "clip": "frozen_v1/videos/62b0daea_recompress.mp4",
      "rank": 1,
@@ -6504,6 +7478,24 @@
      "rank": 1,
      "score": 0.3807,
      "best_impostor": 0.1086,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_dev",
+     "edit": "cartoon",
+     "clip": "frozen_v1/videos/62b0daea_cartoon.mp4",
+     "rank": 2,
+     "score": 0.1186,
+     "best_impostor": 0.1301,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_dev",
+     "edit": "paint_filter",
+     "clip": "frozen_v1/videos/62b0daea_paint_filter.mp4",
+     "rank": 1,
+     "score": 0.2078,
+     "best_impostor": 0.2007,
      "caught_0fp": false
     },
     {
@@ -6615,6 +7607,24 @@
      "caught_0fp": true
     },
     {
+     "set": "frozen_test",
+     "edit": "cartoon",
+     "clip": "frozen_v1/videos/1ca8c115_cartoon.mp4",
+     "rank": 1,
+     "score": 0.2658,
+     "best_impostor": 0.1131,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_test",
+     "edit": "paint_filter",
+     "clip": "frozen_v1/videos/1ca8c115_paint_filter.mp4",
+     "rank": 1,
+     "score": 0.381,
+     "best_impostor": 0.1541,
+     "caught_0fp": false
+    },
+    {
      "set": "frozen_dev",
      "edit": "recompress",
      "clip": "frozen_v1/videos/c96b4079_recompress.mp4",
@@ -6720,6 +7730,24 @@
      "rank": 1,
      "score": 0.4156,
      "best_impostor": 0.0931,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_dev",
+     "edit": "cartoon",
+     "clip": "frozen_v1/videos/c96b4079_cartoon.mp4",
+     "rank": 1,
+     "score": 0.204,
+     "best_impostor": 0.097,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_dev",
+     "edit": "paint_filter",
+     "clip": "frozen_v1/videos/c96b4079_paint_filter.mp4",
+     "rank": 1,
+     "score": 0.3785,
+     "best_impostor": 0.1285,
      "caught_0fp": false
     },
     {
@@ -6832,6 +7860,24 @@
     },
     {
      "set": "frozen_test",
+     "edit": "cartoon",
+     "clip": "frozen_v1/videos/b91053a9_cartoon.mp4",
+     "rank": 1,
+     "score": 0.2407,
+     "best_impostor": 0.1557,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_test",
+     "edit": "paint_filter",
+     "clip": "frozen_v1/videos/b91053a9_paint_filter.mp4",
+     "rank": 1,
+     "score": 0.3046,
+     "best_impostor": 0.146,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_test",
      "edit": "recompress",
      "clip": "frozen_v1/videos/7ec0ee3f_recompress.mp4",
      "rank": 1,
@@ -6937,6 +7983,24 @@
      "score": 0.5516,
      "best_impostor": 0.1113,
      "caught_0fp": true
+    },
+    {
+     "set": "frozen_test",
+     "edit": "cartoon",
+     "clip": "frozen_v1/videos/7ec0ee3f_cartoon.mp4",
+     "rank": 1,
+     "score": 0.2069,
+     "best_impostor": 0.1089,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_test",
+     "edit": "paint_filter",
+     "clip": "frozen_v1/videos/7ec0ee3f_paint_filter.mp4",
+     "rank": 1,
+     "score": 0.3601,
+     "best_impostor": 0.1657,
+     "caught_0fp": false
     },
     {
      "set": "frozen_test",
@@ -7048,6 +8112,24 @@
     },
     {
      "set": "frozen_test",
+     "edit": "cartoon",
+     "clip": "frozen_v1/videos/1eaad062_cartoon.mp4",
+     "rank": 1,
+     "score": 0.1665,
+     "best_impostor": 0.1206,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_test",
+     "edit": "paint_filter",
+     "clip": "frozen_v1/videos/1eaad062_paint_filter.mp4",
+     "rank": 1,
+     "score": 0.2161,
+     "best_impostor": 0.1082,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_test",
      "edit": "recompress",
      "clip": "frozen_v1/videos/013bf2b4_recompress.mp4",
      "rank": 1,
@@ -7152,6 +8234,24 @@
      "rank": 1,
      "score": 0.4222,
      "best_impostor": 0.1888,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_test",
+     "edit": "cartoon",
+     "clip": "frozen_v1/videos/013bf2b4_cartoon.mp4",
+     "rank": 1,
+     "score": 0.1679,
+     "best_impostor": 0.1356,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_test",
+     "edit": "paint_filter",
+     "clip": "frozen_v1/videos/013bf2b4_paint_filter.mp4",
+     "rank": 3,
+     "score": 0.1052,
+     "best_impostor": 0.1704,
      "caught_0fp": false
     },
     {
@@ -7264,6 +8364,24 @@
     },
     {
      "set": "frozen_dev",
+     "edit": "cartoon",
+     "clip": "frozen_v1/videos/74ea286e_cartoon.mp4",
+     "rank": 4,
+     "score": 0.2328,
+     "best_impostor": 0.4324,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_dev",
+     "edit": "paint_filter",
+     "clip": "frozen_v1/videos/74ea286e_paint_filter.mp4",
+     "rank": 1,
+     "score": 0.1854,
+     "best_impostor": 0.1587,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_dev",
      "edit": "recompress",
      "clip": "frozen_v1/videos/1424d8d0_recompress.mp4",
      "rank": 1,
@@ -7369,6 +8487,24 @@
      "score": 0.6174,
      "best_impostor": 0.2102,
      "caught_0fp": true
+    },
+    {
+     "set": "frozen_dev",
+     "edit": "cartoon",
+     "clip": "frozen_v1/videos/1424d8d0_cartoon.mp4",
+     "rank": 1,
+     "score": 0.1162,
+     "best_impostor": 0.0884,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_dev",
+     "edit": "paint_filter",
+     "clip": "frozen_v1/videos/1424d8d0_paint_filter.mp4",
+     "rank": 1,
+     "score": 0.2827,
+     "best_impostor": 0.1296,
+     "caught_0fp": false
     },
     {
      "set": "frozen_test",
@@ -7480,6 +8616,24 @@
     },
     {
      "set": "frozen_test",
+     "edit": "cartoon",
+     "clip": "frozen_v1/videos/11e36ae9_cartoon.mp4",
+     "rank": 1,
+     "score": 0.178,
+     "best_impostor": 0.144,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_test",
+     "edit": "paint_filter",
+     "clip": "frozen_v1/videos/11e36ae9_paint_filter.mp4",
+     "rank": 1,
+     "score": 0.1276,
+     "best_impostor": 0.1244,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_test",
      "edit": "recompress",
      "clip": "frozen_v1/videos/991160e9_recompress.mp4",
      "rank": 1,
@@ -7584,6 +8738,24 @@
      "rank": 1,
      "score": 0.4421,
      "best_impostor": 0.1144,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_test",
+     "edit": "cartoon",
+     "clip": "frozen_v1/videos/991160e9_cartoon.mp4",
+     "rank": 2,
+     "score": 0.1196,
+     "best_impostor": 0.1084,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_test",
+     "edit": "paint_filter",
+     "clip": "frozen_v1/videos/991160e9_paint_filter.mp4",
+     "rank": 2,
+     "score": 0.2521,
+     "best_impostor": 0.1277,
      "caught_0fp": false
     },
     {
@@ -7696,6 +8868,24 @@
     },
     {
      "set": "frozen_dev",
+     "edit": "cartoon",
+     "clip": "frozen_v1/videos/c0ada9c0_cartoon.mp4",
+     "rank": 1,
+     "score": 0.2374,
+     "best_impostor": 0.1281,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_dev",
+     "edit": "paint_filter",
+     "clip": "frozen_v1/videos/c0ada9c0_paint_filter.mp4",
+     "rank": 1,
+     "score": 0.4025,
+     "best_impostor": 0.1579,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_dev",
      "edit": "recompress",
      "clip": "frozen_v1/videos/42b882ff_recompress.mp4",
      "rank": 4,
@@ -7800,6 +8990,24 @@
      "rank": 7,
      "score": 0.1252,
      "best_impostor": 0.2156,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_dev",
+     "edit": "cartoon",
+     "clip": "frozen_v1/videos/42b882ff_cartoon.mp4",
+     "rank": 11,
+     "score": 0.0899,
+     "best_impostor": 0.1512,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_dev",
+     "edit": "paint_filter",
+     "clip": "frozen_v1/videos/42b882ff_paint_filter.mp4",
+     "rank": 11,
+     "score": 0.0894,
+     "best_impostor": 0.1267,
      "caught_0fp": false
     },
     {
@@ -7911,6 +9119,24 @@
      "caught_0fp": false
     },
     {
+     "set": "frozen_dev",
+     "edit": "cartoon",
+     "clip": "frozen_v1/videos/19ada0bb_cartoon.mp4",
+     "rank": 1,
+     "score": 0.1091,
+     "best_impostor": 0.0951,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_dev",
+     "edit": "paint_filter",
+     "clip": "frozen_v1/videos/19ada0bb_paint_filter.mp4",
+     "rank": 2,
+     "score": 0.1328,
+     "best_impostor": 0.1333,
+     "caught_0fp": false
+    },
+    {
      "set": "frozen_test",
      "edit": "recompress",
      "clip": "frozen_v1/videos/77184e70_recompress.mp4",
@@ -8019,6 +9245,24 @@
      "caught_0fp": false
     },
     {
+     "set": "frozen_test",
+     "edit": "cartoon",
+     "clip": "frozen_v1/videos/77184e70_cartoon.mp4",
+     "rank": 5,
+     "score": 0.119,
+     "best_impostor": 0.1517,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_test",
+     "edit": "paint_filter",
+     "clip": "frozen_v1/videos/77184e70_paint_filter.mp4",
+     "rank": 3,
+     "score": 0.1166,
+     "best_impostor": 0.1521,
+     "caught_0fp": false
+    },
+    {
      "set": "frozen_dev",
      "edit": "recompress",
      "clip": "frozen_v1/videos/b7e1dc04_recompress.mp4",
@@ -8124,6 +9368,24 @@
      "rank": 1,
      "score": 0.2749,
      "best_impostor": 0.0947,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_dev",
+     "edit": "cartoon",
+     "clip": "frozen_v1/videos/b7e1dc04_cartoon.mp4",
+     "rank": 1,
+     "score": 0.2636,
+     "best_impostor": 0.2252,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_dev",
+     "edit": "paint_filter",
+     "clip": "frozen_v1/videos/b7e1dc04_paint_filter.mp4",
+     "rank": 9,
+     "score": 0.0777,
+     "best_impostor": 0.158,
      "caught_0fp": false
     },
     {
@@ -8236,6 +9498,24 @@
     },
     {
      "set": "frozen_test",
+     "edit": "cartoon",
+     "clip": "frozen_v1/videos/7ff9f1d3_cartoon.mp4",
+     "rank": 1,
+     "score": 0.2873,
+     "best_impostor": 0.0986,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_test",
+     "edit": "paint_filter",
+     "clip": "frozen_v1/videos/7ff9f1d3_paint_filter.mp4",
+     "rank": 1,
+     "score": 0.4174,
+     "best_impostor": 0.1218,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_test",
      "edit": "recompress",
      "clip": "frozen_v1/videos/a71e2b31_recompress.mp4",
      "rank": 1,
@@ -8344,6 +9624,24 @@
     },
     {
      "set": "frozen_test",
+     "edit": "cartoon",
+     "clip": "frozen_v1/videos/a71e2b31_cartoon.mp4",
+     "rank": 1,
+     "score": 0.2784,
+     "best_impostor": 0.1601,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_test",
+     "edit": "paint_filter",
+     "clip": "frozen_v1/videos/a71e2b31_paint_filter.mp4",
+     "rank": 1,
+     "score": 0.2034,
+     "best_impostor": 0.1416,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_test",
      "edit": "recompress",
      "clip": "frozen_v1/videos/0f7d9277_recompress.mp4",
      "rank": 1,
@@ -8448,6 +9746,24 @@
      "rank": 1,
      "score": 0.4254,
      "best_impostor": 0.2881,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_test",
+     "edit": "cartoon",
+     "clip": "frozen_v1/videos/0f7d9277_cartoon.mp4",
+     "rank": 1,
+     "score": 0.1605,
+     "best_impostor": 0.1138,
+     "caught_0fp": false
+    },
+    {
+     "set": "frozen_test",
+     "edit": "paint_filter",
+     "clip": "frozen_v1/videos/0f7d9277_paint_filter.mp4",
+     "rank": 1,
+     "score": 0.2758,
+     "best_impostor": 0.1105,
      "caught_0fp": false
     },
     {
@@ -9003,5 +10319,5 @@
   "_threshold_neg_frame_p99": 0.5274053883552552,
   "_n_frames": 400
  },
- "minutes": 31.1
+ "minutes": 22.8
 }

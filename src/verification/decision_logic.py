@@ -34,6 +34,7 @@ class EvidenceReport:
     provenance: dict | None = None   # index/boilerplate versions + which signals ran (reproducibility)
     copy: dict | None = None         # copy-descriptor (same-footage) evidence for the matched candidate
     audio: dict | None = None        # audio-fingerprint confirmation for the matched candidate
+    structure_hint: dict | None = None  # unproven restyled-copy lead for human review (never a label)
 
     def to_dict(self) -> dict:
         payload = {
@@ -53,6 +54,8 @@ class EvidenceReport:
             payload["copy"] = self.copy
         if self.audio is not None:
             payload["audio"] = self.audio
+        if self.structure_hint is not None:
+            payload["structure_hint"] = self.structure_hint
         return payload
 
 

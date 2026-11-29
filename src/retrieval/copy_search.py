@@ -39,7 +39,6 @@ class CopyEvidence:
     via_region: bool = False          # best frame came from a sub-region crop (PiP / split screen)
     threshold: float = 1.0            # identity threshold that applies to how this score was computed
     segment: dict | None = None       # Temporal Network alignment: copied query/archive time span
-    channel: str = "copy"             # "copy" (SSCD pixels) | "structure" (edge-map layout)
 
 
 @lru_cache(maxsize=2)
@@ -64,23 +63,44 @@ def available() -> bool:
     return settings.copy_search_enabled and _load_index(settings.copy_descriptor) is not None
 
 
-def score_videos(query_frame_paths: list[Path], query_times: list[float] | None = None) -> dict:
-    """{video_id (UUID): CopyEvidence} for archived videos reached by the copy search."""
-    if not settings.copy_search_enabled or not query_frame_paths:
+def sample_frames(video_path: Path, every_s: float = 1.0, max_frames: int = 32):
+    """(PIL frames, times) sampled exactly like scripts/bench_copy_descriptors.py (1 fps, <= 32
+    frames, evenly thinned for long clips). The copy thresholds were calibrated on this sampling,
+    so the live search must use it too (scene keyframes are fewer and give lower scores)."""
+    import cv2
+    from PIL import Image
+
+    cap = cv2.VideoCapture(str(video_path))
+    fps = cap.get(cv2.CAP_PROP_FPS) or 25
+    n = cap.get(cv2.CAP_PROP_FRAME_COUNT)
+    dur = n / fps if fps else 0
+    ts = list(np.arange(0.5, max(dur - 0.25, 0.6), every_s))
+    if len(ts) > max_frames:
+        ts = list(np.linspace(ts[0], ts[-1], max_frames))
+    frames, times = [], []
+    for t in ts:
+        cap.set(cv2.CAP_PROP_POS_MSEC, t * 1000)
+        ok, fr = cap.read()
+        if ok:
+            frames.append(Image.fromarray(cv2.cvtColor(fr, cv2.COLOR_BGR2RGB)))
+            times.append(float(t))
+    cap.release()
+    return frames, times
+
+
+def score_videos(frames: list, query_times: list[float] | None = None) -> dict:
+    """{video_id (UUID): CopyEvidence} for archived videos reached by the copy search.
+    ``frames``: PIL images from sample_frames (pair indices refer to this list)."""
+    if not settings.copy_search_enabled or not frames:
         return {}
     index = _load_index(settings.copy_descriptor)
     if index is None:
         return {}
     import faiss
-    from PIL import Image
 
     from src.retrieval.candidate_retrieval import _cached_repository_keyframes
 
     by_vec_id, _ = _cached_repository_keyframes()  # boilerplate frames already excluded
-    frames = []
-    for p in query_frame_paths:
-        with Image.open(p) as im:
-            frames.append(im.convert("RGB"))
 
     # (owner frame, image, is_region) for every view we search
     views: list[tuple[int, object, bool]] = [(i, f, False) for i, f in enumerate(frames)]
@@ -102,21 +122,6 @@ def score_videos(query_frame_paths: list[Path], query_times: list[float] | None 
         out = _aggregate(best, settings.copy_region_threshold)
         found = any(ev.score >= ev.threshold for ev in out.values())
 
-    # Structure tier: layout-only (edge-map) descriptor for restyled copies. Like region matches,
-    # a structure-only match must be confirmed by SIFT geometry before it counts as identity.
-    s_thr = settings.copy_structure_threshold
-    if s_thr is not None and not found:
-        s_index = _load_index(settings.copy_structure_backend)
-        if s_index is not None:
-            s_best: list[dict] = [dict() for _ in frames]
-            _search(s_index, by_vec_id, [(views, False), (views, True)], s_best,
-                    backend=settings.copy_structure_backend)
-            s_out = _aggregate(s_best, s_thr)
-            for vid, ev in s_out.items():
-                ev.via_region = True          # reuse the "needs geometric confirmation" path
-                ev.channel = "structure"
-                if vid not in out or (ev.score - s_thr) > (out[vid].score - out[vid].threshold):
-                    out[vid] = ev
     return out
 
 
@@ -176,6 +181,30 @@ def _aggregate_tn(best: list[dict], times: list[float], thr: float) -> dict:
             segment=al.to_dict() if al.n >= 2 else None,
         )
     return out
+
+
+def structure_hint(frames: list):
+    """(video_id, score, segment) of the best layout-only (edge-map) match, or None.
+
+    For restyled copies (cartoon / painterly / AI-filter looks) that the pixel descriptor and SIFT
+    cannot prove. Used only as a human-review hint, never as identity evidence."""
+    thr = settings.copy_structure_hint_threshold
+    if thr is None or not frames:
+        return None
+    index = _load_index(settings.copy_structure_backend)
+    if index is None:
+        return None
+    from src.retrieval.candidate_retrieval import _cached_repository_keyframes
+
+    by_vec_id, _ = _cached_repository_keyframes()
+    views = [(i, f, False) for i, f in enumerate(frames)]
+    best: list[dict] = [dict() for _ in frames]
+    _search(index, by_vec_id, [(views, False), (views, True)], best, backend=settings.copy_structure_backend)
+    out = _aggregate(best, thr)
+    if not out:
+        return None
+    vid = max(out, key=lambda v: out[v].score)
+    return (vid, out[vid].score) if out[vid].score >= thr else None
 
 
 def top_videos(evidence: dict, n: int) -> list:

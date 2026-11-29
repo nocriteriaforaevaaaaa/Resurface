@@ -6,26 +6,28 @@ Archive snapshot: `data/eval/keyframe_map.csv`; seed 13; boilerplate frames excl
 
 | Descriptor | Scores | R@1 | R@5 | R@1 incl. re-uploads | Caught with 0 false accusations | AUC |
 |---|---|---|---|---|---|---|
-| sscd | raw | 0.901 | 0.990 | 0.924 | 0.000 | 0.969 |
-| sscd | norm | 0.926 | 0.988 | 0.932 | 0.786 | 0.987 |
+| sscd | raw | 0.875 | 0.973 | 0.898 | 0.000 | 0.908 |
+| sscd | norm | 0.903 | 0.977 | 0.912 | 0.686 | 0.946 |
 
 ## By split (raw scores): R@1 / caught with 0 false accusations
 
 | Split | n | sscd |
 |---|---|---|
-| frozen_dev | 192 | 0.89 / 0.00 |
-| frozen_test | 240 | 0.90 / 0.00 |
+| frozen_dev | 224 | 0.86 / 0.00 |
+| frozen_test | 280 | 0.87 / 0.00 |
 | legacy | 54 | 0.96 / 0.00 |
 
 ## Frozen set by edit (raw scores): R@1 / caught with 0 false accusations
 
 | Edit | n | sscd |
 |---|---|---|
+| cartoon | 36 | 0.64 / 0.00 |
 | combine | 36 | 0.92 / 0.00 |
 | crop_70 | 36 | 0.94 / 0.00 |
 | grade | 36 | 0.94 / 0.00 |
 | mirror | 36 | 0.97 / 0.00 |
 | mirror_crop | 36 | 0.94 / 0.00 |
+| paint_filter | 36 | 0.75 / 0.00 |
 | pip_40 | 36 | 0.39 / 0.00 |
 | pip_studio | 36 | 0.94 / 0.00 |
 | recompress | 36 | 0.97 / 0.00 |
@@ -38,19 +40,21 @@ Archive snapshot: `data/eval/keyframe_map.csv`; seed 13; boilerplate frames excl
 
 | Split | n | sscd |
 |---|---|---|
-| frozen_dev | 192 | 0.90 / 0.73 |
-| frozen_test | 240 | 0.93 / 0.80 |
+| frozen_dev | 224 | 0.88 / 0.63 |
+| frozen_test | 280 | 0.90 / 0.69 |
 | legacy | 54 | 1.00 / 0.93 |
 
 ## Frozen set by edit (norm scores): R@1 / caught with 0 false accusations
 
 | Edit | n | sscd |
 |---|---|---|
+| cartoon | 36 | 0.69 / 0.00 |
 | combine | 36 | 1.00 / 1.00 |
 | crop_70 | 36 | 0.94 / 0.67 |
 | grade | 36 | 0.97 / 0.89 |
 | mirror | 36 | 0.97 / 0.97 |
 | mirror_crop | 36 | 0.97 / 0.89 |
+| paint_filter | 36 | 0.81 / 0.03 |
 | pip_40 | 36 | 0.39 / 0.22 |
 | pip_studio | 36 | 0.97 / 0.25 |
 | recompress | 36 | 0.97 / 0.97 |

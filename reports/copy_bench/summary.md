@@ -6,26 +6,28 @@ Archive snapshot: `data/eval/keyframe_map.csv`; seed 13; boilerplate frames excl
 
 | Descriptor | Scores | R@1 | R@5 | R@1 incl. re-uploads | Caught with 0 false accusations | AUC |
 |---|---|---|---|---|---|---|
-| sscd | raw | 0.811 | 0.924 | 0.837 | 0.000 | 0.867 |
-| sscd | norm | 0.840 | 0.926 | 0.848 | 0.687 | 0.891 |
+| sscd | raw | 0.810 | 0.927 | 0.837 | 0.000 | 0.846 |
+| sscd | norm | 0.830 | 0.905 | 0.844 | 0.536 | 0.865 |
 
 ## By split (raw scores): R@1 / caught with 0 false accusations
 
 | Split | n | sscd |
 |---|---|---|
-| frozen_dev | 192 | 0.79 / 0.00 |
-| frozen_test | 240 | 0.80 / 0.00 |
+| frozen_dev | 224 | 0.79 / 0.00 |
+| frozen_test | 280 | 0.79 / 0.00 |
 | legacy | 54 | 0.96 / 0.00 |
 
 ## Frozen set by edit (raw scores): R@1 / caught with 0 false accusations
 
 | Edit | n | sscd |
 |---|---|---|
+| cartoon | 36 | 0.78 / 0.00 |
 | combine | 36 | 0.92 / 0.00 |
 | crop_70 | 36 | 0.92 / 0.00 |
 | grade | 36 | 0.94 / 0.00 |
 | mirror | 36 | 0.97 / 0.00 |
 | mirror_crop | 36 | 0.94 / 0.00 |
+| paint_filter | 36 | 0.83 / 0.00 |
 | pip_40 | 36 | 0.00 / 0.00 |
 | pip_studio | 36 | 0.19 / 0.00 |
 | recompress | 36 | 0.94 / 0.00 |
@@ -38,26 +40,28 @@ Archive snapshot: `data/eval/keyframe_map.csv`; seed 13; boilerplate frames excl
 
 | Split | n | sscd |
 |---|---|---|
-| frozen_dev | 192 | 0.80 / 0.61 |
-| frozen_test | 240 | 0.83 / 0.69 |
-| legacy | 54 | 1.00 / 0.93 |
+| frozen_dev | 224 | 0.80 / 0.49 |
+| frozen_test | 280 | 0.82 / 0.51 |
+| legacy | 54 | 0.96 / 0.83 |
 
 ## Frozen set by edit (norm scores): R@1 / caught with 0 false accusations
 
 | Edit | n | sscd |
 |---|---|---|
-| combine | 36 | 1.00 / 0.97 |
-| crop_70 | 36 | 0.94 / 0.67 |
-| grade | 36 | 0.97 / 0.89 |
-| mirror | 36 | 0.97 / 0.97 |
-| mirror_crop | 36 | 0.97 / 0.89 |
+| cartoon | 36 | 0.75 / 0.00 |
+| combine | 36 | 1.00 / 1.00 |
+| crop_70 | 36 | 0.94 / 0.53 |
+| grade | 36 | 0.97 / 0.69 |
+| mirror | 36 | 0.97 / 0.92 |
+| mirror_crop | 36 | 0.97 / 0.72 |
+| paint_filter | 36 | 0.81 / 0.03 |
 | pip_40 | 36 | 0.00 / 0.00 |
-| pip_studio | 36 | 0.22 / 0.00 |
-| recompress | 36 | 0.97 / 0.97 |
-| screen_record | 36 | 0.94 / 0.69 |
-| speed_125 | 36 | 0.97 / 0.97 |
-| text_overlay | 36 | 0.94 / 0.75 |
-| vertical_9x16 | 36 | 0.92 / 0.11 |
+| pip_studio | 36 | 0.17 / 0.00 |
+| recompress | 36 | 0.97 / 0.92 |
+| screen_record | 36 | 0.94 / 0.56 |
+| speed_125 | 36 | 0.97 / 0.94 |
+| text_overlay | 36 | 0.97 / 0.64 |
+| vertical_9x16 | 36 | 0.97 / 0.11 |
 
 ## Synthetic edits (frame level): share of edited frames whose source video ranks first
 
