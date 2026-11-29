@@ -6,12 +6,12 @@ Archive snapshot: `data/eval/keyframe_map.csv`; seed 13; boilerplate frames excl
 
 | Descriptor | Scores | R@1 | R@5 | R@1 incl. re-uploads | Caught with 0 false accusations | AUC |
 |---|---|---|---|---|---|---|
-| clip | raw | 0.844 | 0.893 | 0.847 | 0.000 | 0.788 |
-| clip | norm | 0.849 | 0.898 | 0.856 | 0.047 | 0.836 |
-| dinov2_b | raw | 0.851 | 0.916 | 0.856 | 0.000 | 0.850 |
-| dinov2_b | norm | 0.873 | 0.924 | 0.873 | 0.027 | 0.860 |
-| sscd | raw | 0.860 | 0.958 | 0.862 | 0.000 | 0.891 |
-| sscd | norm | 0.889 | 0.960 | 0.891 | 0.324 | 0.909 |
+| clip | raw | 0.844 | 0.893 | 0.847 | 0.000 | 0.804 |
+| clip | norm | 0.849 | 0.898 | 0.856 | 0.138 | 0.854 |
+| dinov2_b | raw | 0.851 | 0.916 | 0.856 | 0.000 | 0.865 |
+| dinov2_b | norm | 0.873 | 0.924 | 0.873 | 0.080 | 0.878 |
+| sscd | raw | 0.860 | 0.958 | 0.862 | 0.000 | 0.907 |
+| sscd | norm | 0.889 | 0.960 | 0.891 | 0.542 | 0.927 |
 
 ## By split (raw scores): R@1 / caught with 0 false accusations
 
@@ -41,25 +41,25 @@ Archive snapshot: `data/eval/keyframe_map.csv`; seed 13; boilerplate frames excl
 
 | Split | n | clip | dinov2_b | sscd |
 |---|---|---|---|---|
-| frozen_dev | 176 | 0.84 / 0.04 | 0.85 / 0.00 | 0.85 / 0.26 |
-| frozen_test | 220 | 0.83 / 0.04 | 0.90 / 0.05 | 0.90 / 0.35 |
-| legacy | 54 | 0.94 / 0.11 | 0.85 / 0.00 | 1.00 / 0.43 |
+| frozen_dev | 176 | 0.84 / 0.15 | 0.85 / 0.07 | 0.85 / 0.47 |
+| frozen_test | 220 | 0.83 / 0.11 | 0.90 / 0.09 | 0.90 / 0.55 |
+| legacy | 54 | 0.94 / 0.20 | 0.85 / 0.09 | 1.00 / 0.72 |
 
 ## Frozen set by edit (norm scores): R@1 / caught with 0 false accusations
 
 | Edit | n | clip | dinov2_b | sscd |
 |---|---|---|---|---|
-| combine | 36 | 0.97 / 0.11 | 1.00 / 0.00 | 1.00 / 0.89 |
-| crop_70 | 36 | 0.78 / 0.03 | 0.97 / 0.03 | 0.94 / 0.03 |
-| grade | 36 | 0.97 / 0.06 | 0.97 / 0.06 | 0.97 / 0.14 |
-| mirror | 36 | 0.97 / 0.06 | 0.97 / 0.06 | 0.97 / 0.72 |
-| mirror_crop | 36 | 0.86 / 0.03 | 0.97 / 0.03 | 0.97 / 0.14 |
+| combine | 36 | 0.97 / 0.19 | 1.00 / 0.17 | 1.00 / 0.94 |
+| crop_70 | 36 | 0.78 / 0.06 | 0.97 / 0.06 | 0.94 / 0.22 |
+| grade | 36 | 0.97 / 0.22 | 0.97 / 0.08 | 0.97 / 0.53 |
+| mirror | 36 | 0.97 / 0.22 | 0.97 / 0.11 | 0.97 / 0.92 |
+| mirror_crop | 36 | 0.86 / 0.11 | 0.97 / 0.08 | 0.97 / 0.47 |
 | pip_40 | 36 | 0.00 / 0.00 | 0.03 / 0.00 | 0.00 / 0.00 |
-| recompress | 36 | 0.97 / 0.06 | 0.97 / 0.06 | 0.97 / 0.72 |
-| screen_record | 36 | 0.94 / 0.03 | 0.94 / 0.06 | 0.94 / 0.03 |
-| speed_125 | 36 | 0.94 / 0.06 | 0.97 / 0.03 | 0.97 / 0.69 |
-| text_overlay | 36 | 0.89 / 0.00 | 0.97 / 0.03 | 0.94 / 0.03 |
-| vertical_9x16 | 36 | 0.89 / 0.00 | 0.86 / 0.00 | 0.92 / 0.03 |
+| recompress | 36 | 0.97 / 0.22 | 0.97 / 0.14 | 0.97 / 0.92 |
+| screen_record | 36 | 0.94 / 0.11 | 0.94 / 0.06 | 0.94 / 0.39 |
+| speed_125 | 36 | 0.94 / 0.19 | 0.97 / 0.11 | 0.97 / 0.86 |
+| text_overlay | 36 | 0.89 / 0.03 | 0.97 / 0.06 | 0.94 / 0.36 |
+| vertical_9x16 | 36 | 0.89 / 0.06 | 0.86 / 0.00 | 0.92 / 0.08 |
 
 ## Synthetic edits (frame level): share of edited frames whose source video ranks first
 
