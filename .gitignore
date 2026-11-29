@@ -18,6 +18,11 @@ data/ocr_frames/*
 data/query_uploads/*
 data/faiss_index/*
 data/models/*
+# Evaluation clips live on Drive (gdrive:EvidenceProject/eval/videos); the CSVs that list them stay in git.
+# Fetch: rclone copy gdrive:EvidenceProject/eval/videos data/eval/videos
+data/eval/videos/
+*.norm.mp4
+*.wav
 !data/**/.gitkeep
 
 # Logs
