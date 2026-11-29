@@ -1,0 +1,2 @@
+query_id,video_path,expected_label,expected_video_id,predicted_label,confidence,matched_video_id,expected_rank,top_visual,top_final,failure_reason
+4ff06cdf-414f-48ca-8f1a-718f7f4b7387,/Users/aevaacharya/Desktop/evidence/data/eval/videos/neg_14.mp4,insufficient_evidence,,insufficient_evidence,0.0,,,0.5024,0.5313,

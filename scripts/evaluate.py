@@ -237,20 +237,28 @@ def main() -> None:
     pull(INDEX_PATH, tolerate_failure=True)
 
     results = []
-    for i, row in enumerate(rows, start=1):
-        logger.info(f"[{i}/{len(rows)}] {row['video_path'].name}")
-        r = _run_one(row, args.top_k)
-        r["failure_reason"] = _failure_reason(r, args.top_k) or ""
-        results.append(r)
-
-    _report(results, args.top_k)
-
+    out_file = writer = None
     if args.out:
         args.out.parent.mkdir(parents=True, exist_ok=True)
-        with open(args.out, "w", newline="", encoding="utf-8") as f:
-            writer = csv.DictWriter(f, fieldnames=list(results[0].keys()))
-            writer.writeheader()
-            writer.writerows(results)
+        out_file = open(args.out, "w", newline="", encoding="utf-8")
+    try:
+        for i, row in enumerate(rows, start=1):
+            logger.info(f"[{i}/{len(rows)}] {row['video_path'].name}")
+            r = _run_one(row, args.top_k)
+            r["failure_reason"] = _failure_reason(r, args.top_k) or ""
+            results.append(r)
+            if out_file is not None:  # written as we go: an interrupted run keeps its finished rows
+                if writer is None:
+                    writer = csv.DictWriter(out_file, fieldnames=list(r.keys()))
+                    writer.writeheader()
+                writer.writerow(r)
+                out_file.flush()
+    finally:
+        if out_file is not None:
+            out_file.close()
+
+    _report(results, args.top_k)
+    if args.out:
         print(f"Per-query results written to {args.out}")
 
 

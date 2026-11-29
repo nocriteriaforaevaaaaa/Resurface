@@ -59,6 +59,9 @@ class Settings(BaseSettings):
     min_source_reliability_for_decision: float = 0.4
     # Ignore repository frames judged to be logos/end cards (see src/retrieval/boilerplate.py)
     suppress_boilerplate_frames: bool = True
+    # SIFT + RANSAC same-footage check on the top candidates (survives crop/border/mirror/regrade).
+    geometric_verification: bool = True
+    geometric_top_k: int = 3
 
     # --- API ---
     api_host: str = "0.0.0.0"

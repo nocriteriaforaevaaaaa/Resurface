@@ -1,0 +1,5 @@
+video_path,caption,expected_label,expected_video_id,post_timestamp
+videos/neg_07.mp4,Protest in Kathmandu today,insufficient_evidence,,
+videos/neg_14.mp4,Flood in Kathmandu valley today,insufficient_evidence,,
+videos/neg_04.mp4,Plane accident at Kathmandu airport today,insufficient_evidence,,
+videos/neg_09.mp4,Rally in Kathmandu today,insufficient_evidence,,

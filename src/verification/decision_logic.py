@@ -30,6 +30,8 @@ class EvidenceReport:
     explanation: str
     warnings: list[str] = field(default_factory=list)
     forensics: dict | None = None
+    geometric: dict | None = None    # same-footage keypoint check on the matched candidate
+    provenance: dict | None = None   # index/boilerplate versions + which signals ran (reproducibility)
 
     def to_dict(self) -> dict:
         payload = {
@@ -41,6 +43,10 @@ class EvidenceReport:
         }
         if self.forensics is not None:
             payload["forensics"] = self.forensics
+        if self.geometric is not None:
+            payload["geometric"] = self.geometric
+        if self.provenance is not None:
+            payload["provenance"] = self.provenance
         return payload
 
 
@@ -107,6 +113,16 @@ def has_copy_identity_evidence(candidate: RetrievalCandidate | None) -> bool:
     ocr_score = float(candidate.ocr_score or 0.0)
     dino_score = getattr(candidate, "dino_score", None)
 
+    # Geometric verification (SIFT keypoints obeying one rigid transform) is direct evidence that
+    # the pixels were copied, robust to crops, borders, mirroring and colour grading.
+    if getattr(candidate, "geo_verified", False):
+        return True
+    # When the keypoint check examined several frame pairs and found no shared structure at all,
+    # a single coincidental pHash hit (64-bit hashes do collide across unrelated scenes) is not
+    # proof. Strong hash evidence still counts.
+    weak_hash = hash_matches <= 1 and hash_score < MIN_HASH_SCORE_FOR_IDENTITY
+    if getattr(candidate, "geo_rejected", False) and weak_hash:
+        hash_matches, hash_score = 0, 0.0
     if hash_matches >= 1 or hash_score >= MIN_HASH_SCORE_FOR_IDENTITY:
         return True
     if hash_score >= 0.02 and visual_score >= 0.75 and bool(candidate.temporal_consistent):
@@ -222,8 +238,8 @@ def decide(
             matched_video_id=None,
             explanation=(
                 f"{candidate_desc} is only visually/semantically similar but lacks "
-                "copy-specific identity evidence (no perceptual-hash or matching "
-                "transcript/OCR corroboration), so it cannot be reported as the same "
+                "copy-specific identity evidence (no perceptual-hash match, no geometric "
+                "keypoint match, no matching transcript/OCR), so it cannot be reported as the same "
                 "footage. This does not prove the video is new."
             ),
             warnings=[
