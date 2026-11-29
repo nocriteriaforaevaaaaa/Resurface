@@ -62,6 +62,9 @@ class Settings(BaseSettings):
     # SIFT + RANSAC same-footage check on the top candidates (survives crop/border/mirror/regrade).
     geometric_verification: bool = True
     geometric_top_k: int = 3
+    # Copy-detection descriptor for "same footage?" (src/features/copy_descriptor.py).
+    # Deployable: dinov2_b / dinov2_s (Apache-2.0). sscd / isc21 are research-only comparators.
+    copy_descriptor: str = "dinov2_b"
 
     # --- API ---
     api_host: str = "0.0.0.0"
