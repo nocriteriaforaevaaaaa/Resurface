@@ -65,6 +65,17 @@ class Settings(BaseSettings):
     # Copy-detection descriptor for "same footage?" (src/features/copy_descriptor.py).
     # Deployable: dinov2_b / dinov2_s (Apache-2.0). sscd / isc21 are research-only comparators.
     copy_descriptor: str = "dinov2_b"
+    copy_search_enabled: bool = True     # silently off when copy_index_<backend>.faiss is absent
+    copy_search_regions: bool = False    # also search sub-regions (PiP); see reports/copy_bench_regions
+    copy_candidates: int = 10            # top copy-search videos added to the candidate list
+    # Normalised copy score that counts as same-footage evidence, per backend. Calibrated on the
+    # frozen DEV split by scripts/calibrate_copy_threshold.py (no dev impostor/negative reaches
+    # it). Whole-frame search; re-calibrate if copy_search_regions is turned on.
+    copy_identity_thresholds: dict[str, float] = {"sscd": 0.374, "dinov2_b": 0.247}
+
+    @property
+    def copy_identity_threshold(self) -> float:
+        return self.copy_identity_thresholds.get(self.copy_descriptor, 1.0)  # uncalibrated: never fires
 
     # --- API ---
     api_host: str = "0.0.0.0"

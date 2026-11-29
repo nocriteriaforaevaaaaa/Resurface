@@ -32,6 +32,7 @@ class EvidenceReport:
     forensics: dict | None = None
     geometric: dict | None = None    # same-footage keypoint check on the matched candidate
     provenance: dict | None = None   # index/boilerplate versions + which signals ran (reproducibility)
+    copy: dict | None = None         # copy-descriptor (same-footage) evidence for the matched candidate
 
     def to_dict(self) -> dict:
         payload = {
@@ -47,6 +48,8 @@ class EvidenceReport:
             payload["geometric"] = self.geometric
         if self.provenance is not None:
             payload["provenance"] = self.provenance
+        if self.copy is not None:
+            payload["copy"] = self.copy
         return payload
 
 
@@ -116,6 +119,14 @@ def has_copy_identity_evidence(candidate: RetrievalCandidate | None) -> bool:
     # Geometric verification (SIFT keypoints obeying one rigid transform) is direct evidence that
     # the pixels were copied, robust to crops, borders, mirroring and colour grading.
     if getattr(candidate, "geo_verified", False):
+        return True
+    # Calibrated copy-detection descriptor score (SSCD/DINOv2, normalised; threshold set on the
+    # frozen DEV split so that no impostor or negative clip there clears it). A failed keypoint
+    # check overrides it: the descriptor can be fooled by generic scenes, SIFT geometry rarely is.
+    copy_score = getattr(candidate, "copy_score", None)
+    copy_thr = getattr(candidate, "copy_threshold", None)
+    if (copy_score is not None and copy_thr is not None and float(copy_score) >= float(copy_thr)
+            and not getattr(candidate, "geo_rejected", False)):
         return True
     # When the keypoint check examined several frame pairs and found no shared structure at all,
     # a single coincidental pHash hit (64-bit hashes do collide across unrelated scenes) is not
@@ -239,7 +250,8 @@ def decide(
             explanation=(
                 f"{candidate_desc} is only visually/semantically similar but lacks "
                 "copy-specific identity evidence (no perceptual-hash match, no geometric "
-                "keypoint match, no matching transcript/OCR), so it cannot be reported as the same "
+                "keypoint match, no copy-descriptor match, no matching transcript/OCR), so it cannot "
+                "be reported as the same "
                 "footage. This does not prove the video is new."
             ),
             warnings=[

@@ -1,0 +1,126 @@
+"""Copy-descriptor search: "which archived videos contain THIS footage?" (roadmap steps 1, 2, 5).
+
+Runs next to the CLIP search. For each query keyframe we embed the frame, its mirror image
+and (optionally) sub-regions for picture-in-picture, search ``copy_index_<backend>.faiss``,
+and score every archived video:
+
+    frame score  = best similarity to any keyframe of the video
+                   minus the mean similarity of that query frame's 20th-40th neighbours
+                   (query-adaptive normalisation: generic scenes resemble everything, copies don't)
+    video score  = mean of the video's 3 best frame scores (one coincidental frame is not enough)
+
+This is exactly the scoring evaluated in scripts/bench_copy_descriptors.py; the identity
+threshold (settings.copy_identity_threshold) is calibrated there on the DEV split only.
+
+If the index file is absent (e.g. a teammate has not built it) the module returns nothing and
+the pipeline behaves exactly as before.
+"""
+from __future__ import annotations
+
+from collections import defaultdict
+from dataclasses import dataclass, field
+from functools import lru_cache
+from pathlib import Path
+
+import numpy as np
+from loguru import logger
+
+from src.config import settings
+from src.features import copy_descriptor as cd
+
+TOPK = 200
+
+
+@dataclass
+class CopyEvidence:
+    score: float                      # normalised video score (see module doc)
+    frames_over: int                  # query frames whose normalised score clears the threshold
+    pairs: list[tuple[int, float]] = field(default_factory=list)  # (query frame idx, candidate ts), best first
+    via_region: bool = False          # best frame came from a sub-region crop (PiP / split screen)
+
+
+@lru_cache(maxsize=2)
+def _load_index(backend: str):
+    import faiss
+
+    from src.storage.remote import pull
+
+    path = cd.copy_index_path(backend)
+    try:
+        pull(path, tolerate_failure=True)
+    except Exception as exc:  # Drive unreachable and no local copy: just run without it
+        logger.warning(f"copy index pull failed: {str(exc)[:100]}")
+    if not path.exists():
+        logger.info(f"copy index {path.name} not found: copy-descriptor evidence disabled")
+        return None
+    faiss.omp_set_num_threads(1)
+    return faiss.read_index(str(path))
+
+
+def available() -> bool:
+    return settings.copy_search_enabled and _load_index(settings.copy_descriptor) is not None
+
+
+def score_videos(query_frame_paths: list[Path]) -> dict:
+    """{video_id (UUID): CopyEvidence} for archived videos reached by the copy search."""
+    if not settings.copy_search_enabled or not query_frame_paths:
+        return {}
+    index = _load_index(settings.copy_descriptor)
+    if index is None:
+        return {}
+    import faiss
+    from PIL import Image
+
+    from src.retrieval.candidate_retrieval import _cached_repository_keyframes
+
+    by_vec_id, _ = _cached_repository_keyframes()  # boilerplate frames already excluded
+    frames = []
+    for p in query_frame_paths:
+        with Image.open(p) as im:
+            frames.append(im.convert("RGB"))
+
+    # (owner frame, image, is_region) for every view we search
+    views: list[tuple[int, object, bool]] = [(i, f, False) for i, f in enumerate(frames)]
+    batches = [(views, False), (views, True)]  # straight + mirrored
+    if settings.copy_search_regions:
+        regions = [(i, c, True) for i, f in enumerate(frames) for c in cd.region_crops(f)]
+        batches.append((regions, False))
+
+    # per query frame, per video: (best normalised score, candidate ts, via_region)
+    best: list[dict] = [dict() for _ in frames]
+    faiss.omp_set_num_threads(1)
+    for items, flip in batches:
+        if not items:
+            continue
+        q = cd.embed([im for _, im, _ in items], settings.copy_descriptor, flip=flip)
+        S, I = index.search(q.astype(np.float32), TOPK)
+        for k, (owner, _im, is_region) in enumerate(items):
+            bg = float(S[k, 20:40].mean())
+            for s, vec in zip(S[k], I[k]):
+                entry = by_vec_id.get(int(vec))
+                if entry is None:
+                    continue
+                vid, ts = entry
+                sc = float(s) - bg
+                if sc > best[owner].get(vid, (-9.0,))[0]:
+                    best[owner][vid] = (sc, float(ts), is_region)
+
+    per_video: dict = defaultdict(list)
+    for fi, d in enumerate(best):
+        for vid, (sc, ts, reg) in d.items():
+            per_video[vid].append((sc, fi, ts, reg))
+    thr = settings.copy_identity_threshold
+    out = {}
+    for vid, lst in per_video.items():
+        lst.sort(reverse=True)
+        out[vid] = CopyEvidence(
+            score=float(np.mean([x[0] for x in lst[:3]])),
+            frames_over=sum(x[0] >= thr for x in lst),
+            pairs=[(fi, ts) for _, fi, ts, _ in lst[:8]],
+            via_region=bool(lst[0][3]),
+        )
+    return out
+
+
+def top_videos(evidence: dict, n: int) -> list:
+    return sorted(evidence, key=lambda v: evidence[v].score, reverse=True)[:n]
