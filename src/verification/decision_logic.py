@@ -125,8 +125,11 @@ def has_copy_identity_evidence(candidate: RetrievalCandidate | None) -> bool:
     # check overrides it: the descriptor can be fooled by generic scenes, SIFT geometry rarely is.
     copy_score = getattr(candidate, "copy_score", None)
     copy_thr = getattr(candidate, "copy_threshold", None)
+    # A match found only inside a sub-region (picture-in-picture search) needs SIFT confirmation,
+    # which is handled by the geo_verified branch above.
     if (copy_score is not None and copy_thr is not None and float(copy_score) >= float(copy_thr)
-            and not getattr(candidate, "geo_rejected", False)):
+            and not getattr(candidate, "geo_rejected", False)
+            and not getattr(candidate, "copy_needs_geometry", False)):
         return True
     # When the keypoint check examined several frame pairs and found no shared structure at all,
     # a single coincidental pHash hit (64-bit hashes do collide across unrelated scenes) is not

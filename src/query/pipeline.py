@@ -554,7 +554,8 @@ def _process_query(
         row.dino_score = dino_scores.get(row.video_id)
         ev = copy_ev.get(row.video_id)
         row.copy_score = ev.score if ev is not None else None
-        row.copy_threshold = settings.copy_identity_threshold
+        row.copy_threshold = ev.threshold if ev is not None else None
+        row.copy_needs_geometry = bool(ev is not None and ev.via_region)
 
     # --- Geometric same-footage verification on the top candidates ---
     geo_results: dict[uuid.UUID, GeoResult] = {}
@@ -598,12 +599,13 @@ def _process_query(
         if promoted is None:
             # calibrated copy-descriptor evidence (never against a failed keypoint check)
             strong = [r for r in candidate_rows[1:]
-                      if (getattr(r, "copy_score", None) or -9.0) >= settings.copy_identity_threshold
-                      and not getattr(r, "geo_rejected", False)]
+                      if (getattr(r, "copy_score", None) or -9.0) >= (r.copy_threshold or 1.0)
+                      and not getattr(r, "geo_rejected", False)
+                      and not getattr(r, "copy_needs_geometry", False)]
             if strong:
                 promoted = max(strong, key=lambda r: r.copy_score)
                 logger.info(f"promoting rank-{promoted.rank} candidate {promoted.video_id}: "
-                            f"copy score {promoted.copy_score:.3f} >= {settings.copy_identity_threshold}")
+                            f"copy score {promoted.copy_score:.3f} >= {promoted.copy_threshold}")
         if promoted is not None:
             best_candidate = promoted
     best_video = (
@@ -663,11 +665,13 @@ def _process_query(
         report.copy = {
             "descriptor": settings.copy_descriptor,
             "score": round(float(best_candidate.copy_score), 4),
-            "threshold": settings.copy_identity_threshold,
+            "threshold": ev.threshold if ev else settings.copy_identity_threshold,
+            "needs_geometric_confirmation": bool(ev and ev.via_region),
             "frames_over_threshold": ev.frames_over if ev else 0,
             "matched_via_region": ev.via_region if ev else False,
         }
-        if verified_video is not None and best_candidate.copy_score >= settings.copy_identity_threshold:
+        if (verified_video is not None and ev is not None and best_candidate.copy_score >= ev.threshold
+                and (not ev.via_region or getattr(best_candidate, "geo_verified", False))):
             report.explanation += (
                 f" Copy-detection descriptor ({settings.copy_descriptor}): {ev.frames_over if ev else 0} frames "
                 f"match the archived video above the calibrated same-footage threshold"

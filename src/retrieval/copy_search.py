@@ -37,6 +37,7 @@ class CopyEvidence:
     frames_over: int                  # query frames whose normalised score clears the threshold
     pairs: list[tuple[int, float]] = field(default_factory=list)  # (query frame idx, candidate ts), best first
     via_region: bool = False          # best frame came from a sub-region crop (PiP / split screen)
+    threshold: float = 1.0            # identity threshold that applies to how this score was computed
 
 
 @lru_cache(maxsize=2)
@@ -81,14 +82,22 @@ def score_videos(query_frame_paths: list[Path]) -> dict:
 
     # (owner frame, image, is_region) for every view we search
     views: list[tuple[int, object, bool]] = [(i, f, False) for i, f in enumerate(frames)]
-    batches = [(views, False), (views, True)]  # straight + mirrored
-    if settings.copy_search_regions:
-        regions = [(i, c, True) for i, f in enumerate(frames) for c in cd.region_crops(f)]
-        batches.append((regions, False))
-
-    # per query frame, per video: (best normalised score, candidate ts, via_region)
-    best: list[dict] = [dict() for _ in frames]
+    best: list[dict] = [dict() for _ in frames]  # per frame, per video: (score, cand ts, via_region)
     faiss.omp_set_num_threads(1)
+    _search(index, by_vec_id, [(views, False), (views, True)], best)  # straight + mirrored
+    out = _aggregate(best, settings.copy_identity_threshold)
+
+    mode = settings.copy_search_regions
+    found = any(ev.score >= settings.copy_identity_threshold for ev in out.values())
+    calibrated = settings.copy_region_threshold < 1.0
+    if calibrated and (mode == "always" or (mode == "fallback" and not found)):
+        regions = [(i, c, True) for i, f in enumerate(frames) for c in cd.region_crops(f)]
+        _search(index, by_vec_id, [(regions, False)], best)
+        out = _aggregate(best, settings.copy_region_threshold)
+    return out
+
+
+def _search(index, by_vec_id, batches, best: list[dict]) -> None:
     for items, flip in batches:
         if not items:
             continue
@@ -105,11 +114,11 @@ def score_videos(query_frame_paths: list[Path]) -> dict:
                 if sc > best[owner].get(vid, (-9.0,))[0]:
                     best[owner][vid] = (sc, float(ts), is_region)
 
+def _aggregate(best: list[dict], thr: float) -> dict:
     per_video: dict = defaultdict(list)
     for fi, d in enumerate(best):
         for vid, (sc, ts, reg) in d.items():
             per_video[vid].append((sc, fi, ts, reg))
-    thr = settings.copy_identity_threshold
     out = {}
     for vid, lst in per_video.items():
         lst.sort(reverse=True)
@@ -117,7 +126,8 @@ def score_videos(query_frame_paths: list[Path]) -> dict:
             score=float(np.mean([x[0] for x in lst[:3]])),
             frames_over=sum(x[0] >= thr for x in lst),
             pairs=[(fi, ts) for _, fi, ts, _ in lst[:8]],
-            via_region=bool(lst[0][3]),
+            via_region=any(x[3] for x in lst[:3]),  # the score relies on a region crop
+            threshold=thr,
         )
     return out
 
