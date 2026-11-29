@@ -187,7 +187,19 @@ def auc(pos, neg):
 
 
 # ---------------------------------------------------------------- suite 1: clips
-def clip_suite(backend, index, meta, cache):
+def clip_suite(backend, index, meta, cache_path: Path):
+    import pickle
+
+    cache = {}
+    if cache_path.exists():
+        cache = pickle.loads(cache_path.read_bytes())
+    try:
+        return _clip_suite(backend, index, meta, cache)
+    finally:
+        cache_path.write_bytes(pickle.dumps({k: [dict(d) for d in v] for k, v in cache.items()}))
+
+
+def _clip_suite(backend, index, meta, cache):
     rows, vec2vid, bp, incident, lineage = meta
     # (group, path relative to EVAL, truth video, extra acceptable video, edit)
     queries = []
@@ -196,17 +208,17 @@ def clip_suite(backend, index, meta, cache):
         for r in csv.DictReader(frozen.open()):
             if r["expected_video_id"]:
                 queries.append((f"frozen_{r['split']}", f"frozen_v1/{r['video_path']}", r["expected_video_id"],
-                                r["also_correct_video_id"], r["edit"]))
+                                r["also_correct_video_id"], r["edit"], r.get("other_video_id", "")))
     for name in POS_SETS:
         for r in csv.DictReader((EVAL / name).open()):
             if r.get("expected_video_id"):
                 edit = Path(r["video_path"]).stem.split("_", 1)[-1]
-                queries.append(("legacy", r["video_path"], r["expected_video_id"], "", edit))
+                queries.append(("legacy", r["video_path"], r["expected_video_id"], "", edit, ""))
     negs = [p for p in sorted((EVAL / "videos").glob("neg_*.mp4")) if p.stem.split("_")[1].isdigit()]
     results = {}
     for which, tag in ((0, "raw"), (1, "norm")):
         pos_scores, imp_scores, r1, r5, r1l, per_q = [], [], 0, 0, 0, []
-        for setname, vp, truth, also, edit in queries:
+        for setname, vp, truth, also, edit, other in queries:
             path = EVAL / vp
             if not path.exists():
                 continue
@@ -220,8 +232,12 @@ def clip_suite(backend, index, meta, cache):
             r1 += rank == 1
             r5 += rank <= 5
             r1l += bool(ranked) and ranked[0] in ok_set
-            inc = incident.get(truth)
-            imp = [s for v, s in vs.items() if v not in ok_set and (inc is None or incident.get(v) != inc)]
+            # impostor = archived video from an incident that is NOT in the clip (the source's incident,
+            # and for PiP/combine also the second clip's incident, are excluded: shared footage there is real)
+            present = {v for v in (truth, other) if v}
+            excl = set(ok_set) | {o for v in present for o in lineage.get(v, set())} | present
+            incs = {incident.get(v) for v in present} - {None}
+            imp = [s for v, s in vs.items() if v not in excl and incident.get(v) not in incs]
             pos_scores.append(max(vs.get(truth, -1.0), vs.get(also, -1.0) if also else -1.0))
             imp_scores.append(max(imp) if imp else -1.0)
             per_q.append({"set": setname, "edit": edit, "clip": vp, "rank": rank, "score": round(vs.get(truth, -1), 4),
@@ -420,9 +436,12 @@ def main():
         backend = ClipBackend() if name == "clip" else CopyBackend(name)
         index = backend.index()
         print(f"\n=== {name}: index {index.ntotal} x {index.d}", flush=True)
-        res = {"clips": clip_suite(backend, index, meta, {})}
+        res = {"clips": clip_suite(backend, index, meta, out_dir / f"cache_{name}.pkl")}
+        prev = out_dir / f"{name}.json"
         if not args.skip_transforms:
             res["transforms"] = transform_suite(backend, index, meta, args.frames, args.seed, neg_frames)
+        elif prev.exists() and "transforms" in json.loads(prev.read_text()):
+            res["transforms"] = json.loads(prev.read_text())["transforms"]  # unchanged by clip-suite fixes
         res["minutes"] = round((time.time() - t0) / 60, 1)
         (out_dir / f"{name}.json").write_text(json.dumps(res, indent=1))
         summary[name] = res
