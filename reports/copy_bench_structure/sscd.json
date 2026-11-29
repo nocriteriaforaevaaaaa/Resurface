@@ -1,0 +1,76 @@
+{
+ "clips": {},
+ "transforms": {
+  "identity": {
+   "top1": 1.0,
+   "top1_above_neg_p99": 1.0
+  },
+  "mirror": {
+   "top1": 1.0,
+   "top1_above_neg_p99": 1.0
+  },
+  "crop_70": {
+   "top1": 0.96,
+   "top1_above_neg_p99": 0.945
+  },
+  "crop_50": {
+   "top1": 0.885,
+   "top1_above_neg_p99": 0.4925
+  },
+  "mirror_crop_70": {
+   "top1": 0.945,
+   "top1_above_neg_p99": 0.9375
+  },
+  "rotate_10": {
+   "top1": 0.9925,
+   "top1_above_neg_p99": 0.99
+  },
+  "blur": {
+   "top1": 0.995,
+   "top1_above_neg_p99": 0.995
+  },
+  "jpeg_q12": {
+   "top1": 0.9925,
+   "top1_above_neg_p99": 0.975
+  },
+  "text_overlay": {
+   "top1": 0.98,
+   "top1_above_neg_p99": 0.975
+  },
+  "pip_45": {
+   "top1": 0.4325,
+   "top1_above_neg_p99": 0.0
+  },
+  "colour_grade": {
+   "top1": 0.9975,
+   "top1_above_neg_p99": 0.9975
+  },
+  "grayscale": {
+   "top1": 1.0,
+   "top1_above_neg_p99": 1.0
+  },
+  "letterbox_vertical": {
+   "top1": 0.985,
+   "top1_above_neg_p99": 0.9825
+  },
+  "screen_record": {
+   "top1": 0.9925,
+   "top1_above_neg_p99": 0.99
+  },
+  "cartoon": {
+   "top1": 0.835,
+   "top1_above_neg_p99": 0.115
+  },
+  "pencil_sketch": {
+   "top1": 0.1225,
+   "top1_above_neg_p99": 0.0
+  },
+  "paint_filter": {
+   "top1": 0.855,
+   "top1_above_neg_p99": 0.24
+  },
+  "_threshold_neg_frame_p99": 0.47908037871122494,
+  "_n_frames": 400
+ },
+ "minutes": 13.8
+}
