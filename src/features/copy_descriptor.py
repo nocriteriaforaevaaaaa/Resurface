@@ -172,5 +172,49 @@ def embed(images: list, backend: str | None = None, batch_size: int = 32, flip: 
     return f
 
 
+def _detect_insets(bgr: np.ndarray, max_boxes: int = 2) -> list[tuple[int, int, int, int]]:
+    """Axis-aligned rectangles with sharp borders (picture-in-picture insets, screen-in-screen)."""
+    import cv2
+
+    h, w = bgr.shape[:2]
+    g = cv2.cvtColor(bgr, cv2.COLOR_BGR2GRAY)
+    e = cv2.dilate(cv2.Canny(g, 60, 160), np.ones((3, 3), np.uint8))
+    cnts, _ = cv2.findContours(e, cv2.RETR_LIST, cv2.CHAIN_APPROX_SIMPLE)
+    boxes = []
+    for c in cnts:
+        x, y, bw, bh = cv2.boundingRect(c)
+        area = bw * bh / (w * h)
+        if not (0.06 <= area <= 0.7) or not (1.1 <= bw / max(bh, 1) <= 2.4):
+            continue
+        # the contour must hug its bounding box (a rectangle), not be an arbitrary blob
+        if cv2.contourArea(cv2.convexHull(c)) < 0.85 * bw * bh:
+            continue
+        boxes.append((area, x, y, bw, bh))
+    boxes.sort(reverse=True)
+    out: list[tuple[int, int, int, int]] = []
+    for _, x, y, bw, bh in boxes:
+        if all(abs(x - o[0]) > 0.05 * w or abs(y - o[1]) > 0.05 * h for o in out):
+            out.append((x, y, bw, bh))
+        if len(out) >= max_boxes:
+            break
+    return out
+
+
+def region_crops(img) -> list[Image.Image]:
+    """Sub-regions of a frame to search separately (roadmap step 5: picture-in-picture,
+    split screens, screen recordings). A small inset contributes little to a whole-frame
+    descriptor, so we also describe: the four 50% corners, the 60% centre, and up to two
+    detected inset rectangles. The full frame is NOT included (callers already have it)."""
+    pil = _prepare(img) if not isinstance(img, Image.Image) else img.convert("RGB")
+    w, h = pil.size
+    crops = [pil.crop((int(x * w), int(y * h), int((x + 0.5) * w), int((y + 0.5) * h)))
+             for x, y in ((0, 0), (0.5, 0), (0, 0.5), (0.5, 0.5))]
+    crops.append(pil.crop((int(0.2 * w), int(0.2 * h), int(0.8 * w), int(0.8 * h))))
+    bgr = np.asarray(pil)[:, :, ::-1].copy()
+    for x, y, bw, bh in _detect_insets(bgr):
+        crops.append(pil.crop((x, y, x + bw, y + bh)))
+    return crops
+
+
 def copy_index_path(backend: str | None = None) -> Path:
     return settings.faiss_index_dir / f"copy_index_{backend or settings.copy_descriptor}.faiss"

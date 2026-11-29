@@ -68,6 +68,9 @@ EDITS = {
     "grade": "scale=640:-2,curves=preset=vintage,noise=alls=8:allf=t",
 }
 TWO_INPUT = {"pip_40", "combine"}
+# pip_studio: the archived clip inset over footage that is NOT in the archive (a negative clip),
+# like a TV studio / anchor background. Realistic PiP: nothing else in the frame matches.
+NON_ARCHIVE_BG = "pip_studio"
 
 
 def sh(cmd: list[str]) -> bool:
@@ -111,7 +114,7 @@ def render(edit: str, src: Path, start: float, dst: Path, other: tuple[Path, flo
         return sh(base + [flag, vf] + af + ENC + [str(dst)])
     o_path, o_start = other
     second = ["-ss", f"{o_start:.2f}", "-t", f"{SEG:.0f}", "-i", str(o_path)]
-    if edit == "pip_40":  # the archived clip shrunk into the corner of unrelated footage
+    if edit in ("pip_40", NON_ARCHIVE_BG):  # the archived clip shrunk into the corner of unrelated footage
         fc = ("[1:v]scale=640:360:force_original_aspect_ratio=increase,crop=640:360,setsar=1[bg];"
               "[0:v]scale=256:-2[fg];[bg][fg]overlay=W-w-12:12[v]")
         return sh(base + second + ["-filter_complex", fc, "-map", "[v]", "-map", "1:a?"] + ENC + [str(dst)])
@@ -158,18 +161,24 @@ def main() -> None:
         sources.append({**pick, "path": p, "start": start, "incident": inc})
         print(f"{inc} -> {pick['video_id']} ({pick['channel_name']}) @ {start:.0f}s of {d:.0f}s", flush=True)
 
+    negs = [p for p in sorted((ROOT / "data/eval/videos").glob("neg_*.mp4")) if p.stem.split("_")[1].isdigit()]
     rows = []
     for i, s in enumerate(sources):
         others = [o for o in sources if o["incident"] != s["incident"]]
         other = rng.choice(others) if others else None
         place = (s.get("location") or "Nepal").split(",")[0].strip()[:40]
         dtype = s.get("disaster_type") or "disaster"
-        for edit in list(EDITS) + sorted(TWO_INPUT):
+        for edit in list(EDITS) + sorted(TWO_INPUT) + [NON_ARCHIVE_BG]:
             if edit in TWO_INPUT and other is None:
                 continue
             name = f"{s['video_id'][:8]}_{edit}.mp4"
             dst = OUT / "videos" / name
-            ok = render(edit, s["path"], s["start"], dst, (other["path"], other["start"]) if other else None)
+            if edit == NON_ARCHIVE_BG:
+                if not negs:
+                    continue
+                ok = render(edit, s["path"], s["start"], dst, (negs[i % len(negs)], 1.0))
+            else:
+                ok = render(edit, s["path"], s["start"], dst, (other["path"], other["start"]) if other else None)
             if not ok:
                 continue
             rows.append({

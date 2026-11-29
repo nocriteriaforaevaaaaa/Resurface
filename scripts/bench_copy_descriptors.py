@@ -126,7 +126,18 @@ def load_archive():
         if a and b:
             lineage[a].add(b)
             lineage[b].add(a)
+    # Archive pairs proven (SIFT + RANSAC) to contain the same pixels: a match to either is a
+    # correct copy match, not a false accusation (scripts/verify_shared_footage.py).
+    shared = EVAL / "shared_footage_pairs.csv"
+    if USE_SHARED and shared.exists():
+        for r in csv.DictReader(shared.open()):
+            if r["verdict"] == "confirmed" and r.get("team_decision", "") not in ("not_same", "title_card"):
+                lineage[r["video_a"]].add(r["video_b"])
+                lineage[r["video_b"]].add(r["video_a"])
     return rows, vec2vid, bp, incident, lineage
+
+
+USE_SHARED = True
 
 
 def sample_clip(path: Path, every_s=1.0, max_frames=32):
@@ -148,17 +159,30 @@ def sample_clip(path: Path, every_s=1.0, max_frames=32):
 
 
 # ---------------------------------------------------------------- scoring
+REGIONS = False  # --regions: also search sub-regions of each frame (roadmap step 5)
+
+
 def frame_scores(backend, index, vec2vid, bp, frames):
-    """Per query frame: {video_id: (raw best sim, normalised best sim)}, mirror included."""
+    """Per query frame: {video_id: (raw best sim, normalised best sim)}, mirror included.
+    With REGIONS, each frame also contributes its sub-region crops (corners, centre, insets)."""
     if not frames:
         return []
     out = [defaultdict(lambda: (-1.0, -1.0)) for _ in frames]
-    for flip in (False, True):
-        q = backend.embed(frames, flip=flip)
+    passes = [(False, list(range(len(frames))), frames), (True, list(range(len(frames))), frames)]
+    if REGIONS:
+        owner, crops = [], []
+        for fi, fr in enumerate(frames):
+            for c in cd.region_crops(_pil(fr)):
+                owner.append(fi)
+                crops.append(c)
+        passes.append((False, owner, crops))
+    for flip, owner, imgs in passes:
+        q = backend.embed(imgs, flip=flip)
         S, I = index.search(q.astype(np.float32), TOPK)
-        for f in range(len(frames)):
-            bg = float(S[f, 20:40].mean())
-            for s, i in zip(S[f], I[f]):
+        for k in range(len(imgs)):
+            f = owner[k]
+            bg = float(S[k, 20:40].mean())
+            for s, i in zip(S[k], I[k]):
                 i = int(i)
                 if i < 0 or i in bp:
                     continue
@@ -422,7 +446,10 @@ def main():
     ap.add_argument("--seed", type=int, default=13)
     ap.add_argument("--out", default=str(ROOT / "reports" / "copy_bench"))
     ap.add_argument("--skip-transforms", action="store_true")
+    ap.add_argument("--regions", action="store_true", help="also search frame sub-regions (PiP)")
     args = ap.parse_args()
+    global REGIONS
+    REGIONS = args.regions
     out_dir = Path(args.out)
     out_dir.mkdir(parents=True, exist_ok=True)
     meta = load_archive()

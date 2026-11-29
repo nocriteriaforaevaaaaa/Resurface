@@ -65,6 +65,26 @@ class Settings(BaseSettings):
     # Copy-detection descriptor for "same footage?" (src/features/copy_descriptor.py).
     # Deployable: dinov2_b / dinov2_s (Apache-2.0). sscd / isc21 are research-only comparators.
     copy_descriptor: str = "dinov2_b"
+    copy_search_enabled: bool = True     # silently off when copy_index_<backend>.faiss is absent
+    # Sub-region search for picture-in-picture / vertical reposts (reports/copy_bench_regions):
+    # "off" | "fallback" (only when the whole-frame search finds nothing above threshold) | "always".
+    # A match found only through a region counts as identity evidence only if SIFT confirms it
+    # (region crops alone produced ~1% false matches on the frozen test split).
+    copy_search_regions: str = "fallback"
+    copy_candidates: int = 10            # top copy-search videos added to the candidate list
+    # Normalised copy score that counts as same-footage evidence, per backend. Calibrated on the
+    # frozen DEV split by scripts/calibrate_copy_threshold.py (no dev impostor/negative reaches
+    # it). Whole-frame search; re-calibrate if copy_search_regions is turned on.
+    copy_identity_thresholds: dict[str, float] = {"sscd": 0.374, "dinov2_b": 0.247}
+    copy_region_thresholds: dict[str, float] = {"sscd": 0.393}  # scores that include region crops
+
+    @property
+    def copy_identity_threshold(self) -> float:
+        return self.copy_identity_thresholds.get(self.copy_descriptor, 1.0)  # uncalibrated: never fires
+
+    @property
+    def copy_region_threshold(self) -> float:
+        return self.copy_region_thresholds.get(self.copy_descriptor, 1.0)
 
     # --- API ---
     api_host: str = "0.0.0.0"

@@ -56,6 +56,7 @@ from src.indexing.faiss_index import (
 from src.preprocessing import ffmpeg_utils
 from src.preprocessing.keyframes import extract_keyframes
 from src.retrieval.boilerplate import boilerplate_vector_ids
+from src.retrieval import copy_search
 from src.retrieval.candidate_retrieval import stage1_fast_candidates
 from src.retrieval.reranking import (
     RerankScores,
@@ -96,7 +97,7 @@ def _geo_pairs(
     return [(q, ts) for _, q, ts in best[:limit]]
 
 
-def _provenance(index, *, dino_ran: bool, geo_ran: bool) -> dict:
+def _provenance(index, *, dino_ran: bool, geo_ran: bool, copy_ran: bool = False) -> dict:
     """What this answer was computed against, so two teammates' results can be compared."""
     import hashlib
 
@@ -115,6 +116,9 @@ def _provenance(index, *, dino_ran: bool, geo_ran: bool) -> dict:
         "boilerplate_sha256": _digest(BOILERPLATE_PATH) if settings.suppress_boilerplate_frames else None,
         "dinov2_ran": dino_ran,
         "geometric_verification_ran": geo_ran,
+        "copy_descriptor": settings.copy_descriptor if copy_ran else None,
+        "copy_identity_threshold": settings.copy_identity_threshold if copy_ran else None,
+        "copy_regions": settings.copy_search_regions if copy_ran else None,
     }
 
 
@@ -399,6 +403,15 @@ def _process_query(
         track_signals[track_name] = sig
         all_candidate_ids.update(sig.keys())
 
+    # Copy-descriptor search (same footage, not same topic): adds videos CLIP missed and gives
+    # every candidate a calibrated same-footage score. Empty when the copy index is absent.
+    copy_ev: dict = {}
+    try:
+        copy_ev = copy_search.score_videos(query_frame_paths)
+    except Exception as exc:  # never let the extra channel break a query
+        logger.warning(f"copy search failed: {str(exc)[:200]}")
+    all_candidate_ids.update(copy_search.top_videos(copy_ev, settings.copy_candidates))
+
     # --- Stage 2: multimodal reranking with ViSiL Spatio-Temporal Matrix + DINOv2 (Sec 5.10.2) ---
     weights = get_active_weights(db)
     candidate_rows: list[RetrievalCandidate] = []
@@ -539,13 +552,25 @@ def _process_query(
 
     for row in candidate_rows:
         row.dino_score = dino_scores.get(row.video_id)
+        ev = copy_ev.get(row.video_id)
+        row.copy_score = ev.score if ev is not None else None
+        row.copy_threshold = ev.threshold if ev is not None else None
+        row.copy_needs_geometry = bool(ev is not None and ev.via_region)
 
     # --- Geometric same-footage verification on the top candidates ---
     geo_results: dict[uuid.UUID, GeoResult] = {}
     if settings.geometric_verification and candidate_rows and len(query_embeddings_clean):
         query_imgs = [cv2.imread(str(p)) for p in query_frame_paths]
-        for row in candidate_rows[: settings.geometric_top_k]:
-            pairs = _geo_pairs(query_embeddings_clean, geo_inputs.get(row.video_id, []), query_imgs)
+        geo_targets = list(candidate_rows[: settings.geometric_top_k])
+        if copy_ev:  # also check the strongest copy-search candidate if it ranked lower
+            top_copy = max(candidate_rows, key=lambda r: getattr(r, "copy_score", None) or -9.0)
+            if top_copy not in geo_targets and (top_copy.copy_score or -9.0) > 0:
+                geo_targets.append(top_copy)
+        for row in geo_targets:
+            ev = copy_ev.get(row.video_id)
+            # copy-descriptor frame pairs are better same-footage guesses than CLIP's
+            pairs = (ev.pairs if ev is not None and ev.pairs else
+                     _geo_pairs(query_embeddings_clean, geo_inputs.get(row.video_id, []), query_imgs))
             if not pairs:
                 continue
             vid = videos_by_id.get(row.video_id)
@@ -565,11 +590,24 @@ def _process_query(
     # identity evidence. (Weaker signals, e.g. one coincidental pHash hit, must never pull up a
     # rank-3 stranger: observed on a negative, it produced a false "old repost" accusation.)
     if best_candidate is not None and not has_copy_identity_evidence(best_candidate):
-        for row in candidate_rows[1 : settings.geometric_top_k]:
+        promoted = None
+        for row in candidate_rows[1:]:
             if getattr(row, "geo_verified", False):
+                promoted = row
                 logger.info(f"promoting rank-{row.rank} candidate {row.video_id}: geometric same-footage proof")
-                best_candidate = row
                 break
+        if promoted is None:
+            # calibrated copy-descriptor evidence (never against a failed keypoint check)
+            strong = [r for r in candidate_rows[1:]
+                      if (getattr(r, "copy_score", None) or -9.0) >= (r.copy_threshold or 1.0)
+                      and not getattr(r, "geo_rejected", False)
+                      and not getattr(r, "copy_needs_geometry", False)]
+            if strong:
+                promoted = max(strong, key=lambda r: r.copy_score)
+                logger.info(f"promoting rank-{promoted.rank} candidate {promoted.video_id}: "
+                            f"copy score {promoted.copy_score:.3f} >= {promoted.copy_threshold}")
+        if promoted is not None:
+            best_candidate = promoted
     best_video = (
         videos_by_id.get(best_candidate.video_id) if best_candidate is not None else None
     )
@@ -620,7 +658,26 @@ def _process_query(
         index,
         dino_ran=bool(dino_scores),
         geo_ran=bool(geo_results),
+        copy_ran=bool(copy_ev),
     )
+    if best_candidate is not None and getattr(best_candidate, "copy_score", None) is not None:
+        ev = copy_ev.get(best_candidate.video_id)
+        report.copy = {
+            "descriptor": settings.copy_descriptor,
+            "score": round(float(best_candidate.copy_score), 4),
+            "threshold": ev.threshold if ev else settings.copy_identity_threshold,
+            "needs_geometric_confirmation": bool(ev and ev.via_region),
+            "frames_over_threshold": ev.frames_over if ev else 0,
+            "matched_via_region": ev.via_region if ev else False,
+        }
+        if (verified_video is not None and ev is not None and best_candidate.copy_score >= ev.threshold
+                and (not ev.via_region or getattr(best_candidate, "geo_verified", False))):
+            report.explanation += (
+                f" Copy-detection descriptor ({settings.copy_descriptor}): {ev.frames_over if ev else 0} frames "
+                f"match the archived video above the calibrated same-footage threshold"
+                + (" (found inside a sub-region of the frame, e.g. picture-in-picture)" if ev and ev.via_region else "")
+                + "."
+            )
     forensics = analyze_forensics(
         claim=claim,
         vlm_analysis=vlm_analysis,
