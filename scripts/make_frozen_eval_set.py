@@ -179,6 +179,10 @@ def main() -> None:
                 "expected_video_id": s["video_id"],
                 # combine contains two archived sources; either is a correct match
                 "also_correct_video_id": other["video_id"] if edit == "combine" else "",
+                # second archived video present in the clip (PiP background / combine part 2):
+                # matching it is not a false match
+                "other_video_id": other["video_id"] if edit in TWO_INPUT else "",
+                "other_incident_id": other["incident"] if edit in TWO_INPUT else "",
                 "post_timestamp": "2026-11-16T16:57:03+00:00",
                 "edit": edit,
                 "incident_id": s["incident"],
@@ -194,7 +198,8 @@ def main() -> None:
             continue
         rows.append({
             "video_path": f"../videos/{p.name}", "caption": "", "expected_label": "insufficient_evidence",
-            "expected_video_id": "", "also_correct_video_id": "", "post_timestamp": "", "edit": "negative",
+            "expected_video_id": "", "also_correct_video_id": "", "other_video_id": "", "other_incident_id": "",
+            "post_timestamp": "", "edit": "negative",
             "incident_id": "", "split": "dev" if int(p.stem.split("_")[1]) % 2 else "test",
             "source_segment_start_s": "", "sha256": sha256(p),
         })
