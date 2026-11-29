@@ -79,6 +79,13 @@ class Settings(BaseSettings):
     # it). Whole-frame search; re-calibrate if copy_search_regions is turned on.
     copy_identity_thresholds: dict[str, float] = {"sscd": 0.374, "dinov2_b": 0.247}
     copy_region_thresholds: dict[str, float] = {"sscd": 0.393}  # scores that include region crops
+    # Audio fingerprints (roadmap step 6): confirmation only. A candidate whose soundtrack shares
+    # >= audio_match_threshold time-aligned landmark hashes with the query (negatives: max 22;
+    # true re-uploads: median ~320) counts as same footage IF its visual copy score is at least
+    # audio_confirm_visual_fraction x the copy threshold. Audio never vetoes a match.
+    audio_search_enabled: bool = True
+    audio_match_threshold: int = 40
+    audio_confirm_visual_fraction: float = 0.75
 
     @property
     def copy_identity_threshold(self) -> float:

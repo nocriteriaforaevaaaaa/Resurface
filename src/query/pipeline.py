@@ -56,7 +56,7 @@ from src.indexing.faiss_index import (
 from src.preprocessing import ffmpeg_utils
 from src.preprocessing.keyframes import extract_keyframes
 from src.retrieval.boilerplate import boilerplate_vector_ids
-from src.retrieval import copy_search
+from src.retrieval import audio_search, copy_search
 from src.retrieval.candidate_retrieval import stage1_fast_candidates
 from src.retrieval.reranking import (
     RerankScores,
@@ -550,7 +550,15 @@ def _process_query(
     db.add_all(candidate_rows)
     db.commit()
 
+    audio_ev: dict = {}
+    try:
+        audio_ev = audio_search.match(normalised_path)
+    except Exception as exc:  # confirmation channel only: never break a query
+        logger.warning(f"audio search failed: {str(exc)[:200]}")
+
     for row in candidate_rows:
+        am = audio_ev.get(str(row.video_id))
+        row.audio_aligned = am.aligned_hashes if am is not None else 0
         row.dino_score = dino_scores.get(row.video_id)
         ev = copy_ev.get(row.video_id)
         row.copy_score = ev.score if ev is not None else None
@@ -660,6 +668,17 @@ def _process_query(
         geo_ran=bool(geo_results),
         copy_ran=bool(copy_ev),
     )
+    report.provenance["audio_fingerprint_ran"] = audio_search._load() is not None and settings.audio_search_enabled
+    if best_candidate is not None:
+        am = audio_ev.get(str(best_candidate.video_id))
+        if am is not None and am.aligned_hashes >= settings.audio_match_threshold:
+            report.audio = {"aligned_hashes": am.aligned_hashes, "query_hashes": am.query_hashes,
+                            "offset_s": round(am.offset_s, 1), "threshold": settings.audio_match_threshold}
+            if verified_video is not None:
+                report.explanation += (
+                    f" Audio fingerprint: {am.aligned_hashes} sound landmarks line up with the archived "
+                    f"video's soundtrack (the clip starts about {max(am.offset_s, 0):.0f} s into it)."
+                )
     if best_candidate is not None and getattr(best_candidate, "copy_score", None) is not None:
         ev = copy_ev.get(best_candidate.video_id)
         report.copy = {
