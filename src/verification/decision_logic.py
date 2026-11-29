@@ -219,10 +219,15 @@ def decide(
     require_identity_evidence: bool = True,
 ) -> EvidenceReport:
     """Implements the decision diamond in Figure 5.1."""
+    # The final-score floor is a semantic (CLIP-weighted) gate against weak look-alikes. Geometric
+    # proof of copied pixels is stronger evidence than that score: a picture-in-picture inset or a
+    # small crop scores low on whole-frame CLIP similarity even when SIFT proves it is the same footage.
+    geometrically_proven = bool(getattr(best_candidate, "geo_verified", False))
     if (
         best_candidate is None
         or matched_video is None
-        or float(best_candidate.final_score or 0) < settings.min_final_score_for_match
+        or (float(best_candidate.final_score or 0) < settings.min_final_score_for_match
+            and not geometrically_proven)
         or effective_evidence_quality(matched_video) < settings.min_source_reliability_for_decision
     ):
         return EvidenceReport(
