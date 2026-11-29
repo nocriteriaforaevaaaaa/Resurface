@@ -55,7 +55,26 @@ BACKENDS = {
     "dinov2_s": BackendInfo("dinov2_s", 768, "Apache-2.0", True),
     "sscd": BackendInfo("sscd", 512, "weights CC BY-NC (research only)", False),
     "isc21": BackendInfo("isc21", 256, "weights trained on CC BY-NC data (research only)", False),
+    # Structure channel (roadmap step 7): SSCD on an edge map. AI restyling / cartoon filters change
+    # colour and texture but keep the scene layout (ridgelines, buildings, river banks).
+    "sscd_edges": BackendInfo("sscd_edges", 512, "weights CC BY-NC (research only)", False),
 }
+
+
+def edge_view(img: Image.Image) -> Image.Image:
+    """Layout-only rendering of a frame: CLAHE-normalised Canny edges, thickened, 3-channel."""
+    import cv2
+
+    g = cv2.cvtColor(np.asarray(img.convert("RGB")), cv2.COLOR_RGB2GRAY)
+    h, w = g.shape
+    s = 480 / max(h, w)
+    if s < 1:
+        g = cv2.resize(g, (int(w * s), int(h * s)), interpolation=cv2.INTER_AREA)
+    g = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8)).apply(cv2.GaussianBlur(g, (5, 5), 0))
+    v = float(np.median(g))
+    e = cv2.Canny(g, int(max(0, 0.66 * v)), int(min(255, 1.33 * v)))
+    e = cv2.dilate(e, np.ones((2, 2), np.uint8))
+    return Image.fromarray(255 - e).convert("RGB")  # dark lines on white
 
 
 def _to_tensor(imgs: list[Image.Image], size: int, center_crop: bool) -> torch.Tensor:
@@ -144,6 +163,9 @@ def get_backend(name: str | None = None):
         return _Dino("facebook/dinov2-small", device)
     if name == "sscd":
         return _Sscd(device)
+    if name == "sscd_edges":
+        inner = _Sscd(device)
+        return lambda imgs: inner([edge_view(im) for im in imgs])
     return _Isc21("cpu" if device == "mps" else device)  # timm EfficientNet ops are flaky on MPS
 
 

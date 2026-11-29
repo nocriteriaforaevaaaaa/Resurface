@@ -63,8 +63,10 @@ class Settings(BaseSettings):
     geometric_verification: bool = True
     geometric_top_k: int = 3
     # Copy-detection descriptor for "same footage?" (src/features/copy_descriptor.py).
-    # Deployable: dinov2_b / dinov2_s (Apache-2.0). sscd / isc21 are research-only comparators.
-    copy_descriptor: str = "dinov2_b"
+    # Default: sscd -- best on our benchmark (reports/copy_bench), but its weights are CC BY-NC
+    # (non-commercial research use only). For any commercial/public deployment switch to
+    # dinov2_b (Apache-2.0, weaker) or a self-trained descriptor (roadmap step 8).
+    copy_descriptor: str = "sscd"
     copy_search_enabled: bool = True     # silently off when copy_index_<backend>.faiss is absent
     # Sub-region search for picture-in-picture / vertical reposts (reports/copy_bench_regions):
     # "off" | "fallback" (only when the whole-frame search finds nothing above threshold) | "always".
@@ -75,12 +77,33 @@ class Settings(BaseSettings):
     # Normalised copy score that counts as same-footage evidence, per backend. Calibrated on the
     # frozen DEV split by scripts/calibrate_copy_threshold.py (no dev impostor/negative reaches
     # it). Whole-frame search; re-calibrate if copy_search_regions is turned on.
-    copy_identity_thresholds: dict[str, float] = {"sscd": 0.374, "dinov2_b": 0.247}
+    # Keys are "<backend>:<scoring>". Whole-frame scoring is the Temporal Network alignment
+    # ("tn", roadmap step 3) when calibrated for the backend, else the mean of the 3 best frames.
+    copy_identity_thresholds: dict[str, float] = {"sscd:tn": 0.256, "sscd:top3": 0.374, "dinov2_b:top3": 0.247}
     copy_region_thresholds: dict[str, float] = {"sscd": 0.393}  # scores that include region crops
+    # Structure channel (roadmap step 7): SSCD on edge maps (copy_index_sscd_edges.faiss). On the
+    # frozen set it ranks the true source of cartoon/paint-restyled clips first ~78% of the time but
+    # cannot PROVE it (impostors reach 0.41; SIFT fails on restyled frames 0/12). So it is a HINT
+    # for human review only: it adds a warning when no proof was found and NEVER changes the label.
+    # Hint threshold = max over all 14 negative clips (0.137) + margin.
+    copy_structure_backend: str = "sscd_edges"
+    copy_structure_hint_threshold: float | None = 0.15
+    # Audio fingerprints (roadmap step 6): confirmation only. A candidate whose soundtrack shares
+    # >= audio_match_threshold time-aligned landmark hashes with the query (negatives: max 22;
+    # true re-uploads: median ~320) counts as same footage IF its visual copy score is at least
+    # audio_confirm_visual_fraction x the copy threshold. Audio never vetoes a match.
+    audio_search_enabled: bool = True
+    audio_match_threshold: int = 40
+    audio_confirm_visual_fraction: float = 0.75
+
+    @property
+    def copy_whole_frame_scoring(self) -> str:
+        return "tn" if f"{self.copy_descriptor}:tn" in self.copy_identity_thresholds else "top3"
 
     @property
     def copy_identity_threshold(self) -> float:
-        return self.copy_identity_thresholds.get(self.copy_descriptor, 1.0)  # uncalibrated: never fires
+        key = f"{self.copy_descriptor}:{self.copy_whole_frame_scoring}"
+        return self.copy_identity_thresholds.get(key, 1.0)  # uncalibrated: never fires
 
     @property
     def copy_region_threshold(self) -> float:

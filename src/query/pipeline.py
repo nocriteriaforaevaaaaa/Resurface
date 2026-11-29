@@ -56,7 +56,7 @@ from src.indexing.faiss_index import (
 from src.preprocessing import ffmpeg_utils
 from src.preprocessing.keyframes import extract_keyframes
 from src.retrieval.boilerplate import boilerplate_vector_ids
-from src.retrieval import copy_search
+from src.retrieval import audio_search, copy_search
 from src.retrieval.candidate_retrieval import stage1_fast_candidates
 from src.retrieval.reranking import (
     RerankScores,
@@ -406,8 +406,12 @@ def _process_query(
     # Copy-descriptor search (same footage, not same topic): adds videos CLIP missed and gives
     # every candidate a calibrated same-footage score. Empty when the copy index is absent.
     copy_ev: dict = {}
+    copy_frames: list = []
+    copy_times: list[float] = []
     try:
-        copy_ev = copy_search.score_videos(query_frame_paths)
+        if settings.copy_search_enabled and copy_search.available():
+            copy_frames, copy_times = copy_search.sample_frames(normalised_path)
+        copy_ev = copy_search.score_videos(copy_frames, copy_times)
     except Exception as exc:  # never let the extra channel break a query
         logger.warning(f"copy search failed: {str(exc)[:200]}")
     all_candidate_ids.update(copy_search.top_videos(copy_ev, settings.copy_candidates))
@@ -550,7 +554,15 @@ def _process_query(
     db.add_all(candidate_rows)
     db.commit()
 
+    audio_ev: dict = {}
+    try:
+        audio_ev = audio_search.match(normalised_path)
+    except Exception as exc:  # confirmation channel only: never break a query
+        logger.warning(f"audio search failed: {str(exc)[:200]}")
+
     for row in candidate_rows:
+        am = audio_ev.get(str(row.video_id))
+        row.audio_aligned = am.aligned_hashes if am is not None else 0
         row.dino_score = dino_scores.get(row.video_id)
         ev = copy_ev.get(row.video_id)
         row.copy_score = ev.score if ev is not None else None
@@ -566,18 +578,21 @@ def _process_query(
             top_copy = max(candidate_rows, key=lambda r: getattr(r, "copy_score", None) or -9.0)
             if top_copy not in geo_targets and (top_copy.copy_score or -9.0) > 0:
                 geo_targets.append(top_copy)
+        copy_imgs = [cv2.cvtColor(np.asarray(f), cv2.COLOR_RGB2BGR) for f in copy_frames]
         for row in geo_targets:
             ev = copy_ev.get(row.video_id)
-            # copy-descriptor frame pairs are better same-footage guesses than CLIP's
-            pairs = (ev.pairs if ev is not None and ev.pairs else
-                     _geo_pairs(query_embeddings_clean, geo_inputs.get(row.video_id, []), query_imgs))
-            if not pairs:
-                continue
             vid = videos_by_id.get(row.video_id)
-            res = verify_candidate(
-                query_imgs, pairs, str(row.video_id), vid.raw_file_path if vid else None,
-                query_times=query_timestamps,
-            )
+            if ev is not None and ev.pairs and copy_imgs:
+                # copy-descriptor frame pairs (indices into the copy-search frames) are better
+                # same-footage guesses than CLIP's
+                res = verify_candidate(copy_imgs, ev.pairs, str(row.video_id),
+                                       vid.raw_file_path if vid else None, query_times=copy_times)
+            else:
+                pairs = _geo_pairs(query_embeddings_clean, geo_inputs.get(row.video_id, []), query_imgs)
+                if not pairs:
+                    continue
+                res = verify_candidate(query_imgs, pairs, str(row.video_id),
+                                       vid.raw_file_path if vid else None, query_times=query_timestamps)
             geo_results[row.video_id] = res
             row.geo_verified = res.verified
             # Looked properly and found nothing: weak hash hits on this candidate are coincidences.
@@ -660,6 +675,35 @@ def _process_query(
         geo_ran=bool(geo_results),
         copy_ran=bool(copy_ev),
     )
+    # Restyled-copy hint (roadmap step 7): only when nothing was proven; never changes the label.
+    if report.matched_video_id is None:
+        try:
+            hint = copy_search.structure_hint(copy_frames)
+        except Exception as exc:
+            hint = None
+            logger.warning(f"structure hint failed: {str(exc)[:200]}")
+        if hint is not None:
+            h_vid, h_score = hint
+            h_video = videos_by_id.get(h_vid) or db.get(Video, h_vid)
+            title = (h_video.title or str(h_vid))[:80] if h_video is not None else str(h_vid)
+            report.warnings.append(
+                f"possible_restyled_copy: the scene layout closely matches archived video {title!r} "
+                f"(structure score {h_score:.3f}). This may be a cartoon/filtered/AI-restyled version of it, "
+                "but it is NOT proven (no pixel or keypoint match). Needs human review."
+            )
+            report.structure_hint = {"video_id": str(h_vid), "score": round(float(h_score), 4),
+                                     "threshold": settings.copy_structure_hint_threshold}
+    report.provenance["audio_fingerprint_ran"] = audio_search._load() is not None and settings.audio_search_enabled
+    if best_candidate is not None:
+        am = audio_ev.get(str(best_candidate.video_id))
+        if am is not None and am.aligned_hashes >= settings.audio_match_threshold:
+            report.audio = {"aligned_hashes": am.aligned_hashes, "query_hashes": am.query_hashes,
+                            "offset_s": round(am.offset_s, 1), "threshold": settings.audio_match_threshold}
+            if verified_video is not None:
+                report.explanation += (
+                    f" Audio fingerprint: {am.aligned_hashes} sound landmarks line up with the archived "
+                    f"video's soundtrack (the clip starts about {max(am.offset_s, 0):.0f} s into it)."
+                )
     if best_candidate is not None and getattr(best_candidate, "copy_score", None) is not None:
         ev = copy_ev.get(best_candidate.video_id)
         report.copy = {
@@ -667,6 +711,8 @@ def _process_query(
             "score": round(float(best_candidate.copy_score), 4),
             "threshold": ev.threshold if ev else settings.copy_identity_threshold,
             "needs_geometric_confirmation": bool(ev and ev.via_region),
+            "scoring": "regions" if ev and ev.via_region else settings.copy_whole_frame_scoring,
+            "aligned_segment": ev.segment if ev else None,
             "frames_over_threshold": ev.frames_over if ev else 0,
             "matched_via_region": ev.via_region if ev else False,
         }
@@ -676,6 +722,8 @@ def _process_query(
                 f" Copy-detection descriptor ({settings.copy_descriptor}): {ev.frames_over if ev else 0} frames "
                 f"match the archived video above the calibrated same-footage threshold"
                 + (" (found inside a sub-region of the frame, e.g. picture-in-picture)" if ev and ev.via_region else "")
+                + (f"; the matching frames run in the same order, query {ev.segment['q_start']:.0f}-{ev.segment['q_end']:.0f} s "
+                   f"= archive {ev.segment['c_start']:.0f}-{ev.segment['c_end']:.0f} s" if ev and ev.segment else "")
                 + "."
             )
     forensics = analyze_forensics(

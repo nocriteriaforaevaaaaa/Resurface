@@ -33,6 +33,8 @@ class EvidenceReport:
     geometric: dict | None = None    # same-footage keypoint check on the matched candidate
     provenance: dict | None = None   # index/boilerplate versions + which signals ran (reproducibility)
     copy: dict | None = None         # copy-descriptor (same-footage) evidence for the matched candidate
+    audio: dict | None = None        # audio-fingerprint confirmation for the matched candidate
+    structure_hint: dict | None = None  # unproven restyled-copy lead for human review (never a label)
 
     def to_dict(self) -> dict:
         payload = {
@@ -50,6 +52,10 @@ class EvidenceReport:
             payload["provenance"] = self.provenance
         if self.copy is not None:
             payload["copy"] = self.copy
+        if self.audio is not None:
+            payload["audio"] = self.audio
+        if self.structure_hint is not None:
+            payload["structure_hint"] = self.structure_hint
         return payload
 
 
@@ -125,6 +131,13 @@ def has_copy_identity_evidence(candidate: RetrievalCandidate | None) -> bool:
     # check overrides it: the descriptor can be fooled by generic scenes, SIFT geometry rarely is.
     copy_score = getattr(candidate, "copy_score", None)
     copy_thr = getattr(candidate, "copy_threshold", None)
+    # Audio confirmation: the same soundtrack (time-aligned landmark hashes) plus moderate visual
+    # copy evidence. Two independent channels agreeing. Audio alone never counts.
+    audio_aligned = int(getattr(candidate, "audio_aligned", 0) or 0)
+    if (audio_aligned >= settings.audio_match_threshold and copy_score is not None and copy_thr is not None
+            and float(copy_score) >= settings.audio_confirm_visual_fraction * float(copy_thr)
+            and not getattr(candidate, "geo_rejected", False)):
+        return True
     # A match found only inside a sub-region (picture-in-picture search) needs SIFT confirmation,
     # which is handled by the geo_verified branch above.
     if (copy_score is not None and copy_thr is not None and float(copy_score) >= float(copy_thr)

@@ -38,6 +38,7 @@ class CopyEvidence:
     pairs: list[tuple[int, float]] = field(default_factory=list)  # (query frame idx, candidate ts), best first
     via_region: bool = False          # best frame came from a sub-region crop (PiP / split screen)
     threshold: float = 1.0            # identity threshold that applies to how this score was computed
+    segment: dict | None = None       # Temporal Network alignment: copied query/archive time span
 
 
 @lru_cache(maxsize=2)
@@ -62,30 +63,55 @@ def available() -> bool:
     return settings.copy_search_enabled and _load_index(settings.copy_descriptor) is not None
 
 
-def score_videos(query_frame_paths: list[Path]) -> dict:
-    """{video_id (UUID): CopyEvidence} for archived videos reached by the copy search."""
-    if not settings.copy_search_enabled or not query_frame_paths:
+def sample_frames(video_path: Path, every_s: float = 1.0, max_frames: int = 32):
+    """(PIL frames, times) sampled exactly like scripts/bench_copy_descriptors.py (1 fps, <= 32
+    frames, evenly thinned for long clips). The copy thresholds were calibrated on this sampling,
+    so the live search must use it too (scene keyframes are fewer and give lower scores)."""
+    import cv2
+    from PIL import Image
+
+    cap = cv2.VideoCapture(str(video_path))
+    fps = cap.get(cv2.CAP_PROP_FPS) or 25
+    n = cap.get(cv2.CAP_PROP_FRAME_COUNT)
+    dur = n / fps if fps else 0
+    ts = list(np.arange(0.5, max(dur - 0.25, 0.6), every_s))
+    if len(ts) > max_frames:
+        ts = list(np.linspace(ts[0], ts[-1], max_frames))
+    frames, times = [], []
+    for t in ts:
+        cap.set(cv2.CAP_PROP_POS_MSEC, t * 1000)
+        ok, fr = cap.read()
+        if ok:
+            frames.append(Image.fromarray(cv2.cvtColor(fr, cv2.COLOR_BGR2RGB)))
+            times.append(float(t))
+    cap.release()
+    return frames, times
+
+
+def score_videos(frames: list, query_times: list[float] | None = None) -> dict:
+    """{video_id (UUID): CopyEvidence} for archived videos reached by the copy search.
+    ``frames``: PIL images from sample_frames (pair indices refer to this list)."""
+    if not settings.copy_search_enabled or not frames:
         return {}
     index = _load_index(settings.copy_descriptor)
     if index is None:
         return {}
     import faiss
-    from PIL import Image
 
     from src.retrieval.candidate_retrieval import _cached_repository_keyframes
 
     by_vec_id, _ = _cached_repository_keyframes()  # boilerplate frames already excluded
-    frames = []
-    for p in query_frame_paths:
-        with Image.open(p) as im:
-            frames.append(im.convert("RGB"))
 
     # (owner frame, image, is_region) for every view we search
     views: list[tuple[int, object, bool]] = [(i, f, False) for i, f in enumerate(frames)]
     best: list[dict] = [dict() for _ in frames]  # per frame, per video: (score, cand ts, via_region)
     faiss.omp_set_num_threads(1)
     _search(index, by_vec_id, [(views, False), (views, True)], best)  # straight + mirrored
-    out = _aggregate(best, settings.copy_identity_threshold)
+    times = query_times if query_times and len(query_times) == len(frames) else [float(i) for i in range(len(frames))]
+    if settings.copy_whole_frame_scoring == "tn":
+        out = _aggregate_tn(best, times, settings.copy_identity_threshold)
+    else:
+        out = _aggregate(best, settings.copy_identity_threshold)
 
     mode = settings.copy_search_regions
     found = any(ev.score >= settings.copy_identity_threshold for ev in out.values())
@@ -94,14 +120,16 @@ def score_videos(query_frame_paths: list[Path]) -> dict:
         regions = [(i, c, True) for i, f in enumerate(frames) for c in cd.region_crops(f)]
         _search(index, by_vec_id, [(regions, False)], best)
         out = _aggregate(best, settings.copy_region_threshold)
+        found = any(ev.score >= ev.threshold for ev in out.values())
+
     return out
 
 
-def _search(index, by_vec_id, batches, best: list[dict]) -> None:
+def _search(index, by_vec_id, batches, best: list[dict], backend: str | None = None) -> None:
     for items, flip in batches:
         if not items:
             continue
-        q = cd.embed([im for _, im, _ in items], settings.copy_descriptor, flip=flip)
+        q = cd.embed([im for _, im, _ in items], backend or settings.copy_descriptor, flip=flip)
         S, I = index.search(q.astype(np.float32), TOPK)
         for k, (owner, _im, is_region) in enumerate(items):
             bg = float(S[k, 20:40].mean())
@@ -130,6 +158,53 @@ def _aggregate(best: list[dict], thr: float) -> dict:
             threshold=thr,
         )
     return out
+
+
+def _aggregate_tn(best: list[dict], times: list[float], thr: float) -> dict:
+    """Temporal Network video scores: only time-consistent chains of frame matches count."""
+    from src.retrieval import temporal_network as tn
+
+    per_video: dict = defaultdict(list)
+    for fi, d in enumerate(best):
+        for vid, (sc, ts, reg) in d.items():
+            per_video[vid].append((fi, sc, ts))
+    out = {}
+    for vid, lst in per_video.items():
+        al = tn.align([(times[fi], ts, sc) for fi, sc, ts in lst], min_sim=0.0)
+        ranked = sorted(lst, key=lambda x: -x[1])
+        out[vid] = CopyEvidence(
+            score=tn.video_score(al),
+            frames_over=sum(sc >= thr for _, sc, _ in lst),
+            pairs=[(fi, ts) for fi, _, ts in ranked[:8]],
+            via_region=False,
+            threshold=thr,
+            segment=al.to_dict() if al.n >= 2 else None,
+        )
+    return out
+
+
+def structure_hint(frames: list):
+    """(video_id, score, segment) of the best layout-only (edge-map) match, or None.
+
+    For restyled copies (cartoon / painterly / AI-filter looks) that the pixel descriptor and SIFT
+    cannot prove. Used only as a human-review hint, never as identity evidence."""
+    thr = settings.copy_structure_hint_threshold
+    if thr is None or not frames:
+        return None
+    index = _load_index(settings.copy_structure_backend)
+    if index is None:
+        return None
+    from src.retrieval.candidate_retrieval import _cached_repository_keyframes
+
+    by_vec_id, _ = _cached_repository_keyframes()
+    views = [(i, f, False) for i, f in enumerate(frames)]
+    best: list[dict] = [dict() for _ in frames]
+    _search(index, by_vec_id, [(views, False), (views, True)], best, backend=settings.copy_structure_backend)
+    out = _aggregate(best, thr)
+    if not out:
+        return None
+    vid = max(out, key=lambda v: out[v].score)
+    return (vid, out[vid].score) if out[vid].score >= thr else None
 
 
 def top_videos(evidence: dict, n: int) -> list:
