@@ -23,7 +23,8 @@ sys.path.insert(0, str(ROOT))
 
 import numpy as np  # noqa: E402
 
-from bench_copy_descriptors import EVAL, load_archive, video_scores  # noqa: E402
+import bench_copy_descriptors as bench  # noqa: E402
+from bench_copy_descriptors import EVAL, load_archive  # noqa: E402
 
 MARGIN = 0.01
 
@@ -32,7 +33,9 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--backend", default="sscd")
     ap.add_argument("--bench-dir", default=str(ROOT / "reports" / "copy_bench"))
+    ap.add_argument("--scoring", default="top3", choices=["top3", "tn"])
     args = ap.parse_args()
+    bench.SCORING = args.scoring
     cache = pickle.loads((Path(args.bench_dir) / f"cache_{args.backend}.pkl").read_bytes())
     _rows, _v2v, _bp, incident, lineage = load_archive()
 
@@ -43,7 +46,7 @@ def main() -> None:
         key = f"frozen_v1/{r['video_path']}" if r["expected_video_id"] else r["video_path"].replace("../", "")
         if key not in cache:
             continue
-        vs = video_scores(cache[key], which=1)  # normalised scores
+        vs = bench.clip_video_scores(cache, key, 1)  # normalised scores
         split = r["split"]
         if not r["expected_video_id"]:
             neg[split].append(max(vs.values()) if vs else -1.0)

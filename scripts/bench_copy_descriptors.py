@@ -114,6 +114,7 @@ def _pil(x):
 def load_archive():
     rows = list(csv.DictReader((EVAL / "keyframe_map.csv").open()))
     vec2vid = {int(r["faiss_vector_id"]): r["video_id"] for r in rows if r["faiss_vector_id"]}
+    VEC2TS.update({int(r["faiss_vector_id"]): float(r["timestamp_seconds"]) for r in rows if r["faiss_vector_id"]})
     url2vid = {r["source_url"]: r["video_id"] for r in rows}
     bp = set(json.loads((settings.faiss_index_dir / "boilerplate_ids.json").read_text())["vector_ids"])
     incident = {}
@@ -138,6 +139,8 @@ def load_archive():
 
 
 USE_SHARED = True
+VEC2TS: dict[int, float] = {}
+SCORING = "top3"  # "top3": mean of 3 best frames | "tn": Temporal Network aligned (roadmap step 3)
 
 
 def sample_clip(path: Path, every_s=1.0, max_frames=32):
@@ -148,18 +151,33 @@ def sample_clip(path: Path, every_s=1.0, max_frames=32):
     ts = list(np.arange(0.5, max(dur - 0.25, 0.6), every_s))
     if len(ts) > max_frames:
         ts = list(np.linspace(ts[0], ts[-1], max_frames))
-    frames = []
+    frames, times = [], []
     for t in ts:
         cap.set(cv2.CAP_PROP_POS_MSEC, t * 1000)
         ok, fr = cap.read()
         if ok:
             frames.append(fr)
+            times.append(float(t))
     cap.release()
+    if WITH_TIMES:
+        return frames, times
     return frames
+
+
+WITH_TIMES = False
 
 
 # ---------------------------------------------------------------- scoring
 REGIONS = False  # --regions: also search sub-regions of each frame (roadmap step 5)
+
+
+def _sample_with_times(path):
+    global WITH_TIMES
+    WITH_TIMES = True
+    try:
+        return sample_clip(path)
+    finally:
+        WITH_TIMES = False
 
 
 def frame_scores(backend, index, vec2vid, bp, frames):
@@ -167,7 +185,7 @@ def frame_scores(backend, index, vec2vid, bp, frames):
     With REGIONS, each frame also contributes its sub-region crops (corners, centre, insets)."""
     if not frames:
         return []
-    out = [defaultdict(lambda: (-1.0, -1.0)) for _ in frames]
+    out = [defaultdict(lambda: (-1.0, -1.0, -1.0)) for _ in frames]
     passes = [(False, list(range(len(frames))), frames), (True, list(range(len(frames))), frames)]
     if REGIONS:
         owner, crops = [], []
@@ -189,8 +207,10 @@ def frame_scores(backend, index, vec2vid, bp, frames):
                 v = vec2vid.get(i)
                 if v is None:
                     continue
-                raw, nrm = out[f][v]
-                out[f][v] = (max(raw, float(s)), max(nrm, float(s) - bg))
+                raw, nrm, ts = out[f][v]
+                if float(s) - bg > nrm:
+                    nrm, ts = float(s) - bg, VEC2TS.get(i, -1.0)
+                out[f][v] = (max(raw, float(s)), nrm, ts)
     return out
 
 
@@ -201,6 +221,22 @@ def video_scores(fs, which=0, top=3):
         for v, sc in d.items():
             per[v].append(sc[which])
     return {v: float(np.mean(sorted(s, reverse=True)[:top])) for v, s in per.items()}
+
+
+def clip_video_scores(cache, key, which):
+    """Video scores for a cached clip under the active SCORING."""
+    fs = cache[key]
+    times = cache.get(key + "#t")
+    if SCORING == "tn" and times is not None and which == 1:
+        from src.retrieval import temporal_network as tn
+
+        per = defaultdict(list)
+        for qt, d in zip(times, fs):
+            for v, sc in d.items():
+                if len(sc) > 2 and sc[2] >= 0:
+                    per[v].append((qt, sc[2], sc[1]))
+        return {v: tn.video_score(tn.align(m, min_sim=0.0)) for v, m in per.items()}
+    return video_scores(fs, which)
 
 
 def auc(pos, neg):
@@ -220,7 +256,8 @@ def clip_suite(backend, index, meta, cache_path: Path):
     try:
         return _clip_suite(backend, index, meta, cache)
     finally:
-        cache_path.write_bytes(pickle.dumps({k: [dict(d) for d in v] for k, v in cache.items()}))
+        cache_path.write_bytes(pickle.dumps(
+            {k: (v if k.endswith("#t") else [dict(d) for d in v]) for k, v in cache.items()}))
 
 
 def _clip_suite(backend, index, meta, cache):
@@ -246,9 +283,11 @@ def _clip_suite(backend, index, meta, cache):
             path = EVAL / vp
             if not path.exists():
                 continue
-            if vp not in cache:
-                cache[vp] = frame_scores(backend, index, vec2vid, bp, sample_clip(path))
-            vs = video_scores(cache[vp], which)
+            if vp not in cache or vp + "#t" not in cache:
+                frames, times = _sample_with_times(path)
+                cache[vp] = frame_scores(backend, index, vec2vid, bp, frames)
+                cache[vp + "#t"] = times
+            vs = clip_video_scores(cache, vp, which)
             ranked = sorted(vs, key=vs.get, reverse=True)
             ok_set = {truth} | lineage.get(truth, set()) | ({also} if also else set())
             ranks = [ranked.index(v) + 1 for v in ({truth, also} - {""}) if v in ranked]
@@ -269,9 +308,11 @@ def _clip_suite(backend, index, meta, cache):
         neg_scores = []
         for p in negs:
             key = str(p.relative_to(EVAL))
-            if key not in cache:
-                cache[key] = frame_scores(backend, index, vec2vid, bp, sample_clip(p))
-            vs = video_scores(cache[key], which)
+            if key not in cache or key + "#t" not in cache:
+                frames, times = _sample_with_times(p)
+                cache[key] = frame_scores(backend, index, vec2vid, bp, frames)
+                cache[key + "#t"] = times
+            vs = clip_video_scores(cache, key, which)
             neg_scores.append(max(vs.values()) if vs else -1.0)
         n = len(pos_scores)
         thr = max(imp_scores + neg_scores)
@@ -375,6 +416,20 @@ def make_transforms(rng: random.Random, distractors: list[Image.Image]):
         a = cv2.stylization(a, sigma_s=60, sigma_r=0.45)
         return Image.fromarray(cv2.cvtColor(a, cv2.COLOR_BGR2RGB))
 
+    def pencil(im):
+        a = cv2.cvtColor(np.asarray(im), cv2.COLOR_RGB2BGR)
+        _g, colour = cv2.pencilSketch(a, sigma_s=50, sigma_r=0.07, shade_factor=0.05)
+        return Image.fromarray(cv2.cvtColor(colour, cv2.COLOR_BGR2RGB))
+
+    def paint(im):
+        # posterised, heavily smoothed "painterly / AI filter" look with a shifted palette
+        a = cv2.cvtColor(np.asarray(im), cv2.COLOR_RGB2BGR)
+        a = cv2.bilateralFilter(cv2.bilateralFilter(a, 9, 80, 80), 9, 80, 80)
+        a = (a // 48) * 48 + 24
+        hsv = cv2.cvtColor(a, cv2.COLOR_BGR2HSV)
+        hsv[..., 0] = (hsv[..., 0].astype(int) + 25) % 180
+        return Image.fromarray(cv2.cvtColor(cv2.cvtColor(hsv, cv2.COLOR_HSV2BGR), cv2.COLOR_BGR2RGB))
+
     return {
         "identity": lambda im: im,
         "mirror": ImageOps.mirror,
@@ -391,6 +446,8 @@ def make_transforms(rng: random.Random, distractors: list[Image.Image]):
         "letterbox_vertical": letterbox,
         "screen_record": screen,
         "cartoon": cartoon,
+        "pencil_sketch": pencil,
+        "paint_filter": paint,
     }
 
 
@@ -447,9 +504,12 @@ def main():
     ap.add_argument("--out", default=str(ROOT / "reports" / "copy_bench"))
     ap.add_argument("--skip-transforms", action="store_true")
     ap.add_argument("--regions", action="store_true", help="also search frame sub-regions (PiP)")
+    ap.add_argument("--scoring", default="top3", choices=["top3", "tn"])
+    ap.add_argument("--skip-clips", action="store_true", help="only run the synthetic-edit suite")
     args = ap.parse_args()
-    global REGIONS
+    global REGIONS, SCORING
     REGIONS = args.regions
+    SCORING = args.scoring
     out_dir = Path(args.out)
     out_dir.mkdir(parents=True, exist_ok=True)
     meta = load_archive()
@@ -463,7 +523,13 @@ def main():
         backend = ClipBackend() if name == "clip" else CopyBackend(name)
         index = backend.index()
         print(f"\n=== {name}: index {index.ntotal} x {index.d}", flush=True)
-        res = {"clips": clip_suite(backend, index, meta, out_dir / f"cache_{name}.pkl")}
+        prev_json = out_dir / f"{name}.json"
+        if args.skip_clips and prev_json.exists():
+            res = {"clips": json.loads(prev_json.read_text())["clips"]}
+        elif args.skip_clips:
+            res = {"clips": {}}
+        else:
+            res = {"clips": clip_suite(backend, index, meta, out_dir / f"cache_{name}.pkl")}
         prev = out_dir / f"{name}.json"
         if not args.skip_transforms:
             res["transforms"] = transform_suite(backend, index, meta, args.frames, args.seed, neg_frames)
@@ -473,7 +539,7 @@ def main():
         (out_dir / f"{name}.json").write_text(json.dumps(res, indent=1))
         summary[name] = res
         c = res["clips"]
-        for tag in ("raw", "norm"):
+        for tag in (("raw", "norm") if c else ()):
             m = c[tag]
             print(f"  [{tag}] n={m['n_pos']} R@1={m['R@1']:.3f} R@5={m['R@5']:.3f} R@1lin={m['R@1_lineage']:.3f} "
                   f"TPR@0FP={m['TPR@0FP']:.3f} AUC={m['AUC']:.3f}", flush=True)
@@ -486,11 +552,12 @@ def main():
              "## Evaluation clips (video level)", "",
              "| Descriptor | Scores | R@1 | R@5 | R@1 incl. re-uploads | Caught with 0 false accusations | AUC |",
              "|---|---|---|---|---|---|---|"]
-    for name, res in summary.items():
+    with_clips = {n: r for n, r in summary.items() if r["clips"]}
+    for name, res in with_clips.items():
         for tag in ("raw", "norm"):
             m = res["clips"][tag]
             lines.append(f"| {name} | {tag} | {m['R@1']:.3f} | {m['R@5']:.3f} | {m['R@1_lineage']:.3f} | {m['TPR@0FP']:.3f} | {m['AUC']:.3f} |")
-    for tag in ("raw", "norm"):
+    for tag in (("raw", "norm") if with_clips and len(with_clips) == len(summary) else ()):
         groups = sorted(next(iter(summary.values()))["clips"][tag]["groups"])
         lines += ["", f"## By split ({tag} scores): R@1 / caught with 0 false accusations", "",
                   "| Split | n | " + " | ".join(summary) + " |", "|---|---|" + "---|" * len(summary)]

@@ -63,8 +63,10 @@ class Settings(BaseSettings):
     geometric_verification: bool = True
     geometric_top_k: int = 3
     # Copy-detection descriptor for "same footage?" (src/features/copy_descriptor.py).
-    # Deployable: dinov2_b / dinov2_s (Apache-2.0). sscd / isc21 are research-only comparators.
-    copy_descriptor: str = "dinov2_b"
+    # Default: sscd -- best on our benchmark (reports/copy_bench), but its weights are CC BY-NC
+    # (non-commercial research use only). For any commercial/public deployment switch to
+    # dinov2_b (Apache-2.0, weaker) or a self-trained descriptor (roadmap step 8).
+    copy_descriptor: str = "sscd"
     copy_search_enabled: bool = True     # silently off when copy_index_<backend>.faiss is absent
     # Sub-region search for picture-in-picture / vertical reposts (reports/copy_bench_regions):
     # "off" | "fallback" (only when the whole-frame search finds nothing above threshold) | "always".
