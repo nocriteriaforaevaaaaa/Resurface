@@ -77,8 +77,15 @@ class Settings(BaseSettings):
     # Normalised copy score that counts as same-footage evidence, per backend. Calibrated on the
     # frozen DEV split by scripts/calibrate_copy_threshold.py (no dev impostor/negative reaches
     # it). Whole-frame search; re-calibrate if copy_search_regions is turned on.
-    copy_identity_thresholds: dict[str, float] = {"sscd": 0.374, "dinov2_b": 0.247}
+    # Keys are "<backend>:<scoring>". Whole-frame scoring is the Temporal Network alignment
+    # ("tn", roadmap step 3) when calibrated for the backend, else the mean of the 3 best frames.
+    copy_identity_thresholds: dict[str, float] = {"sscd:tn": 0.256, "sscd:top3": 0.374, "dinov2_b:top3": 0.247}
     copy_region_thresholds: dict[str, float] = {"sscd": 0.393}  # scores that include region crops
+    # Structure tier (roadmap step 7): SSCD on edge maps (index copy_index_sscd_edges.faiss), searched
+    # only when whole-frame and region search find nothing. Catches cartoon/paint-style restyles that
+    # change colour/texture but keep layout. Off until a dev-calibrated threshold is set here.
+    copy_structure_backend: str = "sscd_edges"
+    copy_structure_threshold: float | None = None
     # Audio fingerprints (roadmap step 6): confirmation only. A candidate whose soundtrack shares
     # >= audio_match_threshold time-aligned landmark hashes with the query (negatives: max 22;
     # true re-uploads: median ~320) counts as same footage IF its visual copy score is at least
@@ -88,8 +95,13 @@ class Settings(BaseSettings):
     audio_confirm_visual_fraction: float = 0.75
 
     @property
+    def copy_whole_frame_scoring(self) -> str:
+        return "tn" if f"{self.copy_descriptor}:tn" in self.copy_identity_thresholds else "top3"
+
+    @property
     def copy_identity_threshold(self) -> float:
-        return self.copy_identity_thresholds.get(self.copy_descriptor, 1.0)  # uncalibrated: never fires
+        key = f"{self.copy_descriptor}:{self.copy_whole_frame_scoring}"
+        return self.copy_identity_thresholds.get(key, 1.0)  # uncalibrated: never fires
 
     @property
     def copy_region_threshold(self) -> float:

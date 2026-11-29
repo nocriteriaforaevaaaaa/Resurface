@@ -38,6 +38,8 @@ class CopyEvidence:
     pairs: list[tuple[int, float]] = field(default_factory=list)  # (query frame idx, candidate ts), best first
     via_region: bool = False          # best frame came from a sub-region crop (PiP / split screen)
     threshold: float = 1.0            # identity threshold that applies to how this score was computed
+    segment: dict | None = None       # Temporal Network alignment: copied query/archive time span
+    channel: str = "copy"             # "copy" (SSCD pixels) | "structure" (edge-map layout)
 
 
 @lru_cache(maxsize=2)
@@ -62,7 +64,7 @@ def available() -> bool:
     return settings.copy_search_enabled and _load_index(settings.copy_descriptor) is not None
 
 
-def score_videos(query_frame_paths: list[Path]) -> dict:
+def score_videos(query_frame_paths: list[Path], query_times: list[float] | None = None) -> dict:
     """{video_id (UUID): CopyEvidence} for archived videos reached by the copy search."""
     if not settings.copy_search_enabled or not query_frame_paths:
         return {}
@@ -85,7 +87,11 @@ def score_videos(query_frame_paths: list[Path]) -> dict:
     best: list[dict] = [dict() for _ in frames]  # per frame, per video: (score, cand ts, via_region)
     faiss.omp_set_num_threads(1)
     _search(index, by_vec_id, [(views, False), (views, True)], best)  # straight + mirrored
-    out = _aggregate(best, settings.copy_identity_threshold)
+    times = query_times if query_times and len(query_times) == len(frames) else [float(i) for i in range(len(frames))]
+    if settings.copy_whole_frame_scoring == "tn":
+        out = _aggregate_tn(best, times, settings.copy_identity_threshold)
+    else:
+        out = _aggregate(best, settings.copy_identity_threshold)
 
     mode = settings.copy_search_regions
     found = any(ev.score >= settings.copy_identity_threshold for ev in out.values())
@@ -94,14 +100,31 @@ def score_videos(query_frame_paths: list[Path]) -> dict:
         regions = [(i, c, True) for i, f in enumerate(frames) for c in cd.region_crops(f)]
         _search(index, by_vec_id, [(regions, False)], best)
         out = _aggregate(best, settings.copy_region_threshold)
+        found = any(ev.score >= ev.threshold for ev in out.values())
+
+    # Structure tier: layout-only (edge-map) descriptor for restyled copies. Like region matches,
+    # a structure-only match must be confirmed by SIFT geometry before it counts as identity.
+    s_thr = settings.copy_structure_threshold
+    if s_thr is not None and not found:
+        s_index = _load_index(settings.copy_structure_backend)
+        if s_index is not None:
+            s_best: list[dict] = [dict() for _ in frames]
+            _search(s_index, by_vec_id, [(views, False), (views, True)], s_best,
+                    backend=settings.copy_structure_backend)
+            s_out = _aggregate(s_best, s_thr)
+            for vid, ev in s_out.items():
+                ev.via_region = True          # reuse the "needs geometric confirmation" path
+                ev.channel = "structure"
+                if vid not in out or (ev.score - s_thr) > (out[vid].score - out[vid].threshold):
+                    out[vid] = ev
     return out
 
 
-def _search(index, by_vec_id, batches, best: list[dict]) -> None:
+def _search(index, by_vec_id, batches, best: list[dict], backend: str | None = None) -> None:
     for items, flip in batches:
         if not items:
             continue
-        q = cd.embed([im for _, im, _ in items], settings.copy_descriptor, flip=flip)
+        q = cd.embed([im for _, im, _ in items], backend or settings.copy_descriptor, flip=flip)
         S, I = index.search(q.astype(np.float32), TOPK)
         for k, (owner, _im, is_region) in enumerate(items):
             bg = float(S[k, 20:40].mean())
@@ -128,6 +151,29 @@ def _aggregate(best: list[dict], thr: float) -> dict:
             pairs=[(fi, ts) for _, fi, ts, _ in lst[:8]],
             via_region=any(x[3] for x in lst[:3]),  # the score relies on a region crop
             threshold=thr,
+        )
+    return out
+
+
+def _aggregate_tn(best: list[dict], times: list[float], thr: float) -> dict:
+    """Temporal Network video scores: only time-consistent chains of frame matches count."""
+    from src.retrieval import temporal_network as tn
+
+    per_video: dict = defaultdict(list)
+    for fi, d in enumerate(best):
+        for vid, (sc, ts, reg) in d.items():
+            per_video[vid].append((fi, sc, ts))
+    out = {}
+    for vid, lst in per_video.items():
+        al = tn.align([(times[fi], ts, sc) for fi, sc, ts in lst], min_sim=0.0)
+        ranked = sorted(lst, key=lambda x: -x[1])
+        out[vid] = CopyEvidence(
+            score=tn.video_score(al),
+            frames_over=sum(sc >= thr for _, sc, _ in lst),
+            pairs=[(fi, ts) for fi, _, ts in ranked[:8]],
+            via_region=False,
+            threshold=thr,
+            segment=al.to_dict() if al.n >= 2 else None,
         )
     return out
 

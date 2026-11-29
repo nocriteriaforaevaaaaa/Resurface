@@ -71,6 +71,46 @@ TWO_INPUT = {"pip_40", "combine"}
 # pip_studio: the archived clip inset over footage that is NOT in the archive (a negative clip),
 # like a TV studio / anchor background. Realistic PiP: nothing else in the frame matches.
 NON_ARCHIVE_BG = "pip_studio"
+# Restyled copies (roadmap step 7 proxies for AI restyling): rendered frame by frame with OpenCV
+# at 8 fps, no audio. These are filters, NOT diffusion regeneration -- report them as proxies.
+RESTYLE = ("cartoon", "paint_filter")
+
+
+def render_restyle(edit: str, src: Path, start: float, dst: Path) -> bool:
+    import cv2
+    import numpy as np
+
+    if dst.exists() and dst.stat().st_size > 0:
+        return True
+    cap = cv2.VideoCapture(str(src))
+    fps = cap.get(cv2.CAP_PROP_FPS) or 25
+    cap.set(cv2.CAP_PROP_POS_MSEC, start * 1000)
+    step = max(1, round(fps / 8))
+    out = None
+    n = 0
+    while n < SEG * fps:
+        ok, fr = cap.read()
+        if not ok:
+            break
+        if n % step == 0:
+            h, w = fr.shape[:2]
+            fr = cv2.resize(fr, (640, int(640 * h / w) // 2 * 2))
+            if edit == "cartoon":
+                fr = cv2.stylization(fr, sigma_s=60, sigma_r=0.45)
+            else:
+                fr = cv2.bilateralFilter(cv2.bilateralFilter(fr, 9, 80, 80), 9, 80, 80)
+                fr = (fr // 48) * 48 + 24
+                hsv = cv2.cvtColor(fr, cv2.COLOR_BGR2HSV)
+                hsv[..., 0] = (hsv[..., 0].astype(int) + 25) % 180
+                fr = cv2.cvtColor(hsv, cv2.COLOR_HSV2BGR)
+            if out is None:
+                out = cv2.VideoWriter(str(dst), cv2.VideoWriter_fourcc(*"mp4v"), 8, (fr.shape[1], fr.shape[0]))
+            out.write(fr)
+        n += 1
+    cap.release()
+    if out is not None:
+        out.release()
+    return dst.exists() and dst.stat().st_size > 0
 
 
 def sh(cmd: list[str]) -> bool:
@@ -168,12 +208,14 @@ def main() -> None:
         other = rng.choice(others) if others else None
         place = (s.get("location") or "Nepal").split(",")[0].strip()[:40]
         dtype = s.get("disaster_type") or "disaster"
-        for edit in list(EDITS) + sorted(TWO_INPUT) + [NON_ARCHIVE_BG]:
+        for edit in list(EDITS) + sorted(TWO_INPUT) + [NON_ARCHIVE_BG] + list(RESTYLE):
             if edit in TWO_INPUT and other is None:
                 continue
             name = f"{s['video_id'][:8]}_{edit}.mp4"
             dst = OUT / "videos" / name
-            if edit == NON_ARCHIVE_BG:
+            if edit in RESTYLE:
+                ok = render_restyle(edit, s["path"], s["start"], dst)
+            elif edit == NON_ARCHIVE_BG:
                 if not negs:
                     continue
                 ok = render(edit, s["path"], s["start"], dst, (negs[i % len(negs)], 1.0))

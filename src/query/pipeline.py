@@ -407,7 +407,7 @@ def _process_query(
     # every candidate a calibrated same-footage score. Empty when the copy index is absent.
     copy_ev: dict = {}
     try:
-        copy_ev = copy_search.score_videos(query_frame_paths)
+        copy_ev = copy_search.score_videos(query_frame_paths, [float(k.timestamp_seconds) for k in keyframes])
     except Exception as exc:  # never let the extra channel break a query
         logger.warning(f"copy search failed: {str(exc)[:200]}")
     all_candidate_ids.update(copy_search.top_videos(copy_ev, settings.copy_candidates))
@@ -686,6 +686,9 @@ def _process_query(
             "score": round(float(best_candidate.copy_score), 4),
             "threshold": ev.threshold if ev else settings.copy_identity_threshold,
             "needs_geometric_confirmation": bool(ev and ev.via_region),
+            "scoring": (ev.channel if ev and ev.channel != "copy" else
+                        "regions" if ev and ev.via_region else settings.copy_whole_frame_scoring),
+            "aligned_segment": ev.segment if ev else None,
             "frames_over_threshold": ev.frames_over if ev else 0,
             "matched_via_region": ev.via_region if ev else False,
         }
@@ -695,6 +698,8 @@ def _process_query(
                 f" Copy-detection descriptor ({settings.copy_descriptor}): {ev.frames_over if ev else 0} frames "
                 f"match the archived video above the calibrated same-footage threshold"
                 + (" (found inside a sub-region of the frame, e.g. picture-in-picture)" if ev and ev.via_region else "")
+                + (f"; the matching frames run in the same order, query {ev.segment['q_start']:.0f}-{ev.segment['q_end']:.0f} s "
+                   f"= archive {ev.segment['c_start']:.0f}-{ev.segment['c_end']:.0f} s" if ev and ev.segment else "")
                 + "."
             )
     forensics = analyze_forensics(
