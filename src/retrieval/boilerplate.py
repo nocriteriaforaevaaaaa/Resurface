@@ -30,9 +30,13 @@ def boilerplate_vector_ids() -> frozenset[int]:
     if not settings.suppress_boilerplate_frames:
         return frozenset()
     try:
-        from src.storage.remote import ensure_local
+        from src.storage.remote import ensure_local, pull
 
-        ensure_local(BOILERPLATE_PATH)  # fetch from Drive if a teammate generated it
+        # Same list for every teammate: refresh from Drive (keep local copy if Drive is slow).
+        if BOILERPLATE_PATH.exists():
+            pull(BOILERPLATE_PATH, tolerate_failure=True)
+        else:
+            ensure_local(BOILERPLATE_PATH)
     except Exception as exc:  # remote storage is optional
         logger.debug(f"boilerplate list not fetched from remote: {exc}")
     if not BOILERPLATE_PATH.exists():

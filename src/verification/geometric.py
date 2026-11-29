@@ -1,0 +1,211 @@
+"""Geometric verification: are two frames the *same physical footage*?
+
+CLIP/DINO scores say two frames look alike. They do not say the pixels were copied. A crop, border,
+rescale, mirror or colour grade defeats perceptual hashes, so a re-edited copy of an archived clip
+could not be flagged. Here we match SIFT keypoints between a query frame and a candidate frame and
+fit a similarity/affine transform with RANSAC. Two shots of the same river from similar angles will
+not share dozens of keypoints that all obey ONE rigid transform; a re-cut copy will.
+
+Mirroring is tested by flipping the query frame horizontally and matching again.
+
+The candidate frames are cut on demand from the stored normalised video (the archived keyframe JPGs
+are not needed), so the verdict does not depend on what happens to be on this machine's disk.
+"""
+from __future__ import annotations
+
+from dataclasses import asdict, dataclass, field
+from pathlib import Path
+
+import cv2
+import numpy as np
+from loguru import logger
+
+from src.config import settings
+from src.storage.remote import ensure_local
+
+MAX_SIDE = 640            # downscale before feature extraction (speed; scale-invariant anyway)
+RATIO = 0.75              # Lowe ratio test
+MIN_GOOD_MATCHES = 12
+MIN_INLIERS = 22          # RANSAC inliers needed to call a frame pair "same footage"
+MIN_INLIER_RATIO = 0.40
+MAX_PAIRS = 8             # (query frame, candidate frame) pairs tried per candidate
+# A single passing pair is NOT enough on its own: a different camera filming the same static landmark
+# (a cliff face, a bridge) also gives dozens of rigid-transform inliers on the background
+# (observed: a phone video and a TV clip of the same Gorkha cliff, 47 inliers). Copied footage
+# additionally keeps its timing: query frames dt apart land on candidate frames ~dt apart.
+STRONG_SINGLE_INLIERS = 90      # one pair this strong is accepted alone
+STRONG_SINGLE_RATIO = 0.55
+TIME_TOLERANCE_S = 4.0          # keyframes are sparse (~every few s), so timing agreement is approximate
+MIN_QUERY_GAP_S = 1.0
+
+_sift = None
+
+
+def _get_sift():
+    global _sift
+    if _sift is None:
+        _sift = cv2.SIFT_create(nfeatures=1500)
+    return _sift
+
+
+@dataclass
+class GeoResult:
+    verified: bool = False
+    inliers: int = 0
+    inlier_ratio: float = 0.0
+    mirrored: bool = False
+    pairs_tried: int = 0
+    pairs_passed: int = 0
+    rule: str = ""                  # "strong_single" | "time_consistent_pairs" | ""
+    scale: float | None = None      # similarity scale query->candidate (shows crops/zoom)
+    note: str = ""
+    best_pair: dict = field(default_factory=dict)
+
+    def to_dict(self) -> dict:
+        return asdict(self)
+
+
+def _prep(img: np.ndarray) -> np.ndarray:
+    if img.ndim == 3:
+        img = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+    h, w = img.shape[:2]
+    s = MAX_SIDE / max(h, w)
+    if s < 1:
+        img = cv2.resize(img, (int(w * s), int(h * s)), interpolation=cv2.INTER_AREA)
+    return cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8)).apply(img)
+
+
+def _strip_borders(gray: np.ndarray) -> np.ndarray:
+    """Remove near-constant outer rows/columns (letterbox / pillarbox)."""
+    rows = np.where(gray.std(axis=1) > 6)[0]
+    cols = np.where(gray.std(axis=0) > 6)[0]
+    if len(rows) < 20 or len(cols) < 20:
+        return gray
+    return gray[rows[0]:rows[-1] + 1, cols[0]:cols[-1] + 1]
+
+
+def _features(img: np.ndarray):
+    g = _strip_borders(_prep(img))
+    kp, des = _get_sift().detectAndCompute(g, None)
+    return kp, des
+
+
+_bf = cv2.BFMatcher(cv2.NORM_L2)
+
+
+def _match(kq, dq, kc, dc) -> tuple[int, float, float | None]:
+    """(inliers, inlier_ratio, scale) of the best RANSAC similarity fit; zeros if none."""
+    if dq is None or dc is None or len(kq) < MIN_GOOD_MATCHES or len(kc) < MIN_GOOD_MATCHES:
+        return 0, 0.0, None
+    good = []
+    for pair in _bf.knnMatch(dq, dc, k=2):
+        if len(pair) == 2 and pair[0].distance < RATIO * pair[1].distance:
+            good.append(pair[0])
+    if len(good) < MIN_GOOD_MATCHES:
+        return 0, 0.0, None
+    src = np.float32([kq[m.queryIdx].pt for m in good])
+    dst = np.float32([kc[m.trainIdx].pt for m in good])
+    # Similarity transform (rotation + uniform scale + shift) is what crop/rescale/border produce.
+    M, mask = cv2.estimateAffinePartial2D(src, dst, method=cv2.RANSAC, ransacReprojThreshold=4.0)
+    if M is None or mask is None:
+        return 0, 0.0, None
+    inl = int(mask.sum())
+    scale = float(np.hypot(M[0, 0], M[1, 0]))
+    if not (0.3 <= scale <= 3.5):  # absurd zoom = coincidental matches
+        return 0, 0.0, None
+    return inl, inl / len(good), scale
+
+
+def compare_frames(query_img: np.ndarray, cand_img: np.ndarray) -> tuple[int, float, bool, float | None]:
+    """Best (inliers, ratio, mirrored, scale) over the straight and the mirrored query."""
+    kc, dc = _features(cand_img)
+    best = (0, 0.0, False, None)
+    for mirrored in (False, True):
+        q = cv2.flip(query_img, 1) if mirrored else query_img
+        kq, dq = _features(q)
+        inl, ratio, scale = _match(kq, dq, kc, dc)
+        if inl > best[0]:
+            best = (inl, ratio, mirrored, scale)
+    return best
+
+
+def _video_for(video_id: str, raw_file_path: str | None) -> Path | None:
+    """Local path of the candidate's normalised video (fetched from Drive if archived)."""
+    options = [settings.raw_videos_dir / f"{video_id}_norm.mp4"]
+    if raw_file_path:
+        options.append(Path(raw_file_path))
+    for p in options:
+        try:
+            p = ensure_local(p)
+        except Exception as exc:  # Drive slow/unreachable: try the next option
+            logger.warning(f"geometric: cannot fetch {p.name}: {str(exc)[:100]}")
+            continue
+        if p.exists():
+            return p
+    return None
+
+
+def _frame_at(cap: cv2.VideoCapture, ts: float):
+    cap.set(cv2.CAP_PROP_POS_MSEC, ts * 1000)
+    ok, frame = cap.read()
+    return frame if ok else None
+
+
+def _time_consistent(passed: list[tuple[float, float, bool]]) -> bool:
+    """Two passing pairs (query_ts, cand_ts, mirrored) whose time gaps agree, same mirroring."""
+    for i in range(len(passed)):
+        for j in range(i + 1, len(passed)):
+            (q1, c1, m1), (q2, c2, m2) = passed[i], passed[j]
+            dq, dc = q2 - q1, c2 - c1
+            if m1 == m2 and abs(dq) >= MIN_QUERY_GAP_S and abs(dc - dq) <= TIME_TOLERANCE_S:
+                return True
+    return False
+
+
+def verify_candidate(
+    query_frames: list[np.ndarray],
+    pair_indices: list[tuple[int, float]],
+    video_id: str,
+    raw_file_path: str | None,
+    query_times: list[float] | None = None,
+) -> GeoResult:
+    """``pair_indices``: (query_frame_index, candidate_timestamp_seconds), best pairs first
+    (chosen by embedding similarity upstream). ``query_times[i]`` is the timestamp of query frame i.
+
+    Verified when one pair is very strong, or when two passing pairs agree in timing (copied footage
+    keeps its timing; a different camera at the same landmark does not)."""
+    res = GeoResult()
+    path = _video_for(video_id, raw_file_path)
+    if path is None:
+        res.note = "candidate video unavailable"
+        return res
+    passed: list[tuple[float, float, bool]] = []
+    cap = cv2.VideoCapture(str(path))
+    try:
+        for qi, ts in pair_indices[:MAX_PAIRS]:
+            cand = _frame_at(cap, ts)
+            if cand is None:
+                continue
+            inl, ratio, mirrored, scale = compare_frames(query_frames[qi], cand)
+            res.pairs_tried += 1
+            if inl > res.inliers:
+                res.inliers, res.inlier_ratio, res.mirrored, res.scale = inl, ratio, mirrored, scale
+                res.best_pair = {"query_frame": qi, "candidate_ts": round(ts, 2)}
+            if inl >= STRONG_SINGLE_INLIERS and ratio >= STRONG_SINGLE_RATIO:
+                res.verified, res.rule = True, "strong_single"
+            if inl >= MIN_INLIERS and ratio >= MIN_INLIER_RATIO:
+                qt = query_times[qi] if query_times and qi < len(query_times) else float(qi)
+                passed.append((qt, ts, mirrored))
+                if not res.verified and _time_consistent(passed):
+                    res.verified, res.rule = True, "time_consistent_pairs"
+            if res.verified:
+                break
+    finally:
+        cap.release()
+    res.pairs_passed = len(passed)
+    res.note = (
+        f"{res.inliers} geometrically consistent keypoints, {res.pairs_passed}/{res.pairs_tried} frame pairs"
+        + (f" [{res.rule}]" if res.verified else "")
+        + (" (query is mirrored)" if res.verified and res.mirrored else "")
+    )
+    return res

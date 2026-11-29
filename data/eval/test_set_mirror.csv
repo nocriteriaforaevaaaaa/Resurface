@@ -1,0 +1,15 @@
+video_path,caption,expected_label,expected_video_id,post_timestamp
+videos/845025e3-d0cc-4d12-9e43-b3fa9418a664_repost_mirror.mp4,Flood in Chumnubri And Dharche Rural Municipalities today,old_video_reposted_as_recent,845025e3-d0cc-4d12-9e43-b3fa9418a664,2026-11-16T16:57:03+00:00
+videos/845025e3-d0cc-4d12-9e43-b3fa9418a664_repost_mirrorcrop.mp4,Flood in Chumnubri And Dharche Rural Municipalities today,old_video_reposted_as_recent,845025e3-d0cc-4d12-9e43-b3fa9418a664,2026-11-16T16:57:03+00:00
+videos/bd491aad-92f5-420c-9db2-dfab4dfe8a2d_ctx_mirror.mp4,Fire in Kathmandu on 12 September 2025,recent_or_correctly_contextualised,bd491aad-92f5-420c-9db2-dfab4dfe8a2d,2025-09-12T00:00:00+00:00
+videos/bd491aad-92f5-420c-9db2-dfab4dfe8a2d_ctx_mirrorcrop.mp4,Fire in Kathmandu on 12 September 2025,recent_or_correctly_contextualised,bd491aad-92f5-420c-9db2-dfab4dfe8a2d,2025-09-12T00:00:00+00:00
+videos/396d9c31-3563-493a-8375-0ccebc54ae68_repost_mirror.mp4,Fire in Nationwide today,old_video_reposted_as_recent,396d9c31-3563-493a-8375-0ccebc54ae68,2026-11-16T16:57:03+00:00
+videos/396d9c31-3563-493a-8375-0ccebc54ae68_repost_mirrorcrop.mp4,Fire in Nationwide today,old_video_reposted_as_recent,396d9c31-3563-493a-8375-0ccebc54ae68,2026-11-16T16:57:03+00:00
+videos/52e68868-1540-4b92-8e22-4d0f625bb16a_ctx_mirror.mp4,Fire in Kathmandu on 10 September 2025,recent_or_correctly_contextualised,52e68868-1540-4b92-8e22-4d0f625bb16a,2025-09-10T00:00:00+00:00
+videos/52e68868-1540-4b92-8e22-4d0f625bb16a_ctx_mirrorcrop.mp4,Fire in Kathmandu on 10 September 2025,recent_or_correctly_contextualised,52e68868-1540-4b92-8e22-4d0f625bb16a,2025-09-10T00:00:00+00:00
+videos/6c544133-1dc0-4c38-9412-88816c3403c1_ctx_mirror.mp4,Flood in Chumnubri And Dharche Rural Municipalities on 11 October 2026,recent_or_correctly_contextualised,6c544133-1dc0-4c38-9412-88816c3403c1,2026-10-11T00:00:00+00:00
+videos/6c544133-1dc0-4c38-9412-88816c3403c1_ctx_mirrorcrop.mp4,Flood in Chumnubri And Dharche Rural Municipalities on 11 October 2026,recent_or_correctly_contextualised,6c544133-1dc0-4c38-9412-88816c3403c1,2026-10-11T00:00:00+00:00
+videos/882716de-e8c3-48c6-8cd0-19f3342ec33f_repost_mirror.mp4,Earthquake in Doti District today,old_video_reposted_as_recent,882716de-e8c3-48c6-8cd0-19f3342ec33f,2026-11-16T16:57:03+00:00
+videos/882716de-e8c3-48c6-8cd0-19f3342ec33f_repost_mirrorcrop.mp4,Earthquake in Doti District today,old_video_reposted_as_recent,882716de-e8c3-48c6-8cd0-19f3342ec33f,2026-11-16T16:57:03+00:00
+videos/bbaae707-3f96-44df-bc08-2068cd5c1f69_ctx_mirror.mp4,Fire in Kathmandu on 11 September 2025,recent_or_correctly_contextualised,bbaae707-3f96-44df-bc08-2068cd5c1f69,2025-09-11T00:00:00+00:00
+videos/bbaae707-3f96-44df-bc08-2068cd5c1f69_ctx_mirrorcrop.mp4,Fire in Kathmandu on 11 September 2025,recent_or_correctly_contextualised,bbaae707-3f96-44df-bc08-2068cd5c1f69,2025-09-11T00:00:00+00:00

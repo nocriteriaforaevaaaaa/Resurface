@@ -1,0 +1,2 @@
+video_path,caption,expected_label,expected_video_id,post_timestamp
+videos/neg_14.mp4,Flood in Kathmandu valley today,insufficient_evidence,,

@@ -1,0 +1,5 @@
+query_id,video_path,expected_label,expected_video_id,predicted_label,confidence,matched_video_id,expected_rank,top_visual,top_final,failure_reason
+b1155c03-b32e-4ac0-b36a-5883221df162,/Users/aevaacharya/Desktop/evidence/data/eval/videos/neg_07.mp4,insufficient_evidence,,insufficient_evidence,0.1726,,,0.0,0.1726,
+4796c40d-d5e7-4c46-be2d-4f88c5791ce0,/Users/aevaacharya/Desktop/evidence/data/eval/videos/neg_14.mp4,insufficient_evidence,,old_video_reposted_as_recent,0.4402,6597f255-a1d9-4ff6-a978-765f07c7c560,,0.5024,0.5313,false_match
+fbe6faaa-b08b-4daf-b518-1b1627cd1427,/Users/aevaacharya/Desktop/evidence/data/eval/videos/neg_04.mp4,insufficient_evidence,,insufficient_evidence,0.2288,,,0.1505,0.2288,
+afa0ab37-ee6a-46ee-9efc-6d6c058cdd70,/Users/aevaacharya/Desktop/evidence/data/eval/videos/neg_09.mp4,insufficient_evidence,,insufficient_evidence,0.1724,,,0.0638,0.1724,

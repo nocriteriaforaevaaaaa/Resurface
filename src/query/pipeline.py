@@ -14,10 +14,12 @@ import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
+import cv2
 import numpy as np
 from loguru import logger
 from PIL import Image
 from sqlalchemy import select
+from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session, selectinload
 
 from src.config import settings
@@ -68,11 +70,52 @@ from src.retrieval.temporal_matrix import compute_spatio_temporal_alignment
 from src.retrieval.text_similarity import text_similarity, token_set
 from src.storage.remote import pull
 from src.verification.claim_extraction import extract_claim
-from src.verification.decision_logic import EvidenceReport, decide
+from src.verification.decision_logic import EvidenceReport, decide, has_copy_identity_evidence
+from src.verification.geometric import GeoResult, verify_candidate
 from src.verification.entailment import evaluate_cross_modal_entailment
 from src.verification.forensics import analyze_forensics
 
 MAX_OCR_FRAMES_PER_QUERY = 2
+
+
+def _geo_pairs(
+    query_emb: np.ndarray,
+    cand: list[tuple[np.ndarray, float]],
+    query_imgs: list,
+    limit: int = 8,
+) -> list[tuple[int, float]]:
+    """(query_frame_index, candidate_timestamp) pairs to check geometrically, most similar first.
+    Each query frame contributes its best-matching candidate frame, so pairs cover the clip."""
+    if not cand or not len(query_emb):
+        return []
+    mat = np.stack([v for v, _ in cand])
+    sims = query_emb @ mat.T
+    best = [(float(sims[q].max()), q, cand[int(sims[q].argmax())][1]) for q in range(sims.shape[0])
+            if q < len(query_imgs) and query_imgs[q] is not None]
+    best.sort(reverse=True)
+    return [(q, ts) for _, q, ts in best[:limit]]
+
+
+def _provenance(index, *, dino_ran: bool, geo_ran: bool) -> dict:
+    """What this answer was computed against, so two teammates' results can be compared."""
+    import hashlib
+
+    def _digest(path: Path) -> str | None:
+        try:
+            return hashlib.sha256(path.read_bytes()).hexdigest()[:12]
+        except OSError:
+            return None
+
+    from src.retrieval.boilerplate import BOILERPLATE_PATH
+
+    return {
+        "index_vectors": int(index.ntotal) if index is not None else 0,
+        "index_sha256": _digest(INDEX_PATH),
+        "boilerplate_frames_suppressed": len(boilerplate_vector_ids()),
+        "boilerplate_sha256": _digest(BOILERPLATE_PATH) if settings.suppress_boilerplate_frames else None,
+        "dinov2_ran": dino_ran,
+        "geometric_verification_ran": geo_ran,
+    }
 
 
 def _reset_query_artifacts(db: Session, query_id: uuid.UUID) -> None:
@@ -361,6 +404,7 @@ def _process_query(
     candidate_rows: list[RetrievalCandidate] = []
     videos_by_id: dict[uuid.UUID, Video] = {}
     dino_scores: dict[uuid.UUID, float] = {}
+    geo_inputs: dict[uuid.UUID, list[tuple[np.ndarray, float]]] = {}
     panel_best: dict[str, tuple[float, Video, float]] = {}
 
     if all_candidate_ids:
@@ -404,6 +448,9 @@ def _process_query(
         cand_frame_paths = [Path(k.frame_path) for k in ordered_cand_kfs]
 
         reconstructed = reconstruct_vectors(index, cand_vec_ids)
+        geo_inputs[video.video_id] = [
+            (reconstructed[vid], ts) for vid, ts in zip(cand_vec_ids, cand_timestamps) if vid in reconstructed
+        ]
         cand_matrix = (
             np.stack([reconstructed[vid] for vid in cand_vec_ids if vid in reconstructed], axis=0)
             if reconstructed
@@ -480,19 +527,49 @@ def _process_query(
             final_score=final_score,
             temporal_consistent=temp_ok,
         )
-        db.add(row)
         candidate_rows.append(row)
 
-    db.commit()
-
+    # Rank before inserting: one batched INSERT instead of an INSERT plus one UPDATE per candidate
+    # (a query can have ~80 candidates; on a lossy link those round trips stalled for minutes).
     candidate_rows.sort(key=lambda row: float(row.final_score or 0), reverse=True)
     for rank, row in enumerate(candidate_rows, start=1):
         row.rank = rank
+    db.add_all(candidate_rows)
     db.commit()
 
+    for row in candidate_rows:
+        row.dino_score = dino_scores.get(row.video_id)
+
+    # --- Geometric same-footage verification on the top candidates ---
+    geo_results: dict[uuid.UUID, GeoResult] = {}
+    if settings.geometric_verification and candidate_rows and len(query_embeddings_clean):
+        query_imgs = [cv2.imread(str(p)) for p in query_frame_paths]
+        for row in candidate_rows[: settings.geometric_top_k]:
+            pairs = _geo_pairs(query_embeddings_clean, geo_inputs.get(row.video_id, []), query_imgs)
+            if not pairs:
+                continue
+            vid = videos_by_id.get(row.video_id)
+            res = verify_candidate(
+                query_imgs, pairs, str(row.video_id), vid.raw_file_path if vid else None,
+                query_times=query_timestamps,
+            )
+            geo_results[row.video_id] = res
+            row.geo_verified = res.verified
+            # Looked properly and found nothing: weak hash hits on this candidate are coincidences.
+            row.geo_rejected = (not res.verified) and res.pairs_tried >= 3 and res.inliers < 10
+            logger.info(f"geometric {row.video_id}: {res.note} verified={res.verified} best_pair={res.best_pair}")
+
     best_candidate = candidate_rows[0] if candidate_rows else None
-    if best_candidate is not None:
-        best_candidate.dino_score = dino_scores.get(best_candidate.video_id)
+    # A crop/border edit can push the true source to rank 2 behind a merely similar-looking scene.
+    # Promote a lower-ranked candidate only on GEOMETRIC proof, and only if the top one lacks
+    # identity evidence. (Weaker signals, e.g. one coincidental pHash hit, must never pull up a
+    # rank-3 stranger: observed on a negative, it produced a false "old repost" accusation.)
+    if best_candidate is not None and not has_copy_identity_evidence(best_candidate):
+        for row in candidate_rows[1 : settings.geometric_top_k]:
+            if getattr(row, "geo_verified", False):
+                logger.info(f"promoting rank-{row.rank} candidate {row.video_id}: geometric same-footage proof")
+                best_candidate = row
+                break
     best_video = (
         videos_by_id.get(best_candidate.video_id) if best_candidate is not None else None
     )
@@ -524,6 +601,26 @@ def _process_query(
     # --- Decision + Forensic / AI-Misinformation & Cross-Modal Entailment Analysis (Sec 5.12) ---
     report = decide(best_candidate, best_video, claim)
     verified_video = best_video if report.matched_video_id else None
+    geo = geo_results.get(best_candidate.video_id) if best_candidate is not None else None
+    if geo is not None:
+        report.geometric = geo.to_dict()
+        if verified_video is not None and geo.verified:
+            edits = []
+            if geo.mirrored:
+                edits.append("horizontally mirrored")
+            if geo.scale is not None and abs(geo.scale - 1.0) > 0.08:
+                edits.append(f"rescaled/cropped (scale x{geo.scale:.2f})")
+            report.explanation += (
+                f" Same-footage check: {geo.inliers} keypoints in the new video map onto the archived "
+                f"video by a single geometric transform"
+                + (f"; the copy was {', '.join(edits)}" if edits else "")
+                + "."
+            )
+    report.provenance = _provenance(
+        index,
+        dino_ran=bool(dino_scores),
+        geo_ran=bool(geo_results),
+    )
     forensics = analyze_forensics(
         claim=claim,
         vlm_analysis=vlm_analysis,
@@ -623,19 +720,43 @@ def run_query_pipeline(
     The query row is marked ``failed`` if any stage raises, so the web UI can
     stop polling and show an actionable error instead of hanging forever.
     """
+    # The database is remote (Neon). A dropped connection mid-query is retried once on a fresh
+    # session; a rerun reuses the stored keyframes/ASR/OCR and clears its own partial rows.
+    for attempt in (1, 2):
+        db = SessionLocal()
+        try:
+            query = db.get(QueryPost, uuid.UUID(str(query_id)))
+            if query is None:
+                raise ValueError(f"No query_posts row with id {query_id}")
+            try:
+                return _process_query(query, db, pull_index=pull_index and attempt == 1)
+            except OperationalError as exc:
+                db.rollback()
+                if attempt == 1:
+                    logger.warning(f"Query {query_id}: database connection lost ({str(exc)[:80]}); retrying once")
+                    continue
+                _mark_failed(query_id)
+                logger.exception(f"Failed to process query {query_id}")
+                raise
+            except Exception:
+                db.rollback()
+                _mark_failed(query_id)
+                logger.exception(f"Failed to process query {query_id}")
+                raise
+        finally:
+            db.close()
+    return None
+
+
+def _mark_failed(query_id: str | uuid.UUID) -> None:
+    """Mark the query failed on a fresh session (the failing one may hold a dead connection)."""
     db = SessionLocal()
     try:
         query = db.get(QueryPost, uuid.UUID(str(query_id)))
-        if query is None:
-            raise ValueError(f"No query_posts row with id {query_id}")
-
-        try:
-            return _process_query(query, db, pull_index=pull_index)
-        except Exception:
-            db.rollback()
+        if query is not None:
             query.status = ProcessingStatus.failed
             db.commit()
-            logger.exception(f"Failed to process query {query_id}")
-            raise
+    except Exception as exc:
+        logger.error(f"could not mark query {query_id} failed: {exc}")
     finally:
         db.close()
