@@ -216,7 +216,7 @@ def structure_hint(frames: list):
         a_out = _aggregate(a_best, 1.0)
         if not a_out or max(a_out, key=lambda v: a_out[v].score) != vid:
             return None
-    return vid, out[vid].score
+    return vid, out[vid].score, out[vid].pairs
 
 
 def top_videos(evidence: dict, n: int) -> list:

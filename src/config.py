@@ -94,6 +94,10 @@ class Settings(BaseSettings):
     copy_structure_backend: str = "sscd_edges"
     copy_structure_hint_threshold: float | None = 0.136
     copy_hint_agree_backend: str | None = "sscd_adapt"
+    # Restyle PROOF (roadmap steps 4+7): when the two-channel hint names a video, try to prove it with
+    # DISK+LightGlue keypoints (survives cartoon/paint restyles where SIFT fails), requiring two
+    # time-consistent frame pairs with motion on BOTH sides (a fixed camera cannot pass).
+    restyle_proof_enabled: bool = True
     # Audio fingerprints (roadmap step 6): confirmation only. A candidate whose soundtrack shares
     # >= audio_match_threshold time-aligned landmark hashes with the query (negatives: max 22;
     # true re-uploads: median ~320) counts as same footage IF its visual copy score is at least

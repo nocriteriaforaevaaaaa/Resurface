@@ -281,7 +281,8 @@ def _thumb(img: np.ndarray) -> np.ndarray:
     return cv2.resize(g, (64, 36), interpolation=cv2.INTER_AREA).astype(np.float32)
 
 
-def _time_consistent(passed: list[tuple], query_frames: list | None = None, require_motion: bool = False) -> bool:
+def _time_consistent(passed: list[tuple], query_frames: list | None = None, require_motion: bool = False,
+                     cand_thumbs: dict | None = None) -> bool:
     """Two passing pairs (query_ts, cand_ts, mirrored, query_idx) whose time gaps agree, same mirroring.
 
     ``require_motion``: the two query frames must actually differ. A FIXED camera (parliament feed,
@@ -296,6 +297,11 @@ def _time_consistent(passed: list[tuple], query_frames: list | None = None, requ
                 if require_motion and query_frames is not None:
                     if float(np.abs(_thumb(query_frames[i1]) - _thumb(query_frames[i2])).mean()) < STATIC_DIFF:
                         continue
+                    # the ARCHIVE frames must change too: with a moving inset over a fixed-camera
+                    # background the query moves while the matched (static) region does not
+                    if cand_thumbs is not None and c1 in cand_thumbs and c2 in cand_thumbs:
+                        if float(np.abs(cand_thumbs[c1] - cand_thumbs[c2]).mean()) < STATIC_DIFF:
+                            continue
                 return True
     return False
 
@@ -321,7 +327,8 @@ def verify_candidate(
     if path is None:
         res.note = "candidate video unavailable"
         return res
-    passed: list[tuple[float, float, bool]] = []
+    passed: list[tuple] = []
+    cand_thumbs: dict = {}
     cap = cv2.VideoCapture(str(path))
     qmask = cmask = None
     if settings.geometric_overlay_masks:
@@ -336,6 +343,7 @@ def verify_candidate(
             cand = _frame_at(cap, ts)
             if cand is None:
                 continue
+            cand_thumbs[ts] = _thumb(cand)
             inl, ratio, mirrored, scale = compare_frames(query_frames[qi], cand, qmask, cmask, matcher=matcher)
             res.pairs_tried += 1
             if inl > res.inliers:
@@ -346,7 +354,7 @@ def verify_candidate(
             if inl >= MIN_INLIERS and ratio >= MIN_INLIER_RATIO:
                 qt = query_times[qi] if query_times and qi < len(query_times) else float(qi)
                 passed.append((qt, ts, mirrored, qi))
-                if not res.verified and _time_consistent(passed, query_frames, require_motion):
+                if not res.verified and _time_consistent(passed, query_frames, require_motion, cand_thumbs):
                     res.verified, res.rule = True, "time_consistent_pairs"
             if res.verified:
                 break
