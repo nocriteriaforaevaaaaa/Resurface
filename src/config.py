@@ -87,9 +87,13 @@ class Settings(BaseSettings):
     # frozen set it ranks the true source of cartoon/paint-restyled clips first ~78% of the time but
     # cannot PROVE it (impostors reach 0.41; SIFT fails on restyled frames 0/12). So it is a HINT
     # for human review only: it adds a warning when no proof was found and NEVER changes the label.
-    # Hint threshold = max over all 14 negative clips (0.137) + margin.
+    # The hint fires only when TWO channels name the same archived video: the edge-map channel
+    # (score >= threshold, calibrated on DEV negatives: max 0.126 + 0.01) and the restyle-trained
+    # adapter (copy_hint_agree_backend, roadmap step 8). Frozen TEST: right on 15/40 restyled clips,
+    # never names a wrong video, fires on 0/7 test negatives (edge channel alone: 2/7).
     copy_structure_backend: str = "sscd_edges"
-    copy_structure_hint_threshold: float | None = 0.15
+    copy_structure_hint_threshold: float | None = 0.136
+    copy_hint_agree_backend: str | None = "sscd_adapt"
     # Audio fingerprints (roadmap step 6): confirmation only. A candidate whose soundtrack shares
     # >= audio_match_threshold time-aligned landmark hashes with the query (negatives: max 22;
     # true re-uploads: median ~320) counts as same footage IF its visual copy score is at least

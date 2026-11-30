@@ -41,7 +41,7 @@ class CopyEvidence:
     segment: dict | None = None       # Temporal Network alignment: copied query/archive time span
 
 
-@lru_cache(maxsize=2)
+@lru_cache(maxsize=4)
 def _load_index(backend: str):
     import faiss
 
@@ -204,7 +204,19 @@ def structure_hint(frames: list):
     if not out:
         return None
     vid = max(out, key=lambda v: out[v].score)
-    return (vid, out[vid].score) if out[vid].score >= thr else None
+    if out[vid].score < thr:
+        return None
+    agree = settings.copy_hint_agree_backend
+    if agree:  # a second, independently trained channel must name the same video
+        a_index = _load_index(agree)
+        if a_index is None:
+            return None
+        a_best: list[dict] = [dict() for _ in frames]
+        _search(a_index, by_vec_id, [(views, False), (views, True)], a_best, backend=agree)
+        a_out = _aggregate(a_best, 1.0)
+        if not a_out or max(a_out, key=lambda v: a_out[v].score) != vid:
+            return None
+    return vid, out[vid].score
 
 
 def top_videos(evidence: dict, n: int) -> list:
