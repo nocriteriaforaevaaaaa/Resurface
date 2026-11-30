@@ -682,6 +682,42 @@ def _process_query(
         except Exception as exc:
             hint = None
             logger.warning(f"structure hint failed: {str(exc)[:200]}")
+        if hint is not None and settings.restyle_proof_enabled and copy_frames:
+            h_vid, h_score, h_pairs = hint
+            h_video = videos_by_id.get(h_vid) or db.get(Video, h_vid)
+            proof = verify_candidate(
+                [cv2.cvtColor(np.asarray(f), cv2.COLOR_RGB2BGR) for f in copy_frames], h_pairs, str(h_vid),
+                h_video.raw_file_path if h_video is not None else None, query_times=copy_times,
+                matcher="disk_lightglue", require_motion=True, allow_strong_single=False,
+            )
+            logger.info(f"restyle proof {h_vid}: {proof.note} verified={proof.verified}")
+            if proof.verified and h_video is not None:
+                row = next((r for r in candidate_rows if r.video_id == h_vid), None)
+                if row is None:  # the hint video was not a retrieval candidate: add it
+                    row = RetrievalCandidate(query_id=query.query_id, video_id=h_vid, final_score=0.0,
+                                             rank=len(candidate_rows) + 1)
+                    db.add(row)
+                    db.commit()
+                    candidate_rows.append(row)
+                row.geo_verified = True
+                videos_by_id[h_vid] = h_video
+                best_candidate, best_video = row, h_video
+                prev_warnings, prev_prov = report.warnings, report.provenance
+                report = decide(best_candidate, best_video, claim)
+                report.provenance = {**prev_prov, "restyle_proof": "disk_lightglue"}
+                verified_video = best_video if report.matched_video_id else None
+                report.warnings = [w for w in prev_warnings if not w.startswith("visual_only_candidate_rejected")] + report.warnings
+                report.geometric = {**proof.to_dict(), "matcher": "disk_lightglue"}
+                report.explanation += (
+                    f" Restyled copy: the clip looks cartoon/filtered/AI-restyled, but {proof.inliers} learned "
+                    f"keypoints (DISK+LightGlue) map onto the archived video by one geometric transform across "
+                    f"{proof.pairs_passed} moving, time-consistent frame pairs."
+                )
+                hint = None  # proven: no need for the unproven-hint warning
+            else:
+                hint = (h_vid, h_score)
+        elif hint is not None:
+            hint = hint[:2]
         if hint is not None:
             h_vid, h_score = hint
             h_video = videos_by_id.get(h_vid) or db.get(Video, h_vid)

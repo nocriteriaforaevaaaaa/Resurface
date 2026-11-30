@@ -201,6 +201,8 @@ def _match_lightglue(q: np.ndarray, c: np.ndarray, qmask, cmask) -> tuple[int, f
         with torch.no_grad():
             f = disk(t, n=1024, pad_if_not_divisible=False)[0]
         kp, desc = f.keypoints, f.descriptors
+        inside = (kp[:, 0] < W - 0.5) & (kp[:, 1] < H - 0.5)   # drop keypoints in the /16 padding
+        kp, desc = kp[inside], desc[inside]
         if mask is not None:
             m = cv2.resize(mask, (g.shape[1], g.shape[0]), interpolation=cv2.INTER_NEAREST)[r0:r1, c0:c1]
             xy = kp.cpu().numpy().astype(int)
@@ -271,13 +273,35 @@ def _frame_at(cap: cv2.VideoCapture, ts: float):
     return frame if ok else None
 
 
-def _time_consistent(passed: list[tuple[float, float, bool]]) -> bool:
-    """Two passing pairs (query_ts, cand_ts, mirrored) whose time gaps agree, same mirroring."""
+STATIC_DIFF = 6.0   # mean abs grey difference (64x36 thumbnails) below which two frames show no change
+
+
+def _thumb(img: np.ndarray) -> np.ndarray:
+    g = img if img.ndim == 2 else cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+    return cv2.resize(g, (64, 36), interpolation=cv2.INTER_AREA).astype(np.float32)
+
+
+def _time_consistent(passed: list[tuple], query_frames: list | None = None, require_motion: bool = False,
+                     cand_thumbs: dict | None = None) -> bool:
+    """Two passing pairs (query_ts, cand_ts, mirrored, query_idx) whose time gaps agree, same mirroring.
+
+    ``require_motion``: the two query frames must actually differ. A FIXED camera (parliament feed,
+    studio, CCTV) gives frames that line up "in time" at any moment, so timing agreement there is no
+    evidence of copying (observed: DISK+LightGlue verified a parliament clip against a different
+    broadcast of the same room)."""
     for i in range(len(passed)):
         for j in range(i + 1, len(passed)):
-            (q1, c1, m1), (q2, c2, m2) = passed[i], passed[j]
+            (q1, c1, m1, i1), (q2, c2, m2, i2) = passed[i], passed[j]
             dq, dc = q2 - q1, c2 - c1
             if m1 == m2 and abs(dq) >= MIN_QUERY_GAP_S and abs(dc - dq) <= TIME_TOLERANCE_S:
+                if require_motion and query_frames is not None:
+                    if float(np.abs(_thumb(query_frames[i1]) - _thumb(query_frames[i2])).mean()) < STATIC_DIFF:
+                        continue
+                    # the ARCHIVE frames must change too: with a moving inset over a fixed-camera
+                    # background the query moves while the matched (static) region does not
+                    if cand_thumbs is not None and c1 in cand_thumbs and c2 in cand_thumbs:
+                        if float(np.abs(cand_thumbs[c1] - cand_thumbs[c2]).mean()) < STATIC_DIFF:
+                            continue
                 return True
     return False
 
@@ -288,6 +312,10 @@ def verify_candidate(
     video_id: str,
     raw_file_path: str | None,
     query_times: list[float] | None = None,
+    *,
+    matcher: str | None = None,
+    require_motion: bool = False,
+    allow_strong_single: bool = True,
 ) -> GeoResult:
     """``pair_indices``: (query_frame_index, candidate_timestamp_seconds), best pairs first
     (chosen by embedding similarity upstream). ``query_times[i]`` is the timestamp of query frame i.
@@ -299,7 +327,8 @@ def verify_candidate(
     if path is None:
         res.note = "candidate video unavailable"
         return res
-    passed: list[tuple[float, float, bool]] = []
+    passed: list[tuple] = []
+    cand_thumbs: dict = {}
     cap = cv2.VideoCapture(str(path))
     qmask = cmask = None
     if settings.geometric_overlay_masks:
@@ -314,17 +343,18 @@ def verify_candidate(
             cand = _frame_at(cap, ts)
             if cand is None:
                 continue
-            inl, ratio, mirrored, scale = compare_frames(query_frames[qi], cand, qmask, cmask)
+            cand_thumbs[ts] = _thumb(cand)
+            inl, ratio, mirrored, scale = compare_frames(query_frames[qi], cand, qmask, cmask, matcher=matcher)
             res.pairs_tried += 1
             if inl > res.inliers:
                 res.inliers, res.inlier_ratio, res.mirrored, res.scale = inl, ratio, mirrored, scale
                 res.best_pair = {"query_frame": qi, "candidate_ts": round(ts, 2)}
-            if inl >= STRONG_SINGLE_INLIERS and ratio >= STRONG_SINGLE_RATIO:
+            if allow_strong_single and inl >= STRONG_SINGLE_INLIERS and ratio >= STRONG_SINGLE_RATIO:
                 res.verified, res.rule = True, "strong_single"
             if inl >= MIN_INLIERS and ratio >= MIN_INLIER_RATIO:
                 qt = query_times[qi] if query_times and qi < len(query_times) else float(qi)
-                passed.append((qt, ts, mirrored))
-                if not res.verified and _time_consistent(passed):
+                passed.append((qt, ts, mirrored, qi))
+                if not res.verified and _time_consistent(passed, query_frames, require_motion, cand_thumbs):
                     res.verified, res.rule = True, "time_consistent_pairs"
             if res.verified:
                 break
