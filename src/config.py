@@ -62,6 +62,8 @@ class Settings(BaseSettings):
     # SIFT + RANSAC same-footage check on the top candidates (survives crop/border/mirror/regrade).
     geometric_verification: bool = True
     geometric_top_k: int = 3
+    geometric_matcher: str = "sift"          # "sift" | "disk_lightglue" (kornia); see scripts/bench_geometric.py
+    geometric_overlay_masks: bool = False    # mask static logos/tickers before matching (roadmap step 4)
     # Copy-detection descriptor for "same footage?" (src/features/copy_descriptor.py).
     # Default: sscd -- best on our benchmark (reports/copy_bench), but its weights are CC BY-NC
     # (non-commercial research use only). For any commercial/public deployment switch to
