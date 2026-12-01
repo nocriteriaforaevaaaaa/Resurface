@@ -24,6 +24,9 @@ data/eval/videos/
 # Frozen incident-split eval clips (scripts/make_frozen_eval_set.py); manifest.csv stays in git.
 # Fetch: rclone copy gdrive:EvidenceProject/eval/frozen_v1/videos data/eval/frozen_v1/videos
 data/eval/frozen_v1/videos/
+# Benchmark score caches (scripts/bench_copy_descriptors.py); regenerable, mirrored on Drive.
+# Fetch: rclone copy gdrive:EvidenceProject/eval/bench_caches reports
+reports/**/cache_*.pkl
 *.norm.mp4
 *.wav
 !data/**/.gitkeep
