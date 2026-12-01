@@ -742,6 +742,28 @@
       letter-spacing: 0.08em;
     }
 
+    .advanced-details {
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+
+    .advanced-details > summary {
+      color: var(--accent-2);
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 650;
+    }
+
+    .advanced-details > summary:hover { color: var(--accent); }
+    .advanced-details[open] > summary { margin-bottom: 14px; }
+
+    .advanced-details .explanation { margin-bottom: 16px; }
+
+    .advanced-details .diag-section {
+      border-top: 0;
+      padding-top: 0;
+    }
+
     .table-wrap {
       border-color: var(--border);
       border-radius: 6px;
@@ -773,12 +795,16 @@
       color: var(--text);
     }
 
-    .notes { margin-top: 20px; }
+    .notes {
+      display: block;
+      margin-top: 12px;
+      text-align: center;
+    }
 
     .note {
-      border-color: var(--border);
-      border-radius: 6px;
-      background: #fff;
+      padding: 8px 0;
+      border: 0;
+      background: transparent;
     }
 
     .note strong { color: var(--text); }
@@ -792,6 +818,8 @@
         column-gap: 48px;
         row-gap: 28px;
         align-items: start;
+        align-content: center;
+        min-height: calc(100vh - 112px);
       }
 
       header {
@@ -829,16 +857,13 @@
   <main class="shell">
     <header>
       <div class="eyebrow">Resurface · Video archive check</div>
-      <h1>Is this video old news reposted as new?</h1>
+      <h1>Has this video appeared before?</h1>
       <p class="lede">
-        Upload a video and the caption it is circulating with. Resurface searches a
-        three-year archive of Nepali news footage using visual, perceptual-hash, audio,
-        OCR, and metadata evidence — then returns a decision with the historical match.
+        Add a video and tell us what the post says. We’ll look for earlier footage in our archive.
       </p>
       <div class="topline">
-        <div class="pill"><span id="health-dot" class="dot"></span><span id="health-text">Checking repository…</span></div>
-        <div class="pill">Indexed keyframes: <strong id="index-size">—</strong></div>
-        <div class="pill">Prototype · not a substitute for editorial verification</div>
+        <div class="pill"><span id="health-dot" class="dot"></span><span id="health-text">Checking archive…</span></div>
+        <div class="pill">Early version · double-check important findings</div>
       </div>
     </header>
 
@@ -847,18 +872,18 @@
         <label class="dropzone" id="dropzone">
           <input id="video" type="file" accept="video/*" hidden>
           <span class="drop-icon">↑</span>
-          <strong>Choose a video or drag it here</strong>
-          <span class="muted" id="filename">MP4, MOV, or WebM · short clips are faster</span>
+          <strong>Choose a video or drop it here</strong>
+          <span class="muted" id="filename">MP4, MOV, or WebM</span>
         </label>
 
         <label class="field">
-          <span>Caption or claim circulating with the video</span>
-          <textarea id="caption" rows="3" placeholder="Example: Flood in Kathmandu today, please share…"></textarea>
+          <span>What does the post say?</span>
+          <textarea id="caption" rows="3" placeholder="For example: Flooding in Kathmandu today"></textarea>
         </label>
 
         <div class="actions">
           <button id="submit" type="submit" disabled>Check video</button>
-          <span class="muted" id="hint">The analysis can take a few minutes on CPU.</span>
+          <span class="muted" id="hint">This can take a few minutes.</span>
         </div>
       </form>
 
@@ -873,7 +898,7 @@
 
     <section id="result" class="result hidden" aria-live="polite">
       <div class="result-head">
-        <div class="result-kicker" id="result-kicker">Decision</div>
+        <div class="result-kicker" id="result-kicker">Result</div>
         <h2 id="result-title">—</h2>
         <p class="result-sub" id="result-sub">—</p>
       </div>
@@ -884,61 +909,58 @@
         </div>
 
         <div class="evidence-grid">
-          <div class="evidence"><span>Matched source</span><strong id="source-name">—</strong></div>
-          <div class="evidence"><span>Published</span><strong id="published">—</strong></div>
-          <div class="evidence"><span>Historical video</span><a id="source-link" target="_blank" rel="noreferrer">—</a></div>
+          <div class="evidence"><span>Original source</span><strong id="source-name">—</strong></div>
+          <div class="evidence"><span>Date</span><strong id="published">—</strong></div>
+          <div class="evidence"><span>Original video</span><a id="source-link" target="_blank" rel="noreferrer">—</a></div>
         </div>
 
-        <div class="explanation" id="explanation">—</div>
         <ul class="warnings hidden" id="warnings"></ul>
 
-        <div class="diag-section" id="diag-section">
-          <h3 class="diag-title">Side-by-Side Evidence Comparison: Uploaded Video vs. Matched Archive Video</h3>
-          <div class="compare-grid" id="compare-grid"></div>
+        <details class="advanced-details" id="advanced-details">
+          <summary>See why</summary>
+          <div class="explanation" id="explanation">—</div>
+          <div class="diag-section" id="diag-section">
+            <h3 class="diag-title">Compare the videos</h3>
+            <div class="compare-grid" id="compare-grid"></div>
 
-          <h3 class="diag-title">Step-by-Step Verification &amp; Entailment Reasoning Chain (Why Old vs. New)</h3>
-          <ul class="reasoning-list" id="reasoning-list"></ul>
+            <h3 class="diag-title">Why we reached this result</h3>
+            <ul class="reasoning-list" id="reasoning-list"></ul>
 
-          <h3 class="diag-title">Forensic &amp; Cross-Modal Entailment Metrics</h3>
-          <div class="diag-grid" id="diag-grid"></div>
+            <h3 class="diag-title">Additional checks</h3>
+            <div class="diag-grid" id="diag-grid"></div>
 
-          <h3 class="diag-title">Stage-2 Multimodal Candidate Ranking Breakdown (Top 10)</h3>
-          <div class="table-wrap">
-            <table class="rank-table">
-              <thead>
-                <tr>
-                  <th>Rank</th>
-                  <th>Candidate Video &amp; Source</th>
-                  <th>Final Score</th>
-                  <th>Visual</th>
-                  <th>pHash (Hits)</th>
-                  <th>Transcript</th>
-                  <th>OCR</th>
-                  <th>Metadata</th>
-                  <th>Temporal</th>
-                </tr>
-              </thead>
-              <tbody id="rank-tbody"></tbody>
-            </table>
+            <h3 class="diag-title">Other possible matches</h3>
+            <div class="table-wrap">
+              <table class="rank-table">
+                <thead>
+                  <tr>
+                    <th>Rank</th>
+                    <th>Candidate Video &amp; Source</th>
+                    <th>Final Score</th>
+                    <th>Visual</th>
+                    <th>pHash (Hits)</th>
+                    <th>Transcript</th>
+                    <th>OCR</th>
+                    <th>Metadata</th>
+                    <th>Temporal</th>
+                  </tr>
+                </thead>
+                <tbody id="rank-tbody"></tbody>
+              </table>
+            </div>
           </div>
-        </div>
+        </details>
 
         <div class="actions">
-          <button type="button" class="ghost" id="again">Analyse another video</button>
+          <button type="button" class="ghost" id="again">Check another video</button>
         </div>
       </div>
     </section>
 
     <section class="notes">
-      <div class="note"><strong>What “old / reposted” means</strong>The footage appears in the archive under a different, older context. That is evidence of misleading reuse, not proof about the original uploader’s intent.</div>
-      <div class="note"><strong>What “insufficient evidence” means</strong>No confident archive match was found. The video may be new, or simply not covered by the current repository. It is not automatically “real”.</div>
-      <div class="note"><strong>How the score works</strong>Visual, pHash, transcript, OCR, and source-reliability signals are combined. A low-tier re-upload source lowers metadata confidence but does not erase a strong visual match.</div>
+      <div class="note">No match doesn’t mean the video is new.</div>
     </section>
 
-    <footer>
-      Resurface · BE Major Project, Pulchowk Campus · Decisions are evidence-backed estimates,
-      not definitive fact-checks.
-    </footer>
   </main>
 
   <script>
@@ -957,33 +979,33 @@
     let startedAt = null;
 
     const STATUS_TEXT = {
-      pending: "Queued for processing",
-      downloading: "Fetching the uploaded video",
-      normalising: "Normalising video",
-      extracting_features: "Extracting visual, audio, and text evidence",
-      indexed: "Decision ready",
-      failed: "Processing failed",
-      excluded: "Excluded",
+      pending: "Getting your video ready…",
+      downloading: "Uploading your video…",
+      normalising: "Preparing your video…",
+      extracting_features: "Looking for earlier footage…",
+      indexed: "Check complete",
+      failed: "We couldn't check this video",
+      excluded: "This video couldn't be checked",
     };
 
     const DECISIONS = {
       old_video_reposted_as_recent: {
         cls: "fake",
-        kicker: "Likely misleading",
-        title: "Old video reposted as recent",
-        sub: "The footage appears in the historical archive under a different, older context.",
+        kicker: "Earlier match found",
+        title: "This video appeared earlier",
+        sub: "We found this clip in our archive with an older date or context.",
       },
       recent_or_correctly_contextualised: {
         cls: "real",
-        kicker: "Likely authentic / current",
-        title: "No conflicting older context found",
-        sub: "The closest historical match is consistent with the caption and publication context.",
+        kicker: "No earlier match found",
+        title: "No older video found",
+        sub: "We didn't find an earlier match in our archive. This doesn't confirm the claim.",
       },
       insufficient_evidence: {
         cls: "unknown",
-        kicker: "Cannot verify",
-        title: "Insufficient evidence",
-        sub: "No confident archive match was found. This does not prove the video is new.",
+        kicker: "Not enough information",
+        title: "We couldn't verify this video",
+        sub: "We couldn't find a confident match. It may still be older footage.",
       },
     };
 
@@ -994,7 +1016,7 @@
         const mb = (selectedFile.size / (1024 * 1024)).toFixed(1);
         filename.textContent = `${selectedFile.name} · ${mb} MB`;
       } else {
-        filename.textContent = "MP4, MOV, or WebM · short clips are faster";
+        filename.textContent = "MP4, MOV, or WebM";
       }
     }
 
@@ -1048,6 +1070,7 @@
     function renderReport(report) {
       const config = DECISIONS[report.label] || DECISIONS.insufficient_evidence;
       resultBox.className = `result ${config.cls}`;
+      $("advanced-details").open = false;
       $("result-kicker").textContent = config.kicker;
       $("result-title").textContent = config.title;
       $("result-sub").textContent = config.sub;
@@ -1248,7 +1271,7 @@
     }
 
     function showFailure(message) {
-      showStatus("Analysis failed", message, true);
+      showStatus("We couldn't check this video", message, true);
     }
 
     async function fetchReport(queryId) {
@@ -1272,18 +1295,18 @@
         const label = STATUS_TEXT[data.status] || data.status;
 
         if (data.status === "indexed") {
-          showStatus("Decision ready", "Loading the evidence report…");
+          showStatus("Check complete", "Getting your results…");
           const report = await fetchReport(queryId);
           renderReport(report);
           return;
         }
 
         if (data.status === "failed") {
-          showFailure("The pipeline could not finish this video. Check the server logs for the exact error.");
+          showFailure("We couldn't process this video. Please try again later.");
           return;
         }
 
-        showStatus(label, `${elapsed}s elapsed · this can take a few minutes on CPU.`);
+        showStatus(label, `This can take a few minutes. ${elapsed}s elapsed.`);
         pollTimer = setTimeout(() => poll(queryId), 1800);
       } catch (error) {
         showFailure(error.message);
@@ -1298,7 +1321,7 @@
       resetResult();
       submitBtn.disabled = true;
       startedAt = Date.now();
-      showStatus("Uploading…", "Sending the video to the analysis service.");
+      showStatus("Uploading your video…", "This can take a few minutes.");
 
       const formData = new FormData();
       formData.append("video", selectedFile, selectedFile.name);
@@ -1312,7 +1335,7 @@
           throw new Error(body.detail || `Upload failed (${response.status})`);
         }
 
-        showStatus("Queued", "The video is being processed.");
+        showStatus("Your video is in line…", "We’ll start checking for earlier footage shortly.");
         poll(body.query_id);
       } catch (error) {
         showFailure(error.message);
@@ -1335,11 +1358,10 @@
       try {
         const response = await fetch("/health");
         const data = await response.json();
-        $("health-text").textContent = data.database === "ok" ? "Repository online" : "Database issue";
+        $("health-text").textContent = data.database === "ok" ? "Archive ready" : "Archive unavailable";
         $("health-dot").classList.toggle("offline", data.database !== "ok");
-        $("index-size").textContent = Number(data.faiss_index_size || 0).toLocaleString();
       } catch {
-        $("health-text").textContent = "Repository offline";
+        $("health-text").textContent = "Archive offline";
         $("health-dot").classList.add("offline");
       }
     }
