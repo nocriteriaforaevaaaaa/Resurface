@@ -58,7 +58,34 @@ BACKENDS = {
     # Structure channel (roadmap step 7): SSCD on an edge map. AI restyling / cartoon filters change
     # colour and texture but keep the scene layout (ridgelines, buildings, river banks).
     "sscd_edges": BackendInfo("sscd_edges", 512, "weights CC BY-NC (research only)", False),
+    # Roadmap step 8: SSCD + small residual adapter trained on synthetic restyles of archive frames
+    # from NON-test incidents (scripts/train_adapter.py).
+    "sscd_adapt": BackendInfo("sscd_adapt", 512, "weights CC BY-NC (research only)", False),
 }
+
+ADAPTER_PATH = settings.data_dir / "models" / "sscd_adapter.pt"
+
+
+class Adapter(torch.nn.Module):
+    """x -> normalize(x + W2 relu(W1 x)); initialised close to the identity."""
+
+    def __init__(self, dim: int = 512, hidden: int = 1024):
+        super().__init__()
+        self.fc1 = torch.nn.Linear(dim, hidden)
+        self.fc2 = torch.nn.Linear(hidden, dim)
+        torch.nn.init.zeros_(self.fc2.weight)
+        torch.nn.init.zeros_(self.fc2.bias)
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        return torch.nn.functional.normalize(x + self.fc2(torch.relu(self.fc1(x))), dim=-1)
+
+
+def apply_adapter(feats: np.ndarray) -> np.ndarray:
+    ad = Adapter(feats.shape[1])
+    ad.load_state_dict(torch.load(ADAPTER_PATH, map_location="cpu"))
+    ad.eval()
+    with torch.no_grad():
+        return ad(torch.from_numpy(feats.astype(np.float32))).numpy()
 
 
 def edge_view(img: Image.Image) -> Image.Image:
@@ -163,6 +190,15 @@ def get_backend(name: str | None = None):
         return _Dino("facebook/dinov2-small", device)
     if name == "sscd":
         return _Sscd(device)
+    if name == "sscd_adapt":
+        inner = _Sscd(device)
+
+        def run(imgs):
+            f = inner(imgs)
+            f = f / (np.linalg.norm(f, axis=1, keepdims=True) + 1e-12)
+            return apply_adapter(f)
+
+        return run
     if name == "sscd_edges":
         inner = _Sscd(device)
         return lambda imgs: inner([edge_view(im) for im in imgs])

@@ -62,6 +62,8 @@ class Settings(BaseSettings):
     # SIFT + RANSAC same-footage check on the top candidates (survives crop/border/mirror/regrade).
     geometric_verification: bool = True
     geometric_top_k: int = 3
+    geometric_matcher: str = "sift"          # "sift" | "disk_lightglue" (kornia); see scripts/bench_geometric.py
+    geometric_overlay_masks: bool = False    # mask static logos/tickers before matching (roadmap step 4)
     # Copy-detection descriptor for "same footage?" (src/features/copy_descriptor.py).
     # Default: sscd -- best on our benchmark (reports/copy_bench), but its weights are CC BY-NC
     # (non-commercial research use only). For any commercial/public deployment switch to
@@ -85,9 +87,17 @@ class Settings(BaseSettings):
     # frozen set it ranks the true source of cartoon/paint-restyled clips first ~78% of the time but
     # cannot PROVE it (impostors reach 0.41; SIFT fails on restyled frames 0/12). So it is a HINT
     # for human review only: it adds a warning when no proof was found and NEVER changes the label.
-    # Hint threshold = max over all 14 negative clips (0.137) + margin.
+    # The hint fires only when TWO channels name the same archived video: the edge-map channel
+    # (score >= threshold, calibrated on DEV negatives: max 0.126 + 0.01) and the restyle-trained
+    # adapter (copy_hint_agree_backend, roadmap step 8). Frozen TEST: right on 15/40 restyled clips,
+    # never names a wrong video, fires on 0/7 test negatives (edge channel alone: 2/7).
     copy_structure_backend: str = "sscd_edges"
-    copy_structure_hint_threshold: float | None = 0.15
+    copy_structure_hint_threshold: float | None = 0.136
+    copy_hint_agree_backend: str | None = "sscd_adapt"
+    # Restyle PROOF (roadmap steps 4+7): when the two-channel hint names a video, try to prove it with
+    # DISK+LightGlue keypoints (survives cartoon/paint restyles where SIFT fails), requiring two
+    # time-consistent frame pairs with motion on BOTH sides (a fixed camera cannot pass).
+    restyle_proof_enabled: bool = True
     # Audio fingerprints (roadmap step 6): confirmation only. A candidate whose soundtrack shares
     # >= audio_match_threshold time-aligned landmark hashes with the query (negatives: max 22;
     # true re-uploads: median ~320) counts as same footage IF its visual copy score is at least
