@@ -16,3 +16,16 @@ rclone copy gdrive:EvidenceProject/eval/videos data/eval/videos
 
 The CSVs in `data/eval/` (test sets and results) stay in git.
 
+The frozen, incident-split evaluation set (`data/eval/frozen_v1/manifest.csv`, built by
+`scripts/make_frozen_eval_set.py`) lists clips that are also kept on Drive:
+
+```bash
+rclone copy gdrive:EvidenceProject/eval/frozen_v1/videos data/eval/frozen_v1/videos
+```
+
+Benchmark score caches (`reports/**/cache_*.pkl`) are regenerable; to skip re-embedding, fetch them:
+
+```bash
+rclone copy gdrive:EvidenceProject/eval/bench_caches reports
+```
+
