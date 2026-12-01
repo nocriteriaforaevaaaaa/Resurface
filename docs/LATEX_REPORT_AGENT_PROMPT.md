@@ -13,10 +13,11 @@ intended for an academic/project supervisor audience and should clearly communic
 problem, work completed, current evidence, limitations, and next steps. It is a progress
 report, not a final thesis, product brochure, or journal article.
 
-Use the 30 November 2026 evidence snapshot in the context files. The current branch also
-contains recent incident-grouping, index-recovery, AV1-redownload, and read-only remote
-index fallback work; describe these as implemented tooling unless an operational run is
-explicitly evidenced.
+Use the 1 December 2026 evidence snapshot in the context files. The current branch also
+contains incident-grouping, index-recovery, AV1-redownload, read-only remote-index
+fallback, copy-descriptor retrieval, audio-fingerprint corroboration, and geometric/
+restyled-copy verification work. Describe these as implemented tooling unless an
+operational run is explicitly evidenced.
 
 ## Required source material
 
@@ -25,6 +26,8 @@ Read these first:
 1. `docs/PROGRESS_REPORT_CONTEXT.md` — primary evidence ledger, current aggregate data,
    evaluation results, caveats, and report framing.
 2. `docs/PROJECT_CONTEXT.md` — architecture and end-to-end workflow overview.
+3. The copy/geometric benchmark summaries identified in the progress context, when
+   describing those experimental results.
 
 When checking claims, consult the cited source files and artifacts referenced in the
 progress context. In particular, keep the generated evaluation reports distinct from the
@@ -42,7 +45,8 @@ Include:
 4. Scope and methodology.
 5. System architecture and implemented workflow.
 6. Progress by workstream, distinguishing implemented code from verified operation,
-   including incident-grouping and repository/index maintenance work.
+   including incident-grouping, repository/index maintenance, copy-specific retrieval,
+   audio fingerprints, and geometric verification.
 7. Dataset/review progress using only the aggregated workbook counts supplied; separate
    spreadsheet review status from the heuristic incident-group draft.
 8. Preliminary evaluation results with metric denominators, dataset size, and limitations.
@@ -90,6 +94,21 @@ readable, and appropriately formal.
   reconciling the exact cases and configurations.
 - Describe the adversarial results as preliminary small-sample stress tests (7-14 cases
   per scenario), not general robustness guarantees.
+- Keep the copy-descriptor and geometric-verification benchmarks distinct from the
+  three-way classification evaluation. The base SSCD descriptor report's normalized
+  R@1/R@5 and zero-false-accusation threshold result apply only to its archived benchmark
+  snapshot, not to production or API accuracy. Include the reported frozen split sizes
+  and edit-specific caveats.
+- The geometric benchmark is a selected frozen-development experiment with nonzero
+  same-incident and other-incident impostor verification rates. Do not frame its
+  DISK+LightGlue cartoon-restyle result as a reliable stand-alone verifier.
+- Explain that landmark audio fingerprints are implemented as corroborating evidence
+  alongside ASR transcript similarity. The audio index's availability/coverage and
+  standalone benchmark performance/latency were not verified; do not quote numeric
+  audio results.
+- Treat all stored copy/geometric reports as reported artifacts, not reproduced results
+  or evidence that optional indexes/models are currently available in the shared
+  deployment.
 - Preserve the meaning of `insufficient_evidence`: it is not proof that the video is
   new.
 - Cite repository evidence in a consistent, auditable way. Do not invent academic

@@ -55,13 +55,20 @@ title use â€œEvidence-Grounded Detection of Old Videos Reposted as Recent News.â
    `src/preprocessing/pipeline.py` normalizes media with FFmpeg, extracts scene-based
    keyframes (with dense interval sampling when scene detection is sparse), computes
    OpenCLIP embeddings and perceptual hashes, adds vectors to FAISS, transcribes audio
-   with Whisper when present, and runs OCR on up to eight selected frames. The database
-   row becomes `indexed` after these feature records have been committed.
+   with Whisper when present, and runs OCR on up to eight selected frames. Separate
+   scripts can build copy-descriptor and landmark-audio indexes; these are optional
+   index artifacts and are not established by the ordinary repository-index run. The
+   database row becomes `indexed` after its configured feature records have been
+   committed.
 5. **Submit and investigate a query.** The web UI at `/` accepts a video and caption.
    The API stores a query row, then normally runs the same `src/query/pipeline.py`
    implementation as the CLI. The pipeline normalizes and fingerprints the query,
    searches for candidate footage, reranks candidates, extracts claims, checks context
-   and forensic signals, and stores an evidence report.
+   and forensic signals, and stores an evidence report. When optional index artifacts
+   are available, copy-descriptor search adds copy-focused visual evidence and landmark
+   audio matching can corroborate an already visually supported candidate. Geometric
+   verification checks local frame correspondences; a separate structure-hint path can
+   attempt DISK+LightGlue proof for selected restyled-copy candidates.
 6. **Evaluate and improve.** Scripts under `scripts/` build synthetic evaluation cases,
    run evaluation and adversarial tests, compare ablation variants, inspect candidate
    incident groups, and repair or reindex repository artifacts.
@@ -76,9 +83,9 @@ title use â€œEvidence-Grounded Detection of Old Videos Reposted as Recent News.â
 | Configuration | `src/config.py`, `.env.example` | Environment-backed settings, model names, thresholds, paths, and remote-storage options. |
 | Collection | `src/ingestion/downloader.py`, `config/sources.yaml`, `scripts/redownload_av1.py` | Read source definitions, download videos, deduplicate, and create pending database rows. The AV1 recovery script is dry-run by default and replaces a non-indexed file only after verifying the downloaded codec. |
 | Database | `src/db/models.py`, `src/db/schema.sql`, `src/db/session.py` | SQLAlchemy/PostgreSQL records, enums, relationships, and sessions. |
-| Preprocessing/features | `src/preprocessing/`, `src/features/` | FFmpeg normalization, keyframes, pHash, OpenCLIP embeddings, Whisper ASR, and EasyOCR. |
-| Search index | `src/indexing/faiss_index.py`, `src/retrieval/`, `scripts/reindex_keyframes_only.py`, `scripts/repair_faiss_index.py` | Dense visual retrieval, pHash candidate signals, temporal alignment, reranking, and boilerplate suppression. Maintenance scripts densify sparse keyframes or build a repaired index separately after validation; their presence does not establish that the shared index was repaired. |
-| Verification | `src/verification/` | Parse dates, event categories, and Nepal place names; compare claims to archival metadata; assess forensic and cross-modal evidence. |
+| Preprocessing/features | `src/preprocessing/`, `src/features/` | FFmpeg normalization, keyframes, pHash, OpenCLIP embeddings, Whisper ASR, EasyOCR, copy descriptors, and landmark audio fingerprints. |
+| Search index | `src/indexing/faiss_index.py`, `src/retrieval/`, `scripts/reindex_keyframes_only.py`, `scripts/repair_faiss_index.py`, `scripts/build_copy_index.py`, `scripts/build_audio_index.py` | Dense semantic and copy-specific visual retrieval, pHash candidate signals, temporal alignment, optional audio-fingerprint lookup, reranking, and boilerplate suppression. Optional indexes must be built and available; maintenance scripts do not prove the shared indexes are current. |
+| Verification | `src/verification/` | Parse dates, event categories, and Nepal place names; compare claims to archival metadata; assess geometric, audio, forensic, and cross-modal evidence. |
 | Query orchestration | `src/query/pipeline.py` | Reusable end-to-end query path used by the API and command-line wrapper. |
 | HTTP/UI | `src/api/`, `src/api/static/index.html` | FastAPI health/query endpoints and upload-and-report interface. |
 | Remote media | `src/storage/remote.py` | Optional Google Drive transfer through rclone for media and FAISS index synchronization. |
@@ -110,12 +117,21 @@ Processing states include `pending`, `downloading`, `normalising`,
 - Perceptual hashes provide a separate copy-specific visual signal. Candidate
   generation combines FAISS and hash evidence; query processing also checks split-screen
   panels where detected.
+- An optional copy-descriptor index (default backend in `src/config.py`: SSCD) targets
+  same-footage retrieval rather than semantic similarity. Query-adaptive background
+  normalization, temporal alignment, mirrored queries, and configurable region crops
+  improve retrieval for some edits. Index absence disables this evidence. The SSCD
+  weights are marked research-only/CC BY-NC in the code; the project must select a
+  suitable licensed backend before any public or commercial deployment.
 - Stage-two scoring combines visual similarity, soft pHash similarity, transcript and
   OCR overlap when available, source/evidence metadata, and temporal ordering. Missing
   text modalities are masked rather than automatically treated as negative evidence.
 - ViSiL-style spatio-temporal alignment compares frame sequences. DINOv2 structural
   similarity is an optional additional reranking signal when candidate keyframes and
   model weights are already local; it is not a mandatory query-time download.
+- Landmark audio fingerprints can corroborate a candidate when many audio landmark
+  hashes align at one time offset. This is separate from ASR transcript comparison and
+  cannot independently create or veto a match; the audio index is an optional artifact.
 
 ### Claim and forensic checks
 
@@ -129,6 +145,11 @@ Processing states include `pending`, `downloading`, `normalising`,
   original, modified text overlays, visual/claim contradiction, and suspected synthetic
   media. Cross-modal entailment reports temporal, spatial, event, and visual consistency
   and a more detailed forensic taxonomy.
+- Geometric verification can use SIFT/RANSAC for matching local frame structure. When
+  the dual-channel structure hint identifies a possible restyled clip, the pipeline can
+  attempt DISK+LightGlue verification across moving, time-consistent frame pairs. A
+  structure hint alone is explicitly unproven and should be treated as a human-review
+  lead, not a match.
 - The final three-way decision has gates for minimum retrieval score, evidence/source
   reliability, and copy identity. Copy identity requires evidence beyond generic visual
   resemblance (for example pHash, DINOv2, or text corroboration). If a sufficiently
@@ -207,6 +228,19 @@ verified for this document.
 
 ## Evaluation and tests
 
+- Copy-descriptor results are saved separately in `reports/copy_bench/summary.md`,
+  `reports/copy_bench_regions/summary.md`, and
+  `reports/copy_bench_structure/summary.md`. The base SSCD whole-frame report gives
+  normalized R@1 90.3%, R@5 97.7%, and 68.6% caught at its zero-false-accusation
+  descriptor threshold; these are retrieval benchmark metrics, not three-way API
+  accuracy or production false-positive rates. Its frozen split tables contain 224
+  development and 280 test clips plus 54 legacy clips.
+- `reports/geometric_bench/summary.md` evaluates selected edits on a frozen development
+  split. It shows useful gains on some true restyled clips but nonzero verification rates
+  on same-incident and other-incident impostors. Treat this as a small selected
+  development experiment, not a calibrated identity-verification result.
+- No standalone audio-fingerprint benchmark report or current shared audio-index
+  coverage was verified. Do not present audio accuracy or latency as established.
 - `scripts/make_eval_set.py` generates transformed copies of indexed videos and known
   positive/contextualized examples. Its own documentation warns that these synthetic
   cases are easier than real reposts and produce an optimistic estimate.
@@ -236,6 +270,11 @@ verified for this document.
 - `scripts/`: operational, collection, repair, analysis, and evaluation entry points.
 - `scripts/build_incident_groups.py`: draft metadata-based incident clusters and
   optional FAISS visual-similarity pairs for human follow-up.
+- `scripts/bench_copy_descriptors.py`, `scripts/bench_geometric.py`: separate
+  copy-retrieval and geometric-verification benchmarks; their outputs are not end-to-end
+  classification scores.
+- `reports/`: stored copy-descriptor and geometric benchmark summaries alongside the
+  separate evaluation reports.
 - `scripts/repair_faiss_index.py`, `scripts/reindex_keyframes_only.py`, and
   `scripts/redownload_av1.py`: index/media recovery and maintenance utilities.
 - `config/sources.yaml`: currently configured source channels and reliability tiers.
