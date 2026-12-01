@@ -6,20 +6,20 @@
   <title>Resurface — Old Video Detector</title>
   <style>
     :root {
-      color-scheme: dark;
-      --bg: #070b16;
-      --bg-2: #0d1425;
-      --card: rgba(18, 27, 48, 0.78);
-      --card-strong: rgba(23, 35, 62, 0.94);
-      --border: rgba(148, 163, 184, 0.18);
-      --text: #e8eefc;
-      --muted: #9aa8c4;
-      --accent: #7c9cff;
-      --accent-2: #59e1c1;
-      --danger: #ff6b81;
-      --warning: #ffc857;
-      --success: #4ade80;
-      --shadow: 0 24px 70px rgba(0, 0, 0, 0.35);
+      color-scheme: light;
+      --bg: #f5f4f0;
+      --bg-2: #f5f4f0;
+      --card: #fff;
+      --card-strong: #fff;
+      --border: #dedbd4;
+      --text: #252b2e;
+      --muted: #656d70;
+      --accent: #a34a32;
+      --accent-2: #556c64;
+      --danger: #a6413c;
+      --warning: #986326;
+      --success: #43715a;
+      --shadow: none;
     }
 
     * { box-sizing: border-box; }
@@ -557,12 +557,278 @@
       .evidence-grid, .notes { grid-template-columns: 1fr; }
       .dropzone { min-height: 150px; padding: 22px; }
     }
+
+    body {
+      background: var(--bg);
+      padding-top: 52px;
+    }
+
+    .shell { width: min(1180px, 100%); }
+
+    header {
+      margin-bottom: 24px;
+      padding-bottom: 24px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .eyebrow {
+      color: var(--accent-2);
+      letter-spacing: 0.1em;
+    }
+
+    .eyebrow::before {
+      width: 7px;
+      height: 7px;
+      box-shadow: none;
+    }
+
+    h1 {
+      max-width: 700px;
+      margin-top: 16px;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(32px, 5vw, 48px);
+      font-weight: 500;
+      letter-spacing: -0.025em;
+      line-height: 1.12;
+    }
+
+    .lede { max-width: 660px; }
+
+    .pill {
+      padding: 6px 10px;
+      border-radius: 5px;
+      background: transparent;
+    }
+
+    .dot, .dot.offline { box-shadow: none; }
+
+    .panel, .result {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--card);
+      box-shadow: none;
+    }
+
+    .panel { padding: 20px; }
+
+    .dropzone {
+      min-height: 160px;
+      border: 1px dashed #c9c4ba;
+      border-radius: 6px;
+      background: #fbfaf8;
+    }
+
+    .dropzone:hover, .dropzone.dragover {
+      border-color: var(--accent);
+      background: #f7f1ed;
+    }
+
+    .dropzone.dragover { transform: none; }
+
+    .drop-icon {
+      width: 40px;
+      height: 40px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: #f1efea;
+      color: var(--accent);
+    }
+
+    .field > span { color: var(--text); }
+
+    textarea {
+      border-color: var(--border);
+      border-radius: 6px;
+      background: #fff;
+      color: var(--text);
+    }
+
+    textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(163, 74, 50, 0.12);
+    }
+
+    button {
+      border-radius: 5px;
+      background: var(--accent);
+      color: #fff;
+      box-shadow: none;
+      font-weight: 650;
+    }
+
+    button:hover:not(:disabled) {
+      transform: none;
+      filter: brightness(0.94);
+    }
+
+    button:disabled { opacity: 0.5; }
+
+    .ghost {
+      border-color: var(--border);
+      background: #fff;
+      color: var(--text);
+    }
+
+    .status {
+      border-radius: 6px;
+      background: #f8f7f4;
+    }
+
+    .spinner {
+      border-color: #e8e4dc;
+      border-top-color: var(--accent);
+    }
+
+    .status.error {
+      border-color: #e3c5bf;
+      background: #fbf3f1;
+    }
+
+    .result { margin-top: 20px; }
+
+    .result-head {
+      padding: 20px 22px 18px;
+      background: #f1efea;
+    }
+
+    .result.fake .result-head { background: #f7eeeb; }
+    .result.real .result-head { background: #edf3ee; }
+    .result.unknown .result-head { background: #f5f1e8; }
+
+    .result-kicker {
+      color: var(--accent-2);
+      letter-spacing: 0.1em;
+    }
+
+    .result.fake .result-kicker { color: var(--danger); }
+    .result.real .result-kicker { color: var(--success); }
+    .result.unknown .result-kicker { color: var(--warning); }
+
+    .result-body { padding: 20px 22px 22px; }
+
+    .bar { background: #e9e6df; }
+
+    .bar > i, .result.fake .bar > i,
+    .result.real .bar > i, .result.unknown .bar > i {
+      background: var(--accent);
+    }
+
+    .result.fake .bar > i { background: var(--danger); }
+    .result.real .bar > i { background: var(--success); }
+    .result.unknown .bar > i { background: var(--warning); }
+
+    .evidence, .diag-box, .compare-card {
+      border-color: var(--border);
+      border-radius: 6px;
+      background: #fbfaf8;
+    }
+
+    .evidence span, .diag-box span, .kv-row span { letter-spacing: 0.06em; }
+
+    .evidence strong, .evidence a { color: var(--text); }
+    .evidence a:hover { color: var(--accent); }
+
+    .explanation {
+      border-color: var(--border);
+      border-radius: 6px;
+      background: #f8f7f4;
+      color: var(--text);
+    }
+
+    .diag-section { border-color: var(--border); }
+
+    .diag-title {
+      color: var(--accent-2);
+      letter-spacing: 0.08em;
+    }
+
+    .table-wrap {
+      border-color: var(--border);
+      border-radius: 6px;
+      background: #fff;
+    }
+
+    table.rank-table th, table.rank-table td {
+      border-color: #ebe8e2;
+    }
+
+    table.rank-table th { background: #f5f4f0; }
+    table.rank-table tr.pass-row { background: #f1f5f1; }
+
+    .badge.ok { background: #e8f0e9; color: var(--success); }
+    .badge.warn { background: #f5efdf; color: var(--warning); }
+    .badge.bad { background: #f6e9e6; color: var(--danger); }
+
+    .compare-card h4 { color: var(--accent); }
+    .compare-card.archival h4 { color: var(--accent-2); }
+
+    .kv-row { border-color: #ebe8e2; }
+
+    .kv-row strong, .kv-row div { color: var(--text); }
+
+    .reasoning-list {
+      border-color: var(--border);
+      border-radius: 6px;
+      background: #f8f7f4;
+      color: var(--text);
+    }
+
+    .notes { margin-top: 20px; }
+
+    .note {
+      border-color: var(--border);
+      border-radius: 6px;
+      background: #fff;
+    }
+
+    .note strong { color: var(--text); }
+
+    footer { color: var(--muted); }
+
+    @media (min-width: 900px) {
+      .shell {
+        display: grid;
+        grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+        column-gap: 48px;
+        row-gap: 28px;
+        align-items: start;
+      }
+
+      header {
+        grid-column: 1;
+        grid-row: 1;
+        margin: 20px 0 0;
+        padding: 8px 0 8px 24px;
+        border-bottom: 0;
+        border-left: 2px solid var(--accent);
+      }
+
+      .topline {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+
+      .panel {
+        grid-column: 2;
+        grid-row: 1;
+        margin-top: 20px;
+      }
+
+      .result, .notes, footer { grid-column: 1 / -1; }
+      .notes { margin-top: 0; }
+    }
+
+    @media (max-width: 720px) {
+      body { padding: 30px 14px 42px; }
+      .panel { padding: 16px; border-radius: 6px; }
+      .dropzone { min-height: 140px; padding: 20px; }
+    }
   </style>
 </head>
 <body>
   <main class="shell">
     <header>
-      <div class="eyebrow">Resurface · Evidence-grounded verification</div>
+      <div class="eyebrow">Resurface · Video archive check</div>
       <h1>Is this video old news reposted as new?</h1>
       <p class="lede">
         Upload a video and the caption it is circulating with. Resurface searches a
@@ -591,7 +857,7 @@
         </label>
 
         <div class="actions">
-          <button id="submit" type="submit" disabled>Analyse video</button>
+          <button id="submit" type="submit" disabled>Check video</button>
           <span class="muted" id="hint">The analysis can take a few minutes on CPU.</span>
         </div>
       </form>
