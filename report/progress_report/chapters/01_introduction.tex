@@ -1,0 +1,42 @@
+\chapter{Introduction}
+
+When a disaster strikes, people turn to social media for information within minutes. Alongside genuine footage, old videos of earlier floods, landslides, fires and earthquakes are reposted with captions claiming they show the current event. This kind of out-of-context reuse is one of the most common forms of visual misinformation~\cite{wardle2017information}. It needs no editing skill, since the footage itself is real and only its claimed date, place or event is false. A slightly cropped, mirrored or re-encoded copy can also avoid simple duplicate filters.
+
+Nepal is especially exposed to this problem. The country faces recurring monsoon floods, landslides, glacial lake outburst floods (GLOFs), forest fires and earthquakes, so there is a large and growing pool of dramatic footage that can be recycled. Our own archive shows how quickly such footage accumulates: 120 of its 285 verified videos were published in 2026 alone, most of them during the August--October floods. Fact-checking this content by hand is slow, and existing tools are rarely built for Nepali-language posts or local news footage.
+
+This project, \emph{\projectname}, aims to automate the first and most labour-intensive step of such a fact-check: finding the original footage and showing the evidence. Given a query video and the caption it was posted with, the system searches a verified historical archive for the same footage, proves the match, compares the caption's claims with the original context, and returns a verdict together with the evidence for it.
+
+\section{Background}
+
+Reverse image search lets fact-checkers trace still images, but the equivalent for video is harder. A reposted video may be trimmed, sped up, cropped to a vertical 9:16 frame, overlaid with text, placed inside a news studio template (picture-in-picture), recorded from a screen, colour-graded, or restyled with filters. General-purpose visual embeddings such as CLIP~\cite{radford2021clip} capture what a scene \emph{shows}, so they match any two flood videos, not necessarily the same footage. Copy-detection descriptors such as SSCD~\cite{pizzi2022sscd} are instead trained to recognise the \emph{same} image under heavy edits. These descriptors, combined with temporal alignment~\cite{tan2009temporal,kordopatis2019visil} and local geometric verification~\cite{lowe2004sift,lindenberger2023lightglue}, are the basis of modern video copy detection~\cite{pizzi2023vsc}.
+
+Finding a copy is not enough on its own: a reposted video is misleading only if its new claim conflicts with the original context. The system therefore also needs to read the claim (from the caption, the on-screen text and the speech) and compare it with the archived metadata.
+
+\section{Problem Statement}
+
+Old disaster footage is reposted as current news on social media in Nepal, and there is no automated, evidence-based way to detect it. The specific problems are:
+\begin{itemize}
+  \item \textbf{Edited copies:} reposts are rarely exact copies, so hash-based duplicate detection misses most of them, while semantic search confuses ``the same footage'' with ``a similar-looking scene''.
+  \item \textbf{No verified reference archive:} there is no curated, verified collection of Nepali disaster news footage with reliable dates and sources to check against.
+  \item \textbf{False accusations are costly:} flagging a genuine new video as old harms trust, so the system must abstain when the evidence is weak rather than guess.
+  \item \textbf{Low-resource language:} captions, speech and on-screen text mix Nepali and English, which most existing tools handle poorly.
+\end{itemize}
+
+\section{Objectives}
+
+The main objective of the project is to design, build and evaluate a system that detects old videos reposted as recent news, with evidence a human can check. The specific objectives are:
+\begin{enumerate}
+  \item To build a verified, documented archive of Nepali disaster news videos, with source reliability, publication dates and incident grouping.
+  \item To develop a copy-detection retrieval pipeline that finds the original footage despite common edits (crop, mirror, re-encode, overlays, speed change, picture-in-picture and restyling).
+  \item To verify candidate matches with geometric and audio evidence, and to compare the claims in the caption, speech and on-screen text with the archived context.
+  \item To produce one of three verdicts (\emph{old video reposted as recent}, \emph{recent or correctly contextualised}, \emph{insufficient evidence}), together with an explanation and evidence report.
+  \item To evaluate the system on a frozen, incident-disjoint benchmark, with honest metrics that include false-accusation rates.
+\end{enumerate}
+
+\section{Scope}
+
+The project covers videos of natural disasters in Nepal (floods, landslides, fires and earthquakes) published by news and citizen channels on YouTube from 2021 onward. The system can only recognise footage that exists in its archive: a ``no match'' result means \emph{insufficient evidence}, not proof that a video is new. Deepfake detection and verifying entirely new footage are outside the scope. The prototype runs on a laptop (Apple M-series) with cloud notebooks for heavier jobs, and it is intended for research and for assisting fact-checkers, not as an automatic content-moderation tool.
+
+\section{Organisation of the Report}
+
+Chapter~2 reviews related work. Chapter~3 describes the methodology and system design. Chapter~4 presents the data sheet of the archive and evaluation set. Chapter~5 lists the experimental setup. Chapter~6 reports the preliminary outputs. Chapter~7 summarises the work completed and the remaining plan. Chapter~8 discusses limitations and future work.
