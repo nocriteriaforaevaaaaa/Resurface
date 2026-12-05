@@ -1,0 +1,38 @@
+\chapter{Database Schema Summary}
+
+\begin{table}[H]
+\centering
+\caption{Main tables of the PostgreSQL database.}
+\begin{tabularx}{\textwidth}{@{}lX@{}}
+\toprule
+Table & Contents \\ \midrule
+\texttt{sources} & Channel name, platform, reliability tier (1--5), verification flag \\
+\texttt{videos} & Source URL, publication time, event category, location, duration, SHA-256, status \\
+\texttt{keyframes} & Timestamp, frame path, pHash, FAISS vector ID, embedding model \\
+\texttt{transcripts} & Full text, timed segments, detected language, ASR model \\
+\texttt{ocr\_results} & Raw and cleaned on-screen text with confidence \\
+\texttt{query\_posts} & Uploaded query video, caption, extracted claim \\
+\texttt{retrieval\_candidates} & Per-candidate modality scores, final score, rank \\
+\texttt{decisions} & Verdict, confidence, explanation, full evidence report (JSON) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\chapter{Archive Statistics by Year}
+
+\begin{table}[H]
+\centering
+\caption{Archive videos by publication year and category.}
+\begin{tabular}{lrrrrrr}
+\toprule
+Year & Flood & Landslide & Fire & Earthquake & Other & Total \\ \midrule
+2021 & 12 & 0 & 6 & 0 & 0 & 18 \\
+2022 & 5 & 7 & 5 & 8 & 0 & 25 \\
+2023 & 1 & 8 & 7 & 12 & 1 & 29 \\
+2024 & 26 & 18 & 12 & 1 & 0 & 57 \\
+2025 & 3 & 4 & 27 & 2 & 0 & 36 \\
+2026 & 81 & 31 & 5 & 0 & 3 & 120 \\ \midrule
+Total & 128 & 68 & 62 & 23 & 4 & 285 \\
+\bottomrule
+\end{tabular}
+\end{table}

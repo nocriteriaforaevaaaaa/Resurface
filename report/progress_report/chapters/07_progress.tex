@@ -1,0 +1,74 @@
+\chapter{Work Completed and Remaining}
+
+\section{Work Completed}
+
+\begin{table}[H]
+\centering
+\caption{Status of project tasks.}
+\label{tab:status}
+\begin{tabularx}{\textwidth}{@{}Xl@{}}
+\toprule
+Task & Status \\ \midrule
+Literature review and system design & Completed \\
+Candidate discovery, screening and two-round human review (533 $\rightarrow$ 285 videos) & Completed \\
+Ingestion, normalisation, keyframes, pHash, OpenCLIP, Whisper and OCR for the archive & Completed \\
+PostgreSQL schema, shared database and Drive media storage & Completed \\
+Frozen incident-disjoint evaluation set (518 clips) & Completed \\
+Copy-descriptor benchmark (CLIP, DINOv2, SSCD and variants) & Completed \\
+SSCD copy search with temporal alignment and region fallback & Completed \\
+Geometric verification (SIFT, DISK+LightGlue with motion guard) & Completed \\
+Audio landmark fingerprinting & Completed \\
+Trained SSCD adapter & Completed (first version) \\
+Claim extraction, context comparison, decision logic & Completed (rule-based) \\
+Web interface with evidence report & Completed; new evidence not yet shown \\
+End-to-end evaluation on the test split & In progress \\
+Real-world reposts and hard negatives & Planned \\
+Learned, calibrated decision model & Planned \\
+Inter-annotator agreement (double coding) & Planned \\
+Final report and defence & Planned \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Remaining Work}
+
+\begin{enumerate}
+  \item \textbf{End-to-end evaluation.} Run the full pipeline on the 287 test clips once, and report verdict accuracy, macro-F1, abstention rate and bootstrap confidence intervals.
+  \item \textbf{Real-world cases.} Collect 30--50 real reposts of archive footage and visually similar hard negatives (same disaster type, different incident).
+  \item \textbf{Learned decision model.} Replace the hand-tuned fusion weights with a small calibrated model (gradient-boosted trees or an MLP) over the existing per-candidate features, with an abstention band.
+  \item \textbf{Hard cases.} Improve picture-in-picture and restyled-copy detection with hard-negative and inset-aware training of the adapter.
+  \item \textbf{Annotation reliability.} Double-code 10--15\% of the videos and report Cohen's or Fleiss' $\kappa$.
+  \item \textbf{Interface.} Show the copy, audio and geometric evidence in the ``See why'' panel.
+  \item \textbf{Documentation.} Prepare the final report, the dataset card and the defence.
+\end{enumerate}
+
+\section{Timeline}
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{ganttchart}[
+  hgrid, vgrid={*{3}{draw=none},dotted},
+  x unit=1.25cm, y unit chart=0.6cm,
+  time slot format=isodate-yearmonth, time slot unit=month,
+  bar/.append style={fill=blue!60, draw=blue!60!black},
+  bar height=0.55, bar top shift=0.22,
+  group/.append style={fill=gray!60},
+  title label font=\scriptsize, bar label font=\small,
+  progress label text={}, bar incomplete/.append style={fill=blue!12},
+  today=2026-12, today label={Today}, today rule/.style={draw=red!70!black, dashed, thick}
+]{2026-07}{2027-04}
+\gantttitlecalendar{year, month=shortname} \\
+\ganttbar[progress=100]{Literature review \& design}{2026-07}{2026-08} \\
+\ganttbar[progress=100]{Data collection \& review}{2026-08}{2026-11} \\
+\ganttbar[progress=100]{Archive feature extraction}{2026-08}{2026-11} \\
+\ganttbar[progress=100]{Retrieval \& verification}{2026-09}{2026-12} \\
+\ganttbar[progress=100]{Evaluation set \& benchmarks}{2026-10}{2026-12} \\
+\ganttbar[progress=30]{End-to-end evaluation}{2026-12}{2027-01} \\
+\ganttbar[progress=0]{Real reposts \& hard negatives}{2027-01}{2027-02} \\
+\ganttbar[progress=0]{Learned calibrated decision}{2027-01}{2027-03} \\
+\ganttbar[progress=0]{Final report \& defence}{2027-03}{2027-04}
+\end{ganttchart}}
+\caption{Project timeline. Dark bars show completed work and light bars show remaining work.}
+\label{fig:gantt}
+\end{figure}

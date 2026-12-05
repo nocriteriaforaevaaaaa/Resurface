@@ -1,0 +1,100 @@
+\chapter{Preliminary Results}
+
+This chapter reports the outputs obtained so far. All numbers measure the \emph{copy-identity} part of the system on synthetic edits of archive videos. A full end-to-end evaluation of the three-way verdict on the held-out test split is planned (Chapter~7). These results are therefore an optimistic upper bound for real reposts.
+
+\section{Working Prototype}
+
+The end-to-end system runs as a web application. A user uploads a video and types the caption it was posted with. The system then:
+\begin{enumerate}
+  \item normalises the video and extracts keyframes, speech, on-screen text and audio fingerprints;
+  \item searches the archive with SSCD copy descriptors, aligns matches in time, and falls back to region search when needed;
+  \item verifies the best candidate geometrically (SIFT, or DISK+LightGlue for restyled copies) and by audio;
+  \item extracts the claimed date, place and event, and compares them with the archive record;
+  \item returns a verdict card (verdict, original source, original date and link) with a ``See why'' panel. The panel shows the side-by-side comparison of query and archive evidence, the reasoning chain, consistency scores, forensic flags and a ranking table of the other candidate matches.
+\end{enumerate}
+Smoke tests on edited clips (re-encoded, cropped, picture-in-picture and cartoon-styled copies) returned the correct source video and verdict. The cartoon copy was proven through LightGlue matching.
+
+\section{Copy Retrieval: Descriptor Comparison}
+
+Table~\ref{tab:descriptors} and Figure~\ref{fig:descriptors} compare descriptors on video-level retrieval over the frozen evaluation set.
+
+\begin{table}[H]
+\centering
+\caption{Video-level copy retrieval on the frozen set (normalised scores, dev + test). TPR@0FP = share of true copies caught with no false accusation.}
+\label{tab:descriptors}
+\begin{tabular}{lrrrrr}
+\toprule
+Descriptor & Clips & R@1 & R@5 & AUC & TPR@0FP \\ \midrule
+OpenCLIP ViT-B/32$^{*}$ & 450 & 84.9\% & 89.8\% & 0.854 & 13.8\% \\
+DINOv2-B$^{*}$ & 450 & 87.3\% & 92.4\% & 0.878 & 8.0\% \\
+SSCD on edge maps & 558 & 75.6\% & 81.9\% & 0.781 & 4.8\% \\
+SSCD & 558 & 83.0\% & 90.5\% & 0.865 & 53.6\% \\
+SSCD + trained adapter & 558 & 84.9\% & 92.3\% & 0.881 & 51.3\% \\
+\textbf{SSCD + region search} & 558 & \textbf{90.3\%} & \textbf{97.7\%} & \textbf{0.946} & \textbf{68.6\%} \\
+\bottomrule
+\end{tabular}
+
+\vspace{2pt}{\footnotesize $^{*}$ Evaluated on 11 of the 14 edits (without cartoon, paint filter and pip\_studio).}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.95\textwidth]{10_descriptor_comparison.pdf}
+  \caption{Recall@1 and strict catch rate (no false accusations) by descriptor.}
+  \label{fig:descriptors}
+\end{figure}
+
+\noindent The main findings are:
+\begin{itemize}
+  \item General-purpose embeddings rank the right video first fairly often (CLIP 84.9\%, DINOv2 87.3\%). They separate copies from look-alike scenes poorly, however: at a threshold with no false accusations they catch only 8--14\% of copies. SSCD catches 53.6\%, which confirms that a copy-specific descriptor is necessary.
+  \item Region search raises SSCD to 90.3\% R@1 and 68.6\% strict catch, the best result.
+  \item The trained adapter gives a small gain in R@1 (+1.9 points) and AUC, but not in the strict catch rate. It is therefore used only for the restyled-copy hint.
+  \item SSCD on edge maps is worse on its own, a useful negative result. It is kept only as a second channel for restyled copies.
+\end{itemize}
+
+\section{Robustness by Edit Type}
+
+Figure~\ref{fig:peredit} breaks down the best variant by edit type. Re-encoding, mirroring, speed change, colour grading and joined clips are handled almost perfectly. The hardest cases are small picture-in-picture insets (pip\_40: R@1 39\%) and restyling: cartoon and paint filters are often ranked first (69\% and 81\%) but almost never pass the strict threshold.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.95\textwidth]{11_per_edit_recall.pdf}
+  \caption{Recall@1 and strict catch rate per edit type (SSCD + region search).}
+  \label{fig:peredit}
+\end{figure}
+
+\section{Calibrated Pipeline Thresholds}
+
+With the thresholds calibrated on the development split (Table~\ref{tab:config}), the strict catch rate on the test split rose from 76\% with whole-frame search alone to 90\% with region search in fallback mode. This mode caught 16 of 20 realistic picture-in-picture clips (pip\_studio) and all 20 vertical 9:16 clips, with no false matches against real impostors. An earlier version that always ran region search produced three false matches, which is why region-only matches now also need SIFT confirmation.
+
+\section{Geometric Verification}
+
+Table~\ref{tab:geo} shows how often each verifier accepts true copies and impostors on the development split. A good verifier accepts all true copies and no impostors.
+
+\begin{table}[H]
+\centering
+\caption{Geometric verification rate on the development split. ``Same incident'' and ``other incident'' rows are impostors and should be 0.}
+\label{tab:geo}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llrrr}
+\toprule
+Pair type & Edit & SIFT & SIFT + mask & DISK + LightGlue + mask \\ \midrule
+\multirow{3}{*}{True copy} & recompress, crop, text, screen record & 1.00 & 1.00 & 1.00 \\
+ & pip\_studio & 0.75 & 0.69 & 0.75 \\
+ & cartoon & 0.00 & 0.00 & \textbf{0.88} \\ \midrule
+Same incident & all edits & 0.29 & 0.29 & 0.29 \\
+Other incident & all edits & 0.19--0.31 & 0.19--0.25 & 0.25--0.38 \\ \midrule
+\multicolumn{2}{l}{Mean time per candidate} & 9.4 s & 0.6 s & 8.6 s \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+LightGlue proves cartoon copies that SIFT cannot (0.88 against 0.00). However, every verifier also accepts some impostors, mostly static scenes filmed from the same position. In response we added a two-sided motion guard (both videos must change between the matched moments). With it, LightGlue proved 10 of 16 cartoon and 13 of 16 paint-filter clips on the development split while rejecting the static-camera impostors. In the full pipeline the restyle hint pointed to the correct video for 15 of 40 restyled test clips, with no wrong hints and none on negatives.
+
+\section{Audio Fingerprint Confirmation}
+
+The landmark audio index covers 221 archive videos. Audio confirmed 30 of 31 picture-only edits, where the soundtrack was unchanged. Negative clips reached at most 22 aligned hashes, well below the threshold of 40, so audio adds independent evidence without creating false matches.
+
+\section{Discussion}
+
+The results support the main design choice: copy identity must come from a copy-specific descriptor with temporal alignment and independent verification, not from semantic similarity. They also show clearly where the system is weak (small insets and restyled copies) and where its numbers may be optimistic: the queries are synthetic edits, the negative set is small (14 clips), and the full three-way verdict has not yet been evaluated on the test split. These are the priorities for the next phase.
