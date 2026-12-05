@@ -1,0 +1,152 @@
+\chapter{Methodology}
+
+\section{Development Approach}
+
+The project follows an iterative, evaluation-driven process. Each component is first built as a simple baseline and then measured on a frozen benchmark. It is replaced only when a stronger alternative wins on the development split. Thresholds are calibrated on the development split only, and the test split is reserved for the final evaluation. Work is tracked in a shared Git repository with small commits and reviewed pull requests.
+
+\section{System Overview}
+
+Figure~\ref{fig:pipeline} shows the complete system. It has an offline \emph{archive-building} stage and an online \emph{query} stage that share the same feature extractors.
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  node distance=0.55cm and 0.6cm,
+  box/.style={draw, rounded corners=3pt, align=center, font=\small, minimum height=1.0cm, text width=3.0cm, fill=white},
+  acc/.style={box, draw=blue!70!black, fill=blue!7, line width=0.9pt},
+  store/.style={draw, cylinder, shape border rotate=90, aspect=0.18, align=center, font=\small, minimum height=1.2cm, text width=2.6cm, fill=gray!8},
+  arr/.style={-{Stealth[length=2.2mm]}, thick, gray!70!black},
+  lab/.style={font=\footnotesize\itshape, gray!60!black}
+]
+% offline row
+\node[box] (cand) {Candidate discovery\\(YouTube search)};
+\node[box, right=of cand] (rev) {Automated screening\\+ 2-round human review};
+\node[box, right=of rev] (ing) {Download, normalise,\\SHA-256 dedupe};
+\node[box, right=of ing] (feat) {Keyframes, pHash,\\CLIP, SSCD, ASR,\\OCR, audio};
+\node[store, right=of feat] (db) {Archive:\\Postgres + FAISS\\+ Drive};
+\draw[arr] (cand) -- (rev); \draw[arr] (rev) -- (ing); \draw[arr] (ing) -- (feat); \draw[arr] (feat) -- (db);
+\node[lab, above=0.15cm of rev] {Offline: building the verified archive};
+
+% online row
+\node[box, below=2.0cm of cand] (q) {Query video\\+ caption};
+\node[box, right=of q] (qf) {Same feature\\extraction};
+\node[acc, right=of qf] (ret) {Copy search: SSCD\\+ temporal alignment\\+ region fallback};
+\node[acc, right=of ret] (ver) {Verification: SIFT,\\LightGlue, audio\\fingerprint};
+\node[box, right=of ver] (claim) {Claim extraction\\+ context check};
+\node[acc, below=0.9cm of claim] (dec) {Three-way decision\\+ evidence report};
+\node[box, left=of dec] (ui) {Web UI\\(``See why'' panel)};
+\draw[arr] (q) -- (qf); \draw[arr] (qf) -- (ret); \draw[arr] (ret) -- (ver); \draw[arr] (ver) -- (claim);
+\draw[arr] (claim) -- (dec); \draw[arr] (dec) -- (ui);
+\draw[arr, dashed] (db.south) |- ($(ret.north)+(0,0.45)$) -- (ret.north);
+\draw[arr, dashed] (db.south) -- ++(0,-1.2) -| (claim.north);
+\node[lab, below=0.15cm of q] {Online: checking a post};
+\end{tikzpicture}}
+\caption{Overall architecture of \projectname. Highlighted boxes are the copy-identity components; dashed arrows are archive look-ups.}
+\label{fig:pipeline}
+\end{figure}
+
+\section{Data Collection and Curation}
+\label{sec:collection}
+
+The archive was built in six steps:
+\begin{enumerate}
+  \item \textbf{Candidate discovery.} For each known Nepal disaster event, YouTube was searched and every candidate was logged with its URL, channel, publication time, event, disaster type, location and duration. This gave 533 unique candidates.
+  \item \textbf{Automated screening.} A screening agent inspected sampled frames and suggested a verdict (likely authentic, uncertain, likely reject), a footage type (original, studio plus footage, compilation, explainer, CCTV, slideshow), a reliability tier and the disaster segment times.
+  \item \textbf{Human review.} Three reviewers, each owning whole events, marked every video as real footage of the claimed event (\texttt{verified\_real}) and as approved for the archive (\texttt{approved\_for\_dataset}), with a written reason. There were two rounds and follow-up checks on duplicates, undecided rows and a sample of agent rejections.
+  \item \textbf{Ingestion.} Approved videos were downloaded with yt-dlp, normalised with FFmpeg and de-duplicated by SHA-256. Media is stored on Google Drive (synchronised with rclone) and metadata in PostgreSQL.
+  \item \textbf{Feature extraction} (Section~\ref{sec:features}).
+  \item \textbf{Incident grouping.} Videos of the same real-world event were clustered into 91 draft incidents. Incidents are the unit used to split the evaluation set, so that no event appears in both the development and the test split.
+\end{enumerate}
+The result is 285 verified videos; Chapter~4 gives the full data sheet.
+
+\section{Preprocessing and Feature Extraction}
+\label{sec:features}
+
+\begin{itemize}
+  \item \textbf{Keyframes:} scene-cut detection with fixed-interval sampling as a fallback (about 15 keyframes per minute; 15{,}563 in total).
+  \item \textbf{Perceptual hash:} a 64-bit pHash per keyframe~\cite{zauner2010phash}, for near-exact duplicates.
+  \item \textbf{Semantic embedding:} OpenCLIP ViT-B/32 (LAION-2B)~\cite{cherti2023openclip}, 512-d, for scene-level search and zero-shot scene categories.
+  \item \textbf{Copy descriptor:} SSCD (disc-mixup)~\cite{pizzi2022sscd}, 512-d, the main signal for footage identity.
+  \item \textbf{Speech:} Whisper-small~\cite{radford2023whisper} transcripts with timed segments and detected language.
+  \item \textbf{On-screen text:} EasyOCR~\cite{easyocr} on selected keyframes, English and Nepali.
+  \item \textbf{Audio fingerprint:} landmark hashes from spectral peak pairs at 8~kHz~\cite{wang2003shazam}.
+\end{itemize}
+
+\section{Copy Retrieval}
+
+\subsection{Frame Search with Score Normalisation}
+The query is sampled at one frame per second (up to 32 frames). Each frame $q$ and its mirror image are embedded with SSCD and searched in the archive index. Raw cosine similarities are biased: some frames, such as dark or text-heavy ones, are close to everything. Following~\cite{pizzi2022sscd}, each score is normalised against the frame's own background neighbours:
+\begin{equation}
+  \tilde{s}(q,a) \;=\; s(q,a) \;-\; \frac{1}{21}\sum_{k=20}^{40} s\big(q, a_{(k)}\big),
+\end{equation}
+where $a_{(k)}$ is the $k$-th nearest archive frame to $q$. Studio and boilerplate frames that recur across many videos are excluded from the index.
+
+\subsection{Temporal Network Alignment}
+A copied clip shows the source frames in the same order and at roughly the same speed. For each candidate video, frame matches $(t^q_i, t^a_i, \tilde{s}_i)$ form a directed acyclic graph. Match $j$ may follow match $i$ only when both clocks move forward and their speeds are compatible:
+\begin{equation}
+  0 < t^q_j - t^q_i \le \Delta_{\max}, \qquad
+  \frac{t^a_j - t^a_i}{t^q_j - t^q_i} \in \Big[\tfrac{1}{v_{\max}},\, v_{\max}\Big] \;(\pm\,\text{slack}),
+\end{equation}
+with $v_{\max}=2$, $\Delta_{\max}=12$\,s and a slack of 2.5\,s. The longest-weight path $P$ gives the aligned segment, and the video score is
+\begin{equation}
+  S_{\text{video}} = \frac{\sum_{i\in P} \tilde{s}_i}{\max(|P|, 3)},
+\end{equation}
+which rewards long, consistent alignments and penalises single lucky frames~\cite{tan2009temporal}.
+
+\subsection{Region Fallback}
+Picture-in-picture and vertical crops shrink the copied footage inside a new frame. When whole-frame search finds no calibrated match, the query is searched again using region crops (four corners, the centre, and automatically detected inset rectangles). A match found only through a region must also be confirmed geometrically before it counts.
+
+\subsection{Multimodal Reranking}
+Candidates are also scored by a weighted fusion of the modality scores:
+\begin{equation}
+  S_{\text{final}} = \sum_{m} w_m\, s_m, \qquad m \in \{\text{visual}, \text{pHash}, \text{transcript}, \text{OCR}, \text{metadata}\},
+\end{equation}
+with default weights $0.4, 0.2, 0.2, 0.1, 0.1$. When a modality is missing (for example a silent video has no transcript), its weight is moved to the others instead of counting as negative evidence. The metadata score comes from the source's reliability tier (1 = most trusted, 5 = least).
+
+\section{Verification}
+
+\begin{itemize}
+  \item \textbf{Geometric:} SIFT keypoints with RANSAC~\cite{lowe2004sift,fischler1981ransac} on aligned frame pairs. A match is verified by one strong pair or by two time-consistent pairs.
+  \item \textbf{Restyled copies:} when copy search fails, an SSCD-on-edge-map channel and the trained adapter (Section~\ref{sec:adapter}) must agree on the same archive video. Only then is DISK+LightGlue~\cite{tyszkiewicz2020disk,lindenberger2023lightglue} matching attempted. A two-sided motion guard requires both the query and the archive frames to change between the matched moments, which rejects static scenes such as fixed parliament cameras.
+  \item \textbf{Audio:} a candidate is confirmed by audio when at least 40 landmark hashes align at one offset \emph{and} its visual copy score is at least 0.75 of the threshold. Audio can confirm a visual match but never create one alone.
+\end{itemize}
+
+\section{Claim Extraction and Context Comparison}
+
+The claimed date, place and event are extracted from the caption, OCR text and transcript. The extractor uses date parsing that handles relative words (``today'', ``yesterday'') and the Nepali calendar, a gazetteer of Nepali districts and places, and keyword rules for disaster type. Each claim is compared with the matched archive record, giving consistency scores $T$ (time), $L$ (location) and $E$ (event) in $[0,1]$, combined as
+\begin{equation}
+  C = 0.4\,T + 0.3\,L + 0.3\,E.
+\end{equation}
+Each conflicting dimension is recorded as a date, location or event-category mismatch.
+
+\section{Decision Logic}
+
+The decision is deliberately conservative. A match counts as \emph{copy identity} only with evidence beyond visual resemblance: geometric verification, audio confirmation, or a calibrated copy score that does not come from region search alone. Then:
+\begin{itemize}
+  \item copy identity \textbf{and} a context conflict $\Rightarrow$ \emph{old video reposted as recent};
+  \item copy identity \textbf{and} a consistent context $\Rightarrow$ \emph{recent or correctly contextualised};
+  \item no copy identity $\Rightarrow$ \emph{insufficient evidence} (never ``recent'').
+\end{itemize}
+Each verdict comes with an explanation and a structured evidence report (matched segment, scores, audio offset, conflicts and forensic flags), which the web interface shows in its ``See why'' panel.
+
+\section{Trained Component: Copy-Descriptor Adapter}
+\label{sec:adapter}
+
+To make the descriptor more tolerant of restyling, a small residual MLP adapter $g(\cdot)$ is trained on top of frozen SSCD features $x$. Positives are pairs of (archive frame, synthetic edit of the same frame), using ten augmentations: cartoon, paint filter, pencil sketch, 50\% crop, mirror plus crop, text overlay, picture-in-picture, blur, screen recording and greyscale. Other frames in the batch act as negatives, except frames from the same video, which are masked out. The loss is a symmetric InfoNCE~\cite{oord2018cpc} plus an anchor term that keeps the adapter close to SSCD on unedited frames:
+\begin{align}
+  \mathcal{L} &= \tfrac{1}{2}\big(\mathcal{L}_{\text{NCE}}(a\!\to\!o) + \mathcal{L}_{\text{NCE}}(o\!\to\!a)\big) + 2\,\big(1 - \cos(g(x), x)\big), \\
+  \mathcal{L}_{\text{NCE}} &= -\frac{1}{N}\sum_{i}\log\frac{\exp\!\big(\cos(g(a_i), g(o_i))/\tau\big)}{\sum_j \exp\!\big(\cos(g(a_i), g(o_j))/\tau\big)},
+\end{align}
+where $a_i$ is an edited frame and $o_i$ its original,
+$\tau=0.05$, and training uses 3{,}000 frames, 40 epochs and AdamW (learning rate $10^{-3}$). To prevent leakage, training frames come only from incidents that are \emph{not} in the test split.
+
+\section{Evaluation Methodology}
+
+\begin{itemize}
+  \item \textbf{Benchmark:} the frozen set \texttt{frozen\_v1} (518 clips, Chapter~4), split by incident into development (16 incidents) and test (20 incidents).
+  \item \textbf{Retrieval metrics:} Recall@1 and Recall@5 (the source is ranked first, or in the top five), and ROC AUC between true-copy scores and impostor scores.
+  \item \textbf{Strict metric:} TPR@0FP, the share of true copies caught at the highest threshold that produces \emph{no} false accusation on any negative or impostor clip. This reflects the real cost of accusing a genuine new video.
+  \item \textbf{Calibration:} decision thresholds are fixed on the development split and then applied unchanged to the test split.
+  \item \textbf{Lineage-aware scoring:} archive videos confirmed to share footage (57 cross-incident pairs) are not counted as impostors of each other.
+\end{itemize}
