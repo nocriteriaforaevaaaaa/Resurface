@@ -1,0 +1,24 @@
+% ---------------------------------------------------------------- acknowledgements
+\chapter*{Acknowledgements}
+\addcontentsline{toc}{chapter}{Acknowledgements}
+
+We would like to express our sincere gratitude to the Department of Electronics and Computer Engineering, Pulchowk Campus, for giving us the opportunity to undertake this major project. We are thankful to the faculty members of the department for their guidance and feedback throughout the work done so far.
+
+We are deeply grateful to our supervisor, \supervisorname, for continuous supervision, critical feedback on our evaluation design, and encouragement to treat the problem as a research question rather than only an engineering task.
+
+We also thank the Project Management Team of the department for coordinating the major project and for their constructive guidance. Finally, we thank the journalists and fact-checkers whose public debunks of reposted disaster videos motivated this project.
+
+\clearpage
+% ---------------------------------------------------------------- abstract
+\chapter*{Abstract}
+\addcontentsline{toc}{chapter}{Abstract}
+
+During disasters in Nepal, old footage of floods, landslides, fires and earthquakes is routinely reposted on social media as if it were recent. Such reposts spread quickly and mislead the public, emergency responders and the media. Detecting them by hand is slow, and existing fact-checking tools rarely cover Nepali content.
+
+This project, \emph{\projectname}, builds an evidence-grounded system that decides whether a newly posted video reuses footage from a verified historical archive. It combines four steps. First, a copy-detection search uses SSCD descriptors with temporal alignment and region search. Second, geometric and audio-fingerprint verification proves that a candidate is the same footage. Third, claims about date, place and event are extracted from the caption, on-screen text and speech. Fourth, a rule-based decision produces one of three verdicts: \emph{old video reposted as recent}, \emph{recent or correctly contextualised}, or \emph{insufficient evidence}. The system reports the evidence behind each verdict.
+
+So far we have built a curated archive of 285 verified news videos (18.2 hours, 218 channels, 91 incidents), selected from 533 candidates by automated screening and two rounds of human review. We have also built a frozen, incident-disjoint evaluation set of 518 edited clips covering 14 edit types, as well as an end-to-end prototype with a web interface. On copy retrieval, SSCD with region search ranks the correct source first for 90.3\% of edited clips. It catches 68.6\% at a threshold that produces no false accusations; the best general-purpose baseline, DINOv2, catches 8.0\% at the same strictness. Picture-in-picture and restyled (cartoon or painted) copies remain the main weaknesses. The remaining work is a full end-to-end evaluation on the held-out test split, real-world repost cases, a learned and calibrated decision model, and the final report.
+
+\vspace{0.5em}
+\noindent\textbf{Keywords:} video copy detection, misinformation, out-of-context media, multimodal retrieval, SSCD, Nepal disasters
+\clearpage
