@@ -3,7 +3,7 @@
 Overleaf-ready source of the progress report.
 
 ## Open in Overleaf
-1. Download `resurface_progress_report_overleaf.zip`, from the PR or by zipping this folder.
+1. Zip this folder (`cd report/progress_report && zip -r ../report.zip main.tex references.bib chapters figures`).
 2. In Overleaf, choose **New Project → Upload Project** and select the zip.
 3. Under **Menu**, set the compiler to **pdfLaTeX** and the main document to `main.tex`.
 4. Use **Share** to invite teammates as editors.
