@@ -1,11 +1,13 @@
 #!/usr/bin/env python
 """Preliminary-result figures for the progress report, drawn from the saved benchmark JSONs.
 
-    python scripts/make_result_figures.py      # -> reports/result_figures/*.png|pdf
+    python scripts/make_result_figures.py            # -> reports/result_figures/*.png|pdf
+    python scripts/make_result_figures.py --report   # compact, caption-only PDFs for the LaTeX report
 """
 from __future__ import annotations
 
 import json
+import sys
 from pathlib import Path
 
 import matplotlib
@@ -14,7 +16,9 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
-OUT = ROOT / "reports" / "result_figures"
+REPORT = "--report" in sys.argv
+OUT = ROOT / ("report/progress_report/figures" if REPORT else "reports/result_figures")
+REPORT_SIZE = {"10_descriptor_comparison": (4.6, 3.7), "11_per_edit_recall": (4.6, 4.4)}
 ACCENT, MUTED, INK, INK2, GRID = "#2a78d6", "#c9c7bf", "#0b0b0b", "#52514e", "#e6e5e0"
 plt.rcParams.update({
     "font.family": "DejaVu Sans", "font.size": 10, "axes.spines.top": False, "axes.spines.right": False,
@@ -37,6 +41,18 @@ def load(path: str) -> dict:
 
 
 def save(fig, name):
+    if REPORT:  # caption-only: drop the headline, subtitle and source line
+        if fig._suptitle is not None:
+            fig._suptitle.remove()
+            fig._suptitle = None
+        for t in list(fig.texts):
+            t.remove()
+        fig.set_size_inches(*REPORT_SIZE[name])
+        fig.tight_layout()
+        fig.savefig(OUT / f"{name}.pdf")
+        plt.close(fig)
+        print("wrote", name)
+        return
     fig.tight_layout(rect=(0, 0.03, 1, 0.93))
     for ext in ("png", "pdf"):
         fig.savefig(OUT / f"{name}.{ext}", dpi=300)
@@ -60,7 +76,7 @@ def fig_descriptors():
     ax.set_yticks(list(y), [lbl for lbl, _ in rows])
     ax.set_xticks([])
     ax.set_xlim(0, 112)
-    ax.legend(frameon=False, loc="lower left", bbox_to_anchor=(0, 1.0), ncol=2, fontsize=8.5)
+    ax.legend(frameon=False, loc="lower left", bbox_to_anchor=(0, 1.0), ncol=1 if REPORT else 2, fontsize=8.5)
     fig.suptitle("SSCD with region search finds the source first for 90.3% of edited clips",
                  x=0.01, ha="left", fontsize=12, fontweight="bold", color=INK)
     fig.text(0.01, 0.9, "Video-level copy retrieval on the frozen eval set (normalised scores)", color=INK2, fontsize=9)
@@ -81,9 +97,11 @@ def fig_per_edit():
         ax.text(by[e]["R@1"] * 100 + 1, i + 0.19, f"{by[e]['R@1']*100:.0f}%", va="center", fontsize=8, color=INK)
         ax.text(by[e]["TPR@0FP"] * 100 + 1, i - 0.19, f"{by[e]['TPR@0FP']*100:.0f}%", va="center", fontsize=8, color=INK)
     ax.set_yticks(list(y), [e.replace("_", " ") for e in order], fontsize=9)
+    if REPORT:
+        ax.tick_params(axis="y", labelsize=8)
     ax.set_xticks([])
     ax.set_xlim(0, 112)
-    ax.legend(frameon=False, loc="lower left", bbox_to_anchor=(0, 1.0), ncol=2, fontsize=8.5)
+    ax.legend(frameon=False, loc="lower left", bbox_to_anchor=(0, 1.0), ncol=1 if REPORT else 2, fontsize=8.5)
     fig.suptitle("Picture-in-picture and restyling (cartoon, paint) remain the hardest edits",
                  x=0.01, ha="left", fontsize=12, fontweight="bold", color=INK)
     fig.text(0.01, 0.925, "SSCD + region search, per edit type (36 clips each, dev + test)", color=INK2, fontsize=9)
