@@ -1,39 +1,23 @@
 \chapter{Literature Review}
 
-This chapter reviews the three bodies of work the project draws on: detecting copies of images and videos, detecting out-of-context media, and the supporting techniques used for verification (local features, audio fingerprints and speech/text extraction).
+The project draws on three bodies of work: copy detection for images and video, the detection of out-of-context media, and supporting techniques for verification and text extraction. This chapter reviews each in turn and identifies the gap that the project addresses.
 
-\section{Related Work}
+\section{Image and Video Copy Detection}
 
-\subsection{Image and Video Copy Detection}
+Early copy detection relied on global hand-crafted signatures and perceptual hashes~\cite{zauner2010phash}. Hashes are fast and tolerate re-encoding and mild resizing, but they fail under cropping, overlays and mirroring. The Image Similarity Challenge (DISC21)~\cite{douze2021isc} introduced a large benchmark of heavily edited copies mixed with distractors. On this benchmark, SSCD~\cite{pizzi2022sscd} showed that contrastive self-supervised training with strong augmentations, an entropy regulariser and score normalisation against background neighbours yields compact 512-dimensional descriptors that are robust to crops, overlays and colour changes.
 
-Early copy detection relied on global hand-crafted signatures and perceptual hashes~\cite{zauner2010phash}. Perceptual hashes are fast and survive re-encoding and mild resizing, but fail under cropping, overlays and mirroring. The Image Similarity Challenge (DISC21)~\cite{douze2021isc} established a large benchmark of heavily edited copies with distractors. On it, the self-supervised descriptor SSCD~\cite{pizzi2022sscd} showed that contrastive training with strong augmentations, together with an entropy regulariser and score normalisation against background neighbours, gives compact 512-dimensional descriptors that are robust to crops, overlays and colour changes.
+For video, VCDB~\cite{jiang2014vcdb} and VCSL~\cite{he2022vcsl} provide benchmarks for partial and segment-level copy detection, while FIVR~\cite{kordopatis2019fivr} addresses the harder task of separating footage of the same incident from the same footage itself. ViSiL~\cite{kordopatis2019visil} learns spatio-temporal similarity between frame sequences, and temporal-network methods~\cite{tan2009temporal} find the longest time-consistent path through frame-level matches, which localises the copied segment at low cost. Top entries to the 2023 Video Similarity Challenge~\cite{pizzi2023vsc} combined SSCD-like frame descriptors with temporal alignment and score normalisation. Our retrieval pipeline follows the same design.
 
-For video, VCDB~\cite{jiang2014vcdb} and VCSL~\cite{he2022vcsl} introduced benchmarks for partial and segment-level copy detection, and FIVR~\cite{kordopatis2019fivr} framed the harder problem of telling the same incident apart from the same footage. ViSiL~\cite{kordopatis2019visil} learns spatio-temporal similarity between frame sequences. Temporal-network methods~\cite{tan2009temporal} find the longest time-consistent path through frame-level matches, which localises the copied segment cheaply. The 2023 Video Similarity Challenge~\cite{pizzi2023vsc} combined frame descriptors (mostly SSCD-like) with temporal alignment and score normalisation; this design is the one followed in our pipeline.
+CLIP~\cite{radford2021clip} and its open reproduction OpenCLIP~\cite{cherti2023openclip}, trained on LAION-2B, produce embeddings that match images by meaning and support zero-shot classification. DINOv2~\cite{oquab2024dinov2} provides strong self-supervised features for retrieval. Both are well suited to semantic search, but, as our benchmark in Chapter~\ref{ch:results} shows, they separate true copies from look-alike scenes poorly once a strict threshold is imposed.
 
-\subsection{General-Purpose Visual Representations}
+\section{Out-of-Context Misinformation}
 
-CLIP~\cite{radford2021clip} and its open reproduction OpenCLIP~\cite{cherti2023openclip}, trained on LAION-2B, give embeddings that match images by meaning and support zero-shot classification. DINOv2~\cite{oquab2024dinov2} provides strong self-supervised features for retrieval. These models are excellent for semantic search, but our benchmark (Chapter~6) confirms they separate true copies from look-alike scenes poorly at strict thresholds.
+Out-of-context media pairs a genuine image or video with a false caption~\cite{wardle2017information}. NewsCLIPpings~\cite{luo2021newsclippings} and COSMOS~\cite{aneja2023cosmos} study image--caption mismatch. Their models judge whether a caption fits an image, but they do not trace the image back to its source, which makes their decisions difficult to verify. Provenance standards such as C2PA~\cite{c2pa2023} attach a signed history to media at the time of capture, yet almost no reposted social-media video carries such credentials. Our approach is complementary, since it retrieves the original from an archive and grounds the verdict in that record.
 
-\subsection{Out-of-Context Misinformation}
+\section{Verification and Text Extraction}
 
-Out-of-context media pairs a genuine image or video with a false caption~\cite{wardle2017information}. NewsCLIPpings~\cite{luo2021newsclippings} and COSMOS~\cite{aneja2023cosmos} study image--caption mismatch detection. Their models judge whether a caption fits an image, but they do not trace the image to its original source, so the decision is hard to verify. Provenance standards such as C2PA~\cite{c2pa2023} attach signed history to media at creation time, but almost no reposted social-media video carries such credentials. Our approach is complementary: it retrieves the original from an archive and bases its verdict on that evidence.
+Local features with robust model fitting are the classical way to confirm that two images share the same scene geometry, typically SIFT~\cite{lowe2004sift} with RANSAC~\cite{fischler1981ransac}. Learned features such as DISK~\cite{tyszkiewicz2020disk}, matched with LightGlue~\cite{lindenberger2023lightglue}, survive larger changes in appearance, including restyling. For audio, landmark fingerprinting~\cite{wang2003shazam} hashes pairs of spectral peaks and declares a match when many hashes agree on a single time offset. It is robust to re-encoding and background noise and independent of the picture. On the language side, Whisper~\cite{radford2023whisper} offers multilingual speech recognition that includes Nepali and Hindi, and EasyOCR~\cite{easyocr} reads both Latin and Devanagari text on screen. For search, descriptors are $\ell_2$-normalised so that cosine similarity equals the inner product, and exact inner-product search in FAISS~\cite{johnson2019faiss} is fast enough for an archive of about 15{,}000 frames. Finally, the InfoNCE objective~\cite{oord2018cpc}, which pulls an anchor towards its positive and away from the other samples in a batch, is used to train our descriptor adapter.
 
-\subsection{Geometric and Audio Verification}
+\section{Research Gap}
 
-Local features with robust model fitting are the classic way to confirm that two images show the same scene geometry: SIFT~\cite{lowe2004sift} with RANSAC~\cite{fischler1981ransac}. Learned features such as DISK~\cite{tyszkiewicz2020disk}, matched with LightGlue~\cite{lindenberger2023lightglue}, survive larger appearance changes such as restyling. For audio, landmark fingerprinting~\cite{wang2003shazam} hashes pairs of spectral peaks and confirms a match when many hashes agree on one time offset. This survives re-encoding and background noise, and it is independent of the picture.
-
-\subsection{Speech and Text Extraction}
-
-Whisper~\cite{radford2023whisper} provides multilingual speech recognition, including Nepali and Hindi, and EasyOCR~\cite{easyocr} reads Latin and Devanagari on-screen text. Both give the claim-extraction step access to what a video \emph{says}, in addition to its caption.
-
-\section{Related Theory}
-
-\subsection{Nearest-Neighbour Search}
-Frame descriptors are $\ell_2$-normalised, so cosine similarity equals the inner product. We use exact inner-product search in FAISS~\cite{johnson2019faiss}, which is fast enough for about 15{,}000 archive frames.
-
-\subsection{Contrastive Learning}
-The InfoNCE objective~\cite{oord2018cpc} pulls an anchor towards its positive and away from the other samples in the batch. We use it to train a small adapter on top of frozen SSCD features (Section~\ref{sec:adapter}).
-
-\section{Summary and Research Gap}
-
-Copy detection methods are mature for large Western and synthetic benchmarks, and out-of-context detection has been studied mainly for image--caption pairs. What is missing is a system that (i) retrieves the original \emph{video} footage despite real repost edits, (ii) proves the match with independent evidence, and (iii) compares the claim with the original context, for a low-resource, bilingual setting such as Nepal. A verified local archive and a benchmark with honest false-accusation metrics are also missing. This project addresses these gaps.
+Copy detection is a mature field on large Western and synthetic benchmarks, and out-of-context detection has been studied mostly for image--caption pairs. What is still missing is a system that retrieves the original \emph{video} footage despite real repost edits, confirms the match with independent evidence and compares the new claim against the original context, all in a low-resource, bilingual setting such as Nepal. A verified local archive and a benchmark that reports false-accusation rates are also lacking. This project sets out to fill these gaps.
