@@ -4,7 +4,8 @@
 Reads the live Postgres archive, the screening spreadsheet and the frozen eval manifest, and
 writes PNG (300 dpi) + PDF figures to reports/dataset_figures/.
 
-    python scripts/make_dataset_figures.py
+    python scripts/make_dataset_figures.py            # -> reports/dataset_figures/
+    python scripts/make_dataset_figures.py --report   # compact, caption-only PDFs for the LaTeX report
 """
 from __future__ import annotations
 
@@ -24,7 +25,15 @@ from sqlalchemy import text  # noqa: E402
 
 from src.db.session import engine  # noqa: E402
 
-OUT = ROOT / "reports" / "dataset_figures"
+REPORT = "--report" in sys.argv
+OUT = ROOT / ("report/progress_report/figures" if REPORT else "reports/dataset_figures")
+# Report mode drops the in-figure headline, subtitle and source line (the LaTeX caption carries them)
+# and redraws each figure at a size meant for a half-width or full-width slot on an A4 page.
+REPORT_SIZE = {
+    "01_videos_by_year_category": (4.6, 3.0), "03_duration_distribution": (4.6, 3.0),
+    "04_incident_distribution": (7.4, 2.7), "05_sources_reliability": (7.4, 2.25),
+    "06_transcript_languages": (4.6, 2.8), "07_text_evidence_coverage": (4.6, 2.8),
+}
 
 # Validated reference palette (categorical slots 1-4 in fixed order) + neutral ink.
 CAT = {"flood": "#2a78d6", "landslide": "#eb6834", "fire": "#1baf7a", "earthquake": "#eda100", "other": "#b4b2a9"}
@@ -54,14 +63,36 @@ def words(s: str | None) -> int:
 
 
 def subtitle(ax, s: str) -> None:
+    if REPORT:
+        return
     ax.text(0, 1.02, s, transform=ax.transAxes, color=INK2, fontsize=9.5, va="bottom")
 
 
 def source(fig, s: str) -> None:
+    if REPORT:
+        return
     fig.text(0.01, 0.005, f"Source: {s}", color=INK2, fontsize=7.5, va="bottom")
 
 
 def save(fig, name: str) -> None:
+    if REPORT:
+        if name not in REPORT_SIZE:
+            plt.close(fig)
+            return
+        if fig._suptitle is not None:
+            fig._suptitle.remove()
+            fig._suptitle = None
+        for t in list(fig.texts):
+            t.remove()
+        for ax in fig.axes:  # headline titles are bold and left-aligned; panel titles stay
+            if ax._left_title.get_fontweight() == "bold":
+                ax._left_title.set_text("")
+        fig.set_size_inches(*REPORT_SIZE[name])
+        fig.tight_layout()
+        fig.savefig(OUT / f"{name}.pdf")
+        plt.close(fig)
+        print("wrote", name)
+        return
     fig.tight_layout(rect=(0, 0.03, 1, 1))
     for ext in ("png", "pdf"):
         fig.savefig(OUT / f"{name}.{ext}", dpi=300)
@@ -102,10 +133,10 @@ def fig_year_category(df):
     for x, tot in zip(ct.index.astype(str), bottom):
         ax.text(x, tot + 2, str(tot), ha="center", color=INK, fontweight="bold")
     ax.set_yticks([])
-    ax.set_ylim(0, bottom.max() * 1.12)
+    ax.set_ylim(0, bottom.max() * (1.3 if REPORT else 1.12))
     ax.set_title(f"{bottom.iloc[-1]} of {len(df)} archive videos were published in 2026, mostly floods")
     subtitle(ax, "Archive videos by publication year and disaster category")
-    ax.legend(frameon=False, ncol=5, loc="upper left", bbox_to_anchor=(0, 0.99), fontsize=9, handlelength=1, columnspacing=1.2)
+    ax.legend(frameon=False, ncol=3 if REPORT else 5, loc="upper left", bbox_to_anchor=(0, 0.99), fontsize=9, handlelength=1, columnspacing=1.2)
     source(fig, "Resurface archive (Postgres videos table), 285 videos")
     save(fig, "01_videos_by_year_category")
 
@@ -132,6 +163,8 @@ def fig_duration(df):
     under5 = counts.iloc[:4].sum()
     fig, ax = plt.subplots(figsize=(8, 4))
     bars = ax.bar(labels, counts, color=[ACCENT] * 4 + [MUTED] * 3, width=0.66)
+    if REPORT:
+        ax.tick_params(axis="x", labelsize=8.5, labelrotation=30)
     for b in bars:
         ax.text(b.get_x() + b.get_width() / 2, b.get_height() + 1.2, int(b.get_height()), ha="center", color=INK, fontweight="bold")
     ax.set_yticks([])
