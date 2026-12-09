@@ -158,7 +158,7 @@ The `nn`, `jw` and most of the other rare labels are misdetections: Whisper assi
 
 ### On-screen text (EasyOCR)
 
-- Coverage: 198 videos (69%), with 1,205 frame-level results and 11,530 words.
+- Coverage: 198 videos (69%) have OCR results, with 1,205 frame-level results and 11,530 words. One of them holds only a stray quote mark, so 197 videos contain at least one word of on-screen text.
 - Per video: median 35 words, middle half 14–87, maximum 291.
 - Script: 1,026 results are mainly Latin and 138 mainly Devanagari.
 - Mean confidence is 0.48, so OCR is used only as supporting evidence.
