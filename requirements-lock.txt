@@ -114,3 +114,4 @@ weasel==1.0.0
 websockets==17.0.1
 wrapt==2.3.0
 yt-dlp==2026.7.4
+nepali-datetime==1.0.8.5

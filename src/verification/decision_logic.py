@@ -214,7 +214,7 @@ def _contexts_conflict(claim: StructuredClaim, matched_video: Video) -> list[str
     claim_date = _as_utc(claim.claimed_date)
     publication_date = _as_utc(matched_video.publication_ts)
     if claim_date and publication_date:
-        delta = abs(claim_date - publication_date)
+        delta = claim_date - publication_date
         if delta > SAME_EVENT_DATE_TOLERANCE:
             conflicts.append("date_mismatch")
 

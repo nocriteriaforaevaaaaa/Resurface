@@ -1,0 +1,602 @@
+{
+  "all": {
+    "dev_majority": {
+      "n": 40,
+      "coverage": 1.0,
+      "selective_error": 0.175,
+      "balanced_accuracy": 0.5,
+      "macro_f1": 0.4520547945205479,
+      "by_class": {
+        "supported": {
+          "precision": null,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 7
+        },
+        "misleading": {
+          "precision": 0.825,
+          "recall": 1.0,
+          "f1": 0.9041095890410958,
+          "support": 33
+        }
+      },
+      "confusion": {
+        "supported": {
+          "supported": 0,
+          "misleading": 7,
+          "insufficient_evidence": 0
+        },
+        "misleading": {
+          "supported": 0,
+          "misleading": 33,
+          "insufficient_evidence": 0
+        }
+      }
+    },
+    "text_evidence_only": {
+      "n": 40,
+      "coverage": 0.0,
+      "selective_error": null,
+      "balanced_accuracy": 0.0,
+      "macro_f1": 0.0,
+      "by_class": {
+        "supported": {
+          "precision": null,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 7
+        },
+        "misleading": {
+          "precision": null,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 33
+        }
+      },
+      "confusion": {
+        "supported": {
+          "supported": 0,
+          "misleading": 0,
+          "insufficient_evidence": 7
+        },
+        "misleading": {
+          "supported": 0,
+          "misleading": 0,
+          "insufficient_evidence": 33
+        }
+      }
+    },
+    "visual_only": {
+      "n": 40,
+      "coverage": 0.1,
+      "selective_error": 0.0,
+      "balanced_accuracy": 0.06060606060606061,
+      "macro_f1": 0.10810810810810811,
+      "by_class": {
+        "supported": {
+          "precision": null,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 7
+        },
+        "misleading": {
+          "precision": 1.0,
+          "recall": 0.12121212121212122,
+          "f1": 0.21621621621621623,
+          "support": 33
+        }
+      },
+      "confusion": {
+        "supported": {
+          "supported": 0,
+          "misleading": 0,
+          "insufficient_evidence": 7
+        },
+        "misleading": {
+          "supported": 0,
+          "misleading": 4,
+          "insufficient_evidence": 29
+        }
+      }
+    },
+    "full": {
+      "n": 40,
+      "coverage": 0.0,
+      "selective_error": null,
+      "balanced_accuracy": 0.0,
+      "macro_f1": 0.0,
+      "by_class": {
+        "supported": {
+          "precision": null,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 7
+        },
+        "misleading": {
+          "precision": null,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 33
+        }
+      },
+      "confusion": {
+        "supported": {
+          "supported": 0,
+          "misleading": 0,
+          "insufficient_evidence": 7
+        },
+        "misleading": {
+          "supported": 0,
+          "misleading": 0,
+          "insufficient_evidence": 33
+        }
+      }
+    },
+    "historical_full": {
+      "n": 40,
+      "coverage": 0.0,
+      "selective_error": null,
+      "balanced_accuracy": 0.0,
+      "macro_f1": 0.0,
+      "by_class": {
+        "supported": {
+          "precision": null,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 7
+        },
+        "misleading": {
+          "precision": null,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 33
+        }
+      },
+      "confusion": {
+        "supported": {
+          "supported": 0,
+          "misleading": 0,
+          "insufficient_evidence": 7
+        },
+        "misleading": {
+          "supported": 0,
+          "misleading": 0,
+          "insufficient_evidence": 33
+        }
+      }
+    },
+    "three_year_full": {
+      "n": 40,
+      "coverage": 0.0,
+      "selective_error": null,
+      "balanced_accuracy": 0.0,
+      "macro_f1": 0.0,
+      "by_class": {
+        "supported": {
+          "precision": null,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 7
+        },
+        "misleading": {
+          "precision": null,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 33
+        }
+      },
+      "confusion": {
+        "supported": {
+          "supported": 0,
+          "misleading": 0,
+          "insufficient_evidence": 7
+        },
+        "misleading": {
+          "supported": 0,
+          "misleading": 0,
+          "insufficient_evidence": 33
+        }
+      }
+    }
+  },
+  "test": {
+    "dev_majority": {
+      "n": 22,
+      "coverage": 1.0,
+      "selective_error": 0.2727272727272727,
+      "balanced_accuracy": 0.5,
+      "macro_f1": 0.42105263157894735,
+      "by_class": {
+        "supported": {
+          "precision": null,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 6
+        },
+        "misleading": {
+          "precision": 0.7272727272727273,
+          "recall": 1.0,
+          "f1": 0.8421052631578947,
+          "support": 16
+        }
+      },
+      "confusion": {
+        "supported": {
+          "supported": 0,
+          "misleading": 6,
+          "insufficient_evidence": 0
+        },
+        "misleading": {
+          "supported": 0,
+          "misleading": 16,
+          "insufficient_evidence": 0
+        }
+      }
+    },
+    "text_evidence_only": {
+      "n": 22,
+      "coverage": 0.0,
+      "selective_error": null,
+      "balanced_accuracy": 0.0,
+      "macro_f1": 0.0,
+      "by_class": {
+        "supported": {
+          "precision": null,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 6
+        },
+        "misleading": {
+          "precision": null,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 16
+        }
+      },
+      "confusion": {
+        "supported": {
+          "supported": 0,
+          "misleading": 0,
+          "insufficient_evidence": 6
+        },
+        "misleading": {
+          "supported": 0,
+          "misleading": 0,
+          "insufficient_evidence": 16
+        }
+      }
+    },
+    "visual_only": {
+      "n": 22,
+      "coverage": 0.13636363636363635,
+      "selective_error": 0.0,
+      "balanced_accuracy": 0.09375,
+      "macro_f1": 0.15789473684210525,
+      "by_class": {
+        "supported": {
+          "precision": null,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 6
+        },
+        "misleading": {
+          "precision": 1.0,
+          "recall": 0.1875,
+          "f1": 0.3157894736842105,
+          "support": 16
+        }
+      },
+      "confusion": {
+        "supported": {
+          "supported": 0,
+          "misleading": 0,
+          "insufficient_evidence": 6
+        },
+        "misleading": {
+          "supported": 0,
+          "misleading": 3,
+          "insufficient_evidence": 13
+        }
+      }
+    },
+    "full": {
+      "n": 22,
+      "coverage": 0.0,
+      "selective_error": null,
+      "balanced_accuracy": 0.0,
+      "macro_f1": 0.0,
+      "by_class": {
+        "supported": {
+          "precision": null,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 6
+        },
+        "misleading": {
+          "precision": null,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 16
+        }
+      },
+      "confusion": {
+        "supported": {
+          "supported": 0,
+          "misleading": 0,
+          "insufficient_evidence": 6
+        },
+        "misleading": {
+          "supported": 0,
+          "misleading": 0,
+          "insufficient_evidence": 16
+        }
+      }
+    },
+    "historical_full": {
+      "n": 22,
+      "coverage": 0.0,
+      "selective_error": null,
+      "balanced_accuracy": 0.0,
+      "macro_f1": 0.0,
+      "by_class": {
+        "supported": {
+          "precision": null,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 6
+        },
+        "misleading": {
+          "precision": null,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 16
+        }
+      },
+      "confusion": {
+        "supported": {
+          "supported": 0,
+          "misleading": 0,
+          "insufficient_evidence": 6
+        },
+        "misleading": {
+          "supported": 0,
+          "misleading": 0,
+          "insufficient_evidence": 16
+        }
+      }
+    },
+    "three_year_full": {
+      "n": 22,
+      "coverage": 0.0,
+      "selective_error": null,
+      "balanced_accuracy": 0.0,
+      "macro_f1": 0.0,
+      "by_class": {
+        "supported": {
+          "precision": null,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 6
+        },
+        "misleading": {
+          "precision": null,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 16
+        }
+      },
+      "confusion": {
+        "supported": {
+          "supported": 0,
+          "misleading": 0,
+          "insufficient_evidence": 6
+        },
+        "misleading": {
+          "supported": 0,
+          "misleading": 0,
+          "insufficient_evidence": 16
+        }
+      }
+    }
+  },
+  "playable_test": {
+    "dev_majority": {
+      "n": 7,
+      "coverage": 1.0,
+      "selective_error": 0.2857142857142857,
+      "balanced_accuracy": 0.5,
+      "macro_f1": 0.4166666666666667,
+      "by_class": {
+        "supported": {
+          "precision": null,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 2
+        },
+        "misleading": {
+          "precision": 0.7142857142857143,
+          "recall": 1.0,
+          "f1": 0.8333333333333334,
+          "support": 5
+        }
+      },
+      "confusion": {
+        "supported": {
+          "supported": 0,
+          "misleading": 2,
+          "insufficient_evidence": 0
+        },
+        "misleading": {
+          "supported": 0,
+          "misleading": 5,
+          "insufficient_evidence": 0
+        }
+      }
+    },
+    "text_evidence_only": {
+      "n": 7,
+      "coverage": 0.0,
+      "selective_error": null,
+      "balanced_accuracy": 0.0,
+      "macro_f1": 0.0,
+      "by_class": {
+        "supported": {
+          "precision": null,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 2
+        },
+        "misleading": {
+          "precision": null,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 5
+        }
+      },
+      "confusion": {
+        "supported": {
+          "supported": 0,
+          "misleading": 0,
+          "insufficient_evidence": 2
+        },
+        "misleading": {
+          "supported": 0,
+          "misleading": 0,
+          "insufficient_evidence": 5
+        }
+      }
+    },
+    "visual_only": {
+      "n": 7,
+      "coverage": 0.42857142857142855,
+      "selective_error": 0.0,
+      "balanced_accuracy": 0.3,
+      "macro_f1": 0.375,
+      "by_class": {
+        "supported": {
+          "precision": null,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 2
+        },
+        "misleading": {
+          "precision": 1.0,
+          "recall": 0.6,
+          "f1": 0.75,
+          "support": 5
+        }
+      },
+      "confusion": {
+        "supported": {
+          "supported": 0,
+          "misleading": 0,
+          "insufficient_evidence": 2
+        },
+        "misleading": {
+          "supported": 0,
+          "misleading": 3,
+          "insufficient_evidence": 2
+        }
+      }
+    },
+    "full": {
+      "n": 7,
+      "coverage": 0.0,
+      "selective_error": null,
+      "balanced_accuracy": 0.0,
+      "macro_f1": 0.0,
+      "by_class": {
+        "supported": {
+          "precision": null,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 2
+        },
+        "misleading": {
+          "precision": null,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 5
+        }
+      },
+      "confusion": {
+        "supported": {
+          "supported": 0,
+          "misleading": 0,
+          "insufficient_evidence": 2
+        },
+        "misleading": {
+          "supported": 0,
+          "misleading": 0,
+          "insufficient_evidence": 5
+        }
+      }
+    },
+    "historical_full": {
+      "n": 7,
+      "coverage": 0.0,
+      "selective_error": null,
+      "balanced_accuracy": 0.0,
+      "macro_f1": 0.0,
+      "by_class": {
+        "supported": {
+          "precision": null,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 2
+        },
+        "misleading": {
+          "precision": null,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 5
+        }
+      },
+      "confusion": {
+        "supported": {
+          "supported": 0,
+          "misleading": 0,
+          "insufficient_evidence": 2
+        },
+        "misleading": {
+          "supported": 0,
+          "misleading": 0,
+          "insufficient_evidence": 5
+        }
+      }
+    },
+    "three_year_full": {
+      "n": 7,
+      "coverage": 0.0,
+      "selective_error": null,
+      "balanced_accuracy": 0.0,
+      "macro_f1": 0.0,
+      "by_class": {
+        "supported": {
+          "precision": null,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 2
+        },
+        "misleading": {
+          "precision": null,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 5
+        }
+      },
+      "confusion": {
+        "supported": {
+          "supported": 0,
+          "misleading": 0,
+          "insufficient_evidence": 2
+        },
+        "misleading": {
+          "supported": 0,
+          "misleading": 0,
+          "insufficient_evidence": 5
+        }
+      }
+    }
+  }
+}

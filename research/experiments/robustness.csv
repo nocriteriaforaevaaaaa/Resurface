@@ -1,0 +1,11 @@
+source_case,transformation,synthetic,rank,accepted_correct,gallery_size
+RS0003,reencode,True,1,True,13
+RS0003,crop,True,1,True,13
+RS0003,mirror,True,3,False,13
+RS0003,low_resolution,True,1,True,13
+RS0003,speed,True,1,True,13
+RS0003,text_overlay,True,1,True,13
+RS0003,partial_clip,True,1,True,13
+RS0003,audio_replacement,True,1,True,13
+RS0003,screen_border,True,1,True,13
+RS0003,combined,True,5,False,13

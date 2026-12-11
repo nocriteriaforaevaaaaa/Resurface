@@ -1,0 +1,4 @@
+url,platform,source,route,checked_at,seconds,status,http_status,title_available,original_post_timestamp_available,playable_video,error_type,tool
+https://www.youtube.com/watch?v=93kWtBv8Dcc,YouTube,https://nepalfactcheck.org/2024/06/puerto-rico-bridge/,provider_oembed,2026-12-10T14:57:04.708577+00:00,0.911,provider_not_found,404,False,False,False,,requests 2.34.2
+https://www.youtube.com/watch?v=J154FucCL7M,YouTube,https://techpana.com/2026/157875/fact-check-two-year-old-jhyaple-khola-landslide-video-falsely-shared,provider_oembed,2026-12-10T14:57:07.968970+00:00,0.439,provider_not_found,404,False,False,False,,requests 2.34.2
+https://www.youtube.com/watch?v=0fvpfeV9gXw,YouTube,archive:04c44cdf-4fca-45d6-b965-f18f41779fe4,provider_oembed,2026-12-10T15:02:05.558273+00:00,0.409,authentication_required,401,False,False,False,,requests 2.34.2

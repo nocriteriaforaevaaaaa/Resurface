@@ -1,0 +1,23 @@
+{
+  "archive": "expanded retrospective",
+  "references": 13,
+  "queries": 13,
+  "closed_queries": 6,
+  "distinct_closed_families": 5,
+  "metrics": {
+    "sift": {
+      "recall@1": 0.6666666666666666,
+      "recall@5": 0.8333333333333334,
+      "recall@10": 1.0,
+      "mrr": 0.7238095238095238,
+      "map_one_labeled_reference": 0.7238095238095238
+    },
+    "phash": {
+      "recall@1": 0.16666666666666666,
+      "recall@5": 0.6666666666666666,
+      "recall@10": 1.0,
+      "mrr": 0.3765873015873016,
+      "map_one_labeled_reference": 0.3765873015873016
+    }
+  }
+}

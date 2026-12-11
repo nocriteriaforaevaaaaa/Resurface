@@ -1,0 +1,26 @@
+url,checked_at,status,elapsed_seconds,bytes,error
+https://nepalfactcheck.org/wp-content/uploads/2026/05/Betana.mp4,2026-12-10T15:00:54.181749+00:00,failed,100.015,,curl=28 http=200
+https://nepalfactcheck.org/wp-content/uploads/2026/05/Betana.mp4,2026-12-10T15:04:02.538083+00:00,playable,28.571,3791421,
+https://nepalfactcheck.org/wp-content/uploads/2026/05/The-Guwahati-Times.mp4,2026-12-10T15:04:32.109640+00:00,failed,100.014,,curl=28 http=200
+https://nepalfactcheck.org/wp-content/uploads/2026/06/Abhishek-Video.mp4,2026-12-10T15:06:13.124557+00:00,failed,100.037,,curl=28 http=200
+https://nepalfactcheck.org/wp-content/uploads/2026/07/Kavre-Badi.mp4,2026-12-10T15:07:54.161798+00:00,failed,100.023,,curl=28 http=200
+https://nepalfactcheck.org/wp-content/uploads/2026/08/Bipin-Aryal.mp4,2026-12-10T15:09:35.184859+00:00,failed,100.025,,curl=28 http=200
+https://nepalfactcheck.org/wp-content/uploads/2026/08/Hamro-Lahan.mp4,2026-12-10T15:11:16.210346+00:00,failed,100.033,,curl=28 http=200
+https://nepalfactcheck.org/wp-content/uploads/2026/08/Krishna.mp4,2026-12-10T15:12:57.243983+00:00,failed,100.027,,curl=28 http=200
+https://nepalfactcheck.org/wp-content/uploads/2026/08/Leigh-Coates.mp4,2026-12-10T15:14:38.270892+00:00,failed,100.044,,curl=28 http=200
+https://nepalfactcheck.org/wp-content/uploads/2026/08/Online-Diary.mp4,2026-12-10T15:16:19.314988+00:00,playable,5.178,3378784,
+https://nepalfactcheck.org/wp-content/uploads/2026/09/Real-Time-Nepal.mp4,2026-12-10T15:16:25.493745+00:00,failed,100.032,,curl=28 http=200
+https://nepalfactcheck.org/wp-content/uploads/2026/09/muglin-sadak.mp4,2026-12-10T15:18:06.526655+00:00,failed,100.024,,curl=28 http=200
+https://nepalfactcheck.org/wp-content/uploads/2026/05/The-Guwahati-Times.mp4,2026-12-10T19:17:56.400865+00:00,failed,7.355,,"HTTPSConnectionPool(host='nepalfactcheck.org', port=443): Read timed out. (read timeout=7)"
+https://nepalfactcheck.org/wp-content/uploads/2026/05/The-Guwahati-Times.mp4,2026-12-10T19:19:08.282151+00:00,playable,3.238,6860245,
+https://nepalfactcheck.org/wp-content/uploads/2026/06/Abhishek-Video.mp4,2026-12-10T19:19:45.421666+00:00,playable,11.772,6713914,
+https://nepalfactcheck.org/wp-content/uploads/2026/07/Kavre-Badi.mp4,2026-12-10T19:19:58.193329+00:00,playable,2.733,3209433,
+https://nepalfactcheck.org/wp-content/uploads/2026/08/Bipin-Aryal.mp4,2026-12-10T19:20:01.926297+00:00,playable,2.781,3151288,
+https://nepalfactcheck.org/wp-content/uploads/2026/08/Hamro-Lahan.mp4,2026-12-10T19:20:05.707618+00:00,playable,7.855,23805384,
+https://nepalfactcheck.org/wp-content/uploads/2026/08/Krishna.mp4,2026-12-10T19:20:14.563291+00:00,playable,13.666,51337857,
+https://nepalfactcheck.org/wp-content/uploads/2026/08/Leigh-Coates.mp4,2026-12-10T19:20:29.229521+00:00,playable,18.396,28370420,
+https://nepalfactcheck.org/wp-content/uploads/2026/09/Real-Time-Nepal.mp4,2026-12-10T19:20:48.625434+00:00,playable,6.533,12112729,
+https://nepalfactcheck.org/wp-content/uploads/2026/09/muglin-sadak.mp4,2026-12-10T19:20:56.158785+00:00,playable,6.997,3172226,
+https://nepalfactcheck.org/wp-content/uploads/2024/07/1-Facebook-5.mp4,2026-12-10T19:44:41.288682+00:00,playable,5.217,6661439,
+https://nepalfactcheck.org/wp-content/uploads/2026/08/Dila-kC.mp4,2026-12-10T19:44:47.506462+00:00,playable,2.985,1891618,
+https://nepalfactcheck.org/wp-content/uploads/2026/08/Raj-Kumar-BC.mp4,2026-12-10T19:44:51.491453+00:00,playable,2.614,1709646,

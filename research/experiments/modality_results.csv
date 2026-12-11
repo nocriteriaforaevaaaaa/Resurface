@@ -1,0 +1,14 @@
+sample,closed,sscd_rank,audio_rank,audio_candidates,ocr_characters,asr_characters,asr_language
+RS0001,True,1,1,13,137,0,tr
+RS0002,True,2,1,13,135,0,tr
+RS0003,True,1,,10,287,0,ne
+RS0004,True,1,1,13,111,111,nn
+RS0005,True,2,4,11,201,186,ne
+RS0008,False,,,12,82,82,ne
+RS0009,False,,,13,278,43,en
+RS0010,False,,,13,287,0,en
+RS0013,False,,,13,172,177,ne
+RS0015,False,,,13,47,111,nn
+RS0020,False,,,12,396,0,en
+RS0021,False,,,12,127,96,ne
+RS0039,True,1,8,11,224,29,hi
