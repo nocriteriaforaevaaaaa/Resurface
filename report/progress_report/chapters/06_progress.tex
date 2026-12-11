@@ -1,0 +1,71 @@
+\chapter{Project Progress}
+
+\section{Work Completed}
+
+Table~\ref{tab:status} summarises the status of the project tasks. The archive, the evaluation set, the retrieval and verification pipeline and the prototype interface are complete. The end-to-end evaluation on the test split is under way.
+
+\begin{table}[!htb]
+\centering
+\caption{Status of project tasks.}
+\label{tab:status}
+\begin{tabularx}{\textwidth}{@{}Xl@{}}
+\toprule
+Task & Status \\ \midrule
+Literature review and system design & Completed \\
+Candidate discovery, automated screening and two-round human review & Completed \\
+Ingestion, normalisation, keyframes, pHash, OpenCLIP, Whisper and OCR for the archive & Completed \\
+PostgreSQL schema, shared database and Drive media storage & Completed \\
+Frozen incident-disjoint evaluation set & Completed \\
+Copy-descriptor benchmark (CLIP, DINOv2, SSCD and variants) & Completed \\
+SSCD copy search with temporal alignment and region fallback & Completed \\
+Geometric verification (SIFT; DISK and LightGlue with motion guard) & Completed \\
+Audio landmark fingerprinting & Completed \\
+Trained SSCD adapter & First version completed \\
+Claim extraction, context comparison and decision logic & Completed (rule-based) \\
+Web interface with evidence report & Completed \\
+End-to-end evaluation on the test split & In progress \\
+Real-world reposts and hard negatives & Planned \\
+Learned, calibrated decision model & Planned \\
+Final report and defence & Planned \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Remaining Work}
+
+The most pressing task is the end-to-end evaluation. The full pipeline will be run once on the 287 test clips, and we will report verdict accuracy, macro-F1, the abstention rate and bootstrap confidence intervals. Since synthetic edits cannot fully stand in for real behaviour, we will also collect 30 to 50 real reposts of archive footage, together with visually similar hard negatives showing the same type of disaster from a different incident.
+
+The hand-tuned fusion weights will then be replaced by a small calibrated model, either gradient-boosted trees or a multilayer perceptron, trained on the existing per-candidate features and equipped with an abstention band. In parallel, we plan to improve detection of picture-in-picture and restyled copies by training the adapter with hard negatives and inset-aware augmentations. The last phase covers the final report, the dataset card and preparation for the defence.
+
+\section{Timeline}
+
+Figure~\ref{fig:gantt} shows the project schedule. Work up to the benchmark stage is complete, and the remaining tasks are planned for January to April 2027.
+
+\begin{figure}[!htb]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{ganttchart}[
+  hgrid, vgrid={*{3}{draw=none},dotted},
+  x unit=1.25cm, y unit chart=0.6cm,
+  time slot format=isodate-yearmonth, time slot unit=month,
+  bar/.append style={fill=blue!60, draw=blue!60!black},
+  bar height=0.55, bar top shift=0.22,
+  group/.append style={fill=gray!60},
+  title label font=\scriptsize, bar label font=\small,
+  progress label text={}, bar incomplete/.append style={fill=blue!12},
+  today=2026-12, today label={Today}, today rule/.style={draw=red!70!black, dashed, thick}
+]{2026-07}{2027-04}
+\gantttitlecalendar{year, month=shortname} \\
+\ganttbar[progress=100]{Literature review \& design}{2026-07}{2026-08} \\
+\ganttbar[progress=100]{Data collection \& review}{2026-08}{2026-11} \\
+\ganttbar[progress=100]{Archive feature extraction}{2026-08}{2026-11} \\
+\ganttbar[progress=100]{Retrieval \& verification}{2026-09}{2026-12} \\
+\ganttbar[progress=100]{Evaluation set \& benchmarks}{2026-10}{2026-12} \\
+\ganttbar[progress=30]{End-to-end evaluation}{2026-12}{2027-01} \\
+\ganttbar[progress=0]{Real reposts \& hard negatives}{2027-01}{2027-02} \\
+\ganttbar[progress=0]{Learned calibrated decision}{2027-01}{2027-03} \\
+\ganttbar[progress=0]{Final report \& defence}{2027-03}{2027-04}
+\end{ganttchart}}
+\caption{Project timeline. Dark bars show completed work and light bars show remaining work.}
+\label{fig:gantt}
+\end{figure}

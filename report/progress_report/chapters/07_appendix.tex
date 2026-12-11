@@ -1,0 +1,38 @@
+\chapter{Supplementary Tables}
+\label{app:tables}
+
+\begin{table}[H]
+\centering
+\caption{Main tables of the PostgreSQL database.}
+\begin{tabularx}{\textwidth}{@{}lX@{}}
+\toprule
+Table & Contents \\ \midrule
+\texttt{sources} & Channel name, platform, reliability tier (1--5), verification flag \\
+\texttt{videos} & Source URL, publication time, event category, location, duration, SHA-256, status \\
+\texttt{keyframes} & Timestamp, frame path, pHash, FAISS vector ID, embedding model \\
+\texttt{transcripts} & Full text, timed segments, detected language, ASR model \\
+\texttt{ocr\_results} & Raw and cleaned on-screen text with confidence \\
+\texttt{query\_posts} & Uploaded query video, caption, extracted claim \\
+\texttt{retrieval\_candidates} & Per-candidate modality scores, final score, rank \\
+\texttt{decisions} & Verdict, confidence, explanation, full evidence report (JSON) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Technical properties of archive videos ($n=198$ local files).}
+\label{tab:format}
+\begin{tabularx}{\textwidth}{@{}lX@{}}
+\toprule
+Property & Distribution \\ \midrule
+Resolution & under 360p: 5; 360--719p: 166 (480p: 93, 360p: 61); 720p or higher: 27 \\
+Orientation & horizontal 176; vertical 21; square 1 \\
+Frame rate & 25 fps: 87; 30 fps: 65; 29.97 fps: 23; 23.98 fps: 11; other: 12 \\
+Codec & VP9: 171; H.264: 20; AV1: 7 \\
+Audio track & present in 168; absent in 30 \\
+Size & 4.5 GB in total; median 11.4 MB per video \\
+Keyframes & median 28 per video (range 2--320), about 15 per minute \\
+\bottomrule
+\end{tabularx}
+\end{table}

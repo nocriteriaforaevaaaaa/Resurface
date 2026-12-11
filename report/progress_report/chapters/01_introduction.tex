@@ -1,0 +1,29 @@
+\chapter{Introduction}
+
+When a disaster strikes, people turn to social media for news within minutes. Alongside genuine footage, old videos of earlier floods, landslides, fires and earthquakes are reposted with captions claiming that they show the current event. This kind of out-of-context reuse is among the most common forms of visual misinformation~\cite{wardle2017information}, and it requires no editing skill: the footage is real, and only its claimed date, place or event is false.
+
+Nepal is particularly exposed. Monsoon floods, landslides, glacial lake outburst floods (GLOFs), forest fires and earthquakes recur every year, so the pool of footage available for recycling keeps growing; in our own archive, 120 of its 285 verified videos were published in 2026 alone, most of them during the August--October floods. Checking such posts by hand is slow, and few tools handle Nepali content.
+
+The aim of this project is to automate the first and most time-consuming step of such a fact-check, namely finding the original footage and presenting the evidence. Given a query video and the caption it was posted with, the system searches a verified historical archive for the same footage, confirms the match, compares the claims in the caption with the original context, and returns a verdict along with the supporting evidence.
+
+\section{Background}
+
+Tracing a video is much harder than reverse image search for stills. A reposted video may be trimmed, sped up, cropped to a vertical 9:16 frame, overlaid with text, placed inside a studio template (picture-in-picture), recorded off a screen, colour-graded or restyled with filters. General-purpose embeddings such as CLIP~\cite{radford2021clip} capture what a scene depicts, so they tend to match any two flood videos rather than the same footage. Copy-detection descriptors such as SSCD~\cite{pizzi2022sscd}, in contrast, are trained to recognise the same image under heavy editing. Together with temporal alignment~\cite{tan2009temporal,kordopatis2019visil} and geometric verification~\cite{lowe2004sift,lindenberger2023lightglue}, they form the basis of current video copy detection~\cite{pizzi2023vsc}. Finding a copy is only half of the task, since a repost misleads only when its new claim contradicts the original context, so the claim in the caption, on-screen text and speech must also be checked against the archived metadata.
+
+\section{Problem Statement}
+
+Old disaster footage is regularly reposted as current news in Nepal, and no automated, evidence-based way to detect it exists. Four difficulties stand out. First, reposts are rarely exact copies, so hash-based duplicate detection misses most of them, while semantic search confuses the same footage with a similar-looking scene. Second, there is no curated collection of Nepali disaster news footage with reliable dates and sources against which posts can be checked. Third, wrongly flagging a genuine new video as old damages trust, so the system must abstain when the evidence is weak instead of guessing. Fourth, captions, speech and on-screen text mix Nepali and English, which most existing tools handle poorly.
+
+\section{Objectives}
+
+The main objective is to design, build and evaluate a system that detects old videos reposted as recent news and supports each decision with evidence that a person can check. The specific objectives are:
+\begin{enumerate}
+  \item to build a verified, documented archive of Nepali disaster news videos;
+  \item to develop a copy-detection pipeline that finds the original footage despite common repost edits;
+  \item to verify candidate matches with geometric and audio evidence, compare the claims in the caption, speech and on-screen text with the archived context, and return one of three verdicts with an explanation; and
+  \item to evaluate the system on a frozen, incident-disjoint benchmark using metrics that include the false-accusation rate.
+\end{enumerate}
+
+\section{Scope}
+
+The project covers videos of natural disasters in Nepal (floods, landslides, fires and earthquakes) published by news and citizen channels on YouTube from 2021 onward. The system can only recognise footage that already exists in its archive, so a ``no match'' result means insufficient evidence rather than proof that a video is new. Deepfake detection and the verification of entirely new footage are outside the scope. The prototype is intended for research and for assisting fact-checkers, not for automatic content moderation.

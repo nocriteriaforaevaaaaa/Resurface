@@ -1,0 +1,149 @@
+\chapter{Data Sheet}
+\label{ch:data}
+
+This chapter documents the archive and the evaluation set following \emph{Datasheets for Datasets}~\cite{gebru2021datasheets}. All statistics were computed on 5 December 2026 from the project database, the local files and the evaluation manifest.
+
+\section{Data Sheet Summary}
+
+{\small
+\begin{longtable}{@{}p{0.24\textwidth}p{0.71\textwidth}@{}}
+\caption{Data sheet of the archive.}\label{tab:datasheet}\\
+\toprule
+\textbf{Field} & \textbf{Description} \\ \midrule
+\endfirsthead
+\toprule \textbf{Field} & \textbf{Description} \\ \midrule \endhead
+Name & Nepal Disaster Video Archive, version 1 \\
+Purpose & Reference archive of verified original footage, used to detect old videos reposted as recent news \\
+Instances & 285 news videos (one record per video) \\
+Total footage & 65{,}451 s (18.2 h); median length 131 s, interquartile range 53--322 s \\
+Time span & Published 27 Mar 2021 -- 1 Nov 2026; collected 4 Aug -- 27 Nov 2026 \\
+Sources & 218 YouTube channels (international and national news, local channels, citizen footage) \\
+Labels per video & Event category, incident ID, publication time, location text, source reliability tier (1--5), human verification flags \\
+Categories & Flood 128, landslide 68, fire 62, earthquake 23, other 4 \\
+Incidents & 91 real-world events (281 videos mapped) \\
+Derived data & 15{,}563 keyframes; pHash; OpenCLIP and SSCD indexes; 64{,}758 transcript words; 11{,}530 OCR words; audio fingerprints for 221 videos \\
+Collection & YouTube search per event, automated screening, two-round review by three reviewers, then yt-dlp download, FFmpeg normalisation and SHA-256 de-duplication \\
+Screening verdicts & Uncertain 144, likely authentic 141, likely reject 128, approved directly by a reviewer 120 \\
+Selection rate & 285 of 533 candidates approved and indexed (53\%) \\
+Evaluation set & 518 frozen clips (504 edited copies and 14 negatives), split by incident into development (231) and test (287) \\
+Storage & Metadata in PostgreSQL; media on Google Drive (rclone); indexes in FAISS \\
+Licence and use & Third-party YouTube content retained for research only; the pretrained SSCD weights are released for non-commercial use (CC BY-NC) \\
+Maintenance & Versioned manifests with SHA-256 checksums; the archive grows as new events are reviewed \\
+\bottomrule
+\end{longtable}}
+
+\section{Composition by Year, Category and Length}
+
+The archive is dominated by floods and leans towards recent events. Some 42\% of the videos were published in 2026, mostly after the August 2026 Trishuli--Bhote Koshi floods (Figure~\ref{fig:year}). Video lengths range from 4 seconds to 23 minutes, and 73\% of videos are shorter than five minutes (Figure~\ref{fig:duration}). Table~\ref{tab:category} breaks the archive down by category. Most files are low-resolution horizontal web video (480p or 360p, VP9), and about 15\% have no audio track; Appendix~\ref{app:tables} lists the technical properties in full.
+
+\begin{figure}[!htb]
+  \centering
+  \begin{subfigure}[b]{0.49\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{01_videos_by_year_category.pdf}
+    \caption{Videos by publication year and category}
+    \label{fig:year}
+  \end{subfigure}\hfill
+  \begin{subfigure}[b]{0.49\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{03_duration_distribution.pdf}
+    \caption{Videos by length (median 2 min 11 s)}
+    \label{fig:duration}
+  \end{subfigure}
+  \caption{Composition of the archive (285 videos).}
+  \label{fig:composition}
+\end{figure}
+
+\begin{table}[!htb]
+\centering
+\caption{Archive composition by disaster category.}
+\label{tab:category}
+\begin{tabular}{lrrrrr}
+\toprule
+Category & Videos & Hours & Median length (s) & Transcript words & With speech \\ \midrule
+Flood & 128 & 9.62 & 194 & 41{,}586 & 69\% \\
+Landslide & 68 & 4.18 & 144 & 10{,}051 & 74\% \\
+Fire & 62 & 2.97 & 93 & 8{,}069 & 47\% \\
+Earthquake & 23 & 1.30 & 111 & 4{,}140 & 48\% \\
+Other & 4 & 0.11 & 94 & 912 & 100\% \\ \midrule
+\textbf{Total} & \textbf{285} & \textbf{18.18} & \textbf{131} & \textbf{64{,}758} & \textbf{64\%} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Incidents and Sources}
+
+Incident sizes are very uneven: the 2026 Nepal--Tibet GLOF floods (INC006) contribute 41 videos, while 50 of the 91 incidents have a single video (Figure~\ref{fig:incidents}). Sources are similarly fragmented: 182 of the 218 channels contribute only one video, and the videos are spread fairly evenly across the five reliability tiers (Figure~\ref{fig:sources}).
+
+\begin{figure}[!htb]
+  \centering
+  \includegraphics[width=\textwidth]{04_incident_distribution.pdf}
+  \caption{The ten largest incidents (left) and incidents grouped by number of videos (right).}
+  \label{fig:incidents}
+\end{figure}
+
+\begin{figure}[!htb]
+  \centering
+  \includegraphics[width=\textwidth]{05_sources_reliability.pdf}
+  \caption{Videos by source reliability tier, where 1 is the most trusted (left), and channels by number of videos contributed (right).}
+  \label{fig:sources}
+\end{figure}
+
+\section{Transcripts and On-Screen Text}
+
+Only 182 videos (64\%) contain speech; the remainder are raw footage with music, ambient sound or no audio. Nepali accounts for 55\% of all transcript words even though English videos are more numerous (Figure~\ref{fig:lang}). Spurious labels that Whisper assigns to near-silent videos (for example Nynorsk or Javanese) are grouped as ``misdetected / other''. On-screen text was found in 69\% of the videos (Figure~\ref{fig:coverage}). Fire and earthquake footage is frequently silent, so for these categories the visual and audio-fingerprint evidence carries most of the weight.
+
+\begin{figure}[!htb]
+  \centering
+  \begin{subfigure}[b]{0.52\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{06_transcript_languages.pdf}
+    \caption{Transcript language by videos and by words}
+    \label{fig:lang}
+  \end{subfigure}\hfill
+  \begin{subfigure}[b]{0.46\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{07_text_evidence_coverage.pdf}
+    \caption{Videos with speech and with on-screen text}
+    \label{fig:coverage}
+  \end{subfigure}
+  \caption{Text evidence available in the archive.}
+  \label{fig:text}
+\end{figure}
+
+\begin{table}[!htb]
+\centering
+\caption{Word counts of the text sources (mean and median per video with text).}
+\label{tab:words}
+\begin{tabular}{lrrrr}
+\toprule
+Text source & Videos with text & Total words & Mean & Median \\ \midrule
+Speech transcripts (Whisper) & 182 & 64{,}758 & 356 & 120 \\
+On-screen text (EasyOCR) & 197 & 11{,}530 & 59 & 35 \\
+YouTube titles & 285 & 4{,}054 & 14 & 13 \\
+YouTube descriptions & 247 & 43{,}404 & 176 & 109 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Evaluation Set}
+\label{sec:evalset}
+
+The frozen evaluation set contains one clip per edit type for each selected source video, so all 14 edits are equally represented (Table~\ref{tab:edits}). The development split holds 231 clips from 16 incidents and the test split 287 clips from 20 incidents, with no incident in common. For every clip the manifest stores the expected verdict, the source video, the start time of the copied segment and a SHA-256 checksum.
+
+\begin{table}[!htb]
+\centering
+\caption{Edit types in the frozen evaluation set.}
+\label{tab:edits}
+\begin{tabularx}{\textwidth}{@{}lX@{}}
+\toprule
+Family & Edit types \\ \midrule
+Re-encoding & recompress (lower quality), screen\_record (video filmed while playing on a screen) \\
+Geometry & crop\_70 (70\% of the frame), mirror, mirror\_crop, vertical\_9x16 \\
+Overlays & text\_overlay, pip\_40 (inset over archive footage), pip\_studio (inset over unrelated studio footage) \\
+Timing and splicing & speed\_125 (playback at 125\%), combine (two clips joined) \\
+Colour and style & grade (colour grading), cartoon, paint\_filter \\
+Negatives & 14 videos that are not in the archive, with no edit applied \\
+\bottomrule
+\end{tabularx}
+\end{table}

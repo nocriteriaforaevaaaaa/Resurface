@@ -1,0 +1,125 @@
+\documentclass[12pt,a4paper,oneside]{report}
+
+% ---------------------------------------------------------------- packages
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[a4paper,top=1in,bottom=1in,left=1.25in,right=1in]{geometry}
+\usepackage{setspace}
+\usepackage{etoolbox}
+\usepackage{graphicx}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs,tabularx,longtable,multirow,array}
+\usepackage[table]{xcolor}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{tocloft}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,calc}
+\usepackage{pgfgantt}
+\usepackage[nottoc]{tocbibind}
+\usepackage[hidelinks]{hyperref}
+\usepackage{cite}
+
+\graphicspath{{figures/}}
+\onehalfspacing
+\setlength{\parskip}{0.3em}
+\captionsetup{font=small,labelfont=bf}
+\captionsetup[sub]{font=small}
+\setlist{itemsep=0.1em,topsep=0.25em}
+\setcounter{tocdepth}{1}
+
+% Chapter headings as in the department template: "1.  Introduction"
+\titleformat{\chapter}[hang]{\normalfont\huge\bfseries}{\thechapter.}{1em}{}
+\titlespacing*{\chapter}{0pt}{20pt}{25pt}
+\renewcommand{\cftchapdotsep}{\cftdotsep}
+\setlength{\cftbeforechapskip}{0.15em}
+\setlength{\cftbeforefigskip}{0.2em}\setlength{\cftbeforetabskip}{0.2em}
+
+% Smaller, single-spaced tables
+\AtBeginEnvironment{tabular}{\small\renewcommand{\arraystretch}{1.1}}
+\AtBeginEnvironment{tabularx}{\small\renewcommand{\arraystretch}{1.1}}
+
+% ---------------------------------------------------------------- project details
+\newcommand{\projecttitle}{Evidence-Grounded Detection of Old Videos Reposted as Recent News}
+
+\begin{document}
+
+% ================================================================ title page
+\newgeometry{left=1in,right=1in,top=0.8in,bottom=0.6in}
+\begin{titlepage}
+  \centering\fontfamily{ptm}\selectfont\setlength{\parskip}{0pt}
+  {\bfseries Cluster: AIML/ANLP\par}
+  \vspace{\dimexpr0.75cm+5pt}
+  \includegraphics[width=103pt]{tu_logo.png}\par
+  \vspace{\dimexpr0.8cm-2.5pt}
+  {\bfseries TRIBHUVAN UNIVERSITY\par}
+  \vspace{\dimexpr0.12cm+3pt}
+  {\LARGE\bfseries INSTITUTE OF ENGINEERING\par}
+  \vspace{\dimexpr0.12cm+3pt}
+  {\bfseries PULCHOWK CAMPUS\par}
+  \vspace{\dimexpr1.3cm+1pt}
+  {\Large\bfseries\setlength{\baselineskip}{27pt}\projecttitle\par}
+  \vspace{1.0cm}
+  {\setlength{\baselineskip}{21.45pt}
+  Submitted by\par
+  \vspace{\dimexpr0.05cm+1.4pt}
+  {\bfseries Aeva Acharya (PUL079BEI005)\par
+  Austina Aryal (PUL079BEI010)\par
+  Prashamsa Aryal (PUL079BEI024)\par}
+  \vspace{0.5cm}
+  A\par
+  BE MAJOR PROJECT PROGRESS REPORT\par
+  SUBMITTED TO THE\par
+  DEPARTMENT OF ELECTRONICS \& COMPUTER ENGINEERING\par
+  IN PARTIAL FULFILLMENT FOR THE DEGREE OF\par
+  BACHELOR OF ENGINEERING IN\par
+  ELECTRONICS, COMMUNICATION \& INFORMATION ENGINEERING\par
+  \vspace{0.8cm}
+  DEPARTMENT OF ELECTRONICS \& COMPUTER ENGINEERING\par
+  LALITPUR, NEPAL\par
+  \vspace{0.2cm}
+  December, 2026\par}
+\end{titlepage}
+\restoregeometry
+
+% ================================================================ front matter
+\input{chapters/00_frontmatter}
+
+\begin{singlespace}
+\begingroup\renewcommand{\baselinestretch}{0.86}\normalsize
+\tableofcontents
+\endgroup
+\clearpage
+\listoffigures
+\clearpage
+\listoftables
+\end{singlespace}
+\clearpage
+\input{chapters/00_abbreviations}
+
+\clearpage
+\pagenumbering{arabic}
+\setlength{\emergencystretch}{2em}
+\titlespacing*{\chapter}{0pt}{-12pt}{18pt}
+
+% ================================================================ chapters
+\input{chapters/01_introduction}
+\input{chapters/02_literature}
+\input{chapters/03_methodology}
+\input{chapters/04_datasheet}
+\input{chapters/05_results}
+\input{chapters/06_progress}
+
+\begin{singlespace}\small
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+\end{singlespace}
+
+\appendix
+\input{chapters/07_appendix}
+
+\end{document}

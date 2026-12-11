@@ -1,0 +1,50 @@
+% ---------------------------------------------------------------- page of approval
+\chapter*{Page of Approval}
+\addcontentsline{toc}{chapter}{Page of Approval}
+
+\vspace{1.5cm}
+\begin{center}
+TRIBHUVAN UNIVERSITY\\
+INSTITUTE OF ENGINEERING\\
+PULCHOWK CAMPUS\\
+DEPARTMENT OF ELECTRONICS AND COMPUTER ENGINEERING
+\end{center}
+
+\vspace{\dimexpr0.6cm-3pt}
+The undersigned certifies that they have read and recommended to the Institute of Engineering for acceptance of a major project progress report entitled \textbf{``EVIDENCE-GROUNDED DETECTION OF OLD VIDEOS REPOSTED AS RECENT NEWS''} submitted by \textbf{Aeva Acharya(079BEI005)}, \textbf{Austina Aryal(079BEI010)} and \textbf{Prashamsa Aryal(079BEI024)} in partial fulfillment of the requirements for the Bachelor's degree in Electronics, Communication \& Information Engineering.
+
+\vspace{2cm}
+\noindent.............................\\
+\textbf{Dr.Basanta Joshi}\\
+Assistant Professor\\
+Department of Electronics and Computer Engineering,\\
+Pulchowk Campus, IOE
+
+\vspace{2cm}
+\noindent Date of approval:
+
+\clearpage
+% ---------------------------------------------------------------- acknowledgements
+\chapter*{Acknowledgements}
+\addcontentsline{toc}{chapter}{Acknowledgements}
+
+\noindent We would like to express our sincere gratitude to the \textbf{Department of Electronics and Computer Engineering, Pulchowk Campus}, for giving us the opportunity to undertake this major project. We are thankful to the faculty members of the department for their guidance and feedback throughout the work done so far.
+
+We are deeply grateful to our supervisor, \textbf{Asst.Prof.Dr.Basanta Joshi}, for his continuous supervision, critical feedback on our evaluation design, and encouragement to treat the problem as a research question rather than only an engineering task.
+
+We also thank the department \textbf{Project Management Team} for coordinating the major project and for their constructive guidance. Finally, we thank the journalists and fact-checkers whose public debunks of reposted disaster videos motivated this project.
+
+\clearpage
+% ---------------------------------------------------------------- abstract
+\chapter*{Abstract}
+\addcontentsline{toc}{chapter}{Abstract}
+
+\noindent During disasters in Nepal, old footage of floods, landslides, fires and earthquakes is routinely reposted on social media as if it were recent. Such posts travel quickly and mislead the public, emergency responders and the media. Checking them by hand is slow, and existing fact-checking tools rarely cover Nepali content.
+
+This project develops an evidence-grounded system that decides whether a newly posted video reuses footage from a verified historical archive. The system works in four stages. A copy-detection search first looks for the footage using SSCD descriptors, temporal alignment and region search. Geometric and audio-fingerprint verification then confirms that a candidate is the same footage. Next, the date, place and event claimed in the caption, on-screen text and speech are extracted and compared with the archive record. Finally, a rule-based decision returns one of three verdicts (old video reposted as recent, recent or correctly contextualised, or insufficient evidence) together with the evidence behind it.
+
+To date we have assembled a curated archive of 285 verified news videos (18.2 hours, 218 channels, 91 incidents), selected from 533 candidates through automated screening and two rounds of human review. We have also prepared a frozen, incident-disjoint evaluation set of 518 clips covering 14 edit types and built a working end-to-end prototype with a web interface. In copy retrieval, SSCD with region search ranks the correct source first for 90.3\% of edited clips and catches 68.6\% of them at a threshold that produces no false accusations, whereas the best general-purpose baseline, DINOv2, catches only 8.0\% at the same strictness. Small picture-in-picture insets and restyled (cartoon or painted) copies remain the main weaknesses. The remaining work comprises a full end-to-end evaluation on the held-out test split, real-world repost cases, a learned and calibrated decision model, and the final report.
+
+\vspace{0.4em}
+\noindent\textbf{Keywords:} video copy detection, out-of-context misinformation, multimodal retrieval, SSCD, Nepal disasters
+\clearpage

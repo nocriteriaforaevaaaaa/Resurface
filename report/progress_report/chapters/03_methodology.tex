@@ -1,0 +1,119 @@
+\chapter{Methodology}
+
+\section{Development Approach and System Overview}
+
+The project follows an iterative, evaluation-driven process. Each component is first implemented as a simple baseline and measured on a frozen benchmark, and it is replaced only when an alternative performs better on the development split. All thresholds are calibrated on the development split, and the test split is held back for the final evaluation.
+
+Figure~\ref{fig:pipeline} gives an overview of the system. An offline stage builds the verified archive, and an online stage checks a submitted post. Both stages use the same feature extractors, so query and archive features are directly comparable.
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  node distance=0.55cm and 0.6cm,
+  box/.style={draw, rounded corners=3pt, align=center, font=\small, minimum height=1.0cm, text width=3.0cm, fill=white},
+  acc/.style={box, draw=blue!70!black, fill=blue!7, line width=0.9pt},
+  store/.style={draw, cylinder, shape border rotate=90, aspect=0.18, align=center, font=\small, minimum height=1.2cm, text width=2.6cm, fill=gray!8},
+  arr/.style={-{Stealth[length=2.2mm]}, thick, gray!70!black},
+  lab/.style={font=\footnotesize\itshape, gray!60!black}
+]
+% offline row
+\node[box] (cand) {Candidate discovery\\(YouTube search)};
+\node[box, right=of cand] (rev) {Automated screening\\+ 2-round human review};
+\node[box, right=of rev] (ing) {Download, normalise,\\SHA-256 dedupe};
+\node[box, right=of ing] (feat) {Keyframes, pHash,\\CLIP, SSCD, ASR,\\OCR, audio};
+\node[store, right=of feat] (db) {Archive:\\Postgres + FAISS\\+ Drive};
+\draw[arr] (cand) -- (rev); \draw[arr] (rev) -- (ing); \draw[arr] (ing) -- (feat); \draw[arr] (feat) -- (db);
+\node[lab, above=0.15cm of rev] {Offline: building the verified archive};
+
+% online row
+\node[box, below=2.0cm of cand] (q) {Query video\\+ caption};
+\node[box, right=of q] (qf) {Same feature\\extraction};
+\node[acc, right=of qf] (ret) {Copy search: SSCD\\+ temporal alignment\\+ region fallback};
+\node[acc, right=of ret] (ver) {Verification: SIFT,\\LightGlue, audio\\fingerprint};
+\node[box, right=of ver] (claim) {Claim extraction\\+ context check};
+\node[acc, below=0.9cm of claim] (dec) {Three-way decision\\+ evidence report};
+\node[box, left=of dec] (ui) {Web UI\\(``See why'' panel)};
+\draw[arr] (q) -- (qf); \draw[arr] (qf) -- (ret); \draw[arr] (ret) -- (ver); \draw[arr] (ver) -- (claim);
+\draw[arr] (claim) -- (dec); \draw[arr] (dec) -- (ui);
+\draw[arr, dashed] (db.south) |- ($(ret.north)+(0,0.45)$) -- (ret.north);
+\draw[arr, dashed] (db.south) -- ++(0,-1.2) -| (claim.north);
+\node[lab, below=0.15cm of q] {Online: checking a post};
+\end{tikzpicture}}
+\caption{Overall architecture of the system. Highlighted boxes are the copy-identity components and dashed arrows are archive look-ups.}
+\label{fig:pipeline}
+\end{figure}
+
+\section{Data Collection and Curation}
+\label{sec:collection}
+
+The archive was assembled in six steps. For each known disaster event in Nepal, we first searched YouTube and logged every candidate with its URL, channel, publication time, event, disaster type, location and duration, which gave 533 unique candidates. An automated screening agent then inspected sampled frames from each candidate and proposed a verdict (likely authentic, uncertain or likely reject), a footage type (original, studio with footage, compilation, explainer, CCTV or slideshow), a reliability tier and the times of the disaster segment.
+
+These suggestions were only a starting point. Three reviewers, each responsible for complete events, marked every video as genuine footage of the claimed event (\texttt{verified\_real}) and as approved for the archive (\texttt{approved\_for\_dataset}), and recorded a reason for each decision. Review took place in two rounds, followed by checks on duplicates and undecided rows. Approved videos were downloaded with yt-dlp, normalised with FFmpeg and de-duplicated by SHA-256 hash. Media files are stored on Google Drive, synchronised with rclone, and all metadata is kept in PostgreSQL. Features were then extracted from every video as described in Section~\ref{sec:features}. In the last step, videos of the same real-world event were grouped into 91 draft incidents. Incidents are the unit on which the evaluation set is split, so no event appears in both the development and the test data. The process produced 285 verified videos, which are described in Chapter~\ref{ch:data}.
+
+\section{Preprocessing and Feature Extraction}
+\label{sec:features}
+
+Each archive video is turned into complementary visual, linguistic and acoustic representations. Keyframes are selected by scene-cut detection, with fixed-interval sampling as a fallback when no cuts are found; this yields about 15 keyframes per minute and 15{,}563 keyframes in total. For each keyframe we compute a 64-bit perceptual hash~\cite{zauner2010phash} to catch near-exact duplicates, a 512-dimensional OpenCLIP ViT-B/32 embedding~\cite{cherti2023openclip} for scene-level search, and a 512-dimensional SSCD descriptor~\cite{pizzi2022sscd}, which is the main signal for footage identity. Speech is transcribed with Whisper-small~\cite{radford2023whisper} into time-stamped segments with a detected language, and on-screen text is read from selected keyframes with EasyOCR~\cite{easyocr} in English and Nepali. Finally, an audio fingerprint is built from landmark hashes of spectral peak pairs sampled at 8~kHz~\cite{wang2003shazam}, which allows matching that does not depend on the picture at all.
+
+\section{Copy Retrieval}
+
+\subsection{Frame Search with Score Normalisation}
+The query is sampled at one frame per second, up to 32 frames. Each frame $q$ and its mirror image are embedded with SSCD and searched in the archive index. Raw cosine similarities are biased, because some frames (dark or text-heavy ones, for example) are close to almost everything. Following~\cite{pizzi2022sscd}, each score is therefore normalised against the frame's own background neighbours:
+\begin{equation}
+  \tilde{s}(q,a) \;=\; s(q,a) \;-\; \frac{1}{21}\sum_{k=20}^{40} s\big(q, a_{(k)}\big),
+\end{equation}
+where $a_{(k)}$ is the $k$-th nearest archive frame to $q$. Studio and boilerplate frames that recur across many videos are excluded from the index.
+
+\subsection{Temporal Network Alignment}
+A copied clip shows the source frames in the same order and at roughly the same speed. For each candidate video, the frame matches $(t^q_i, t^a_i, \tilde{s}_i)$ form a directed acyclic graph in which match $j$ may follow match $i$ only if both clocks move forward at compatible speeds:
+\begin{equation}
+  0 < t^q_j - t^q_i \le \Delta_{\max}, \qquad
+  \frac{t^a_j - t^a_i}{t^q_j - t^q_i} \in \Big[\tfrac{1}{v_{\max}},\, v_{\max}\Big] \;(\pm\,\text{slack}),
+\end{equation}
+with $v_{\max}=2$, $\Delta_{\max}=12$\,s and a slack of 2.5\,s. The path $P$ of greatest total weight gives the aligned segment, and the video score is
+\begin{equation}
+  S_{\text{video}} = \frac{\sum_{i\in P} \tilde{s}_i}{\max(|P|, 3)},
+\end{equation}
+which favours long, consistent alignments over a single lucky frame~\cite{tan2009temporal}.
+
+\subsection{Region Fallback and Multimodal Reranking}
+Picture-in-picture layouts and vertical crops shrink the copied footage inside a new frame. When whole-frame search finds no calibrated match, the query is searched again using region crops: the four corners, the centre and any automatically detected inset rectangles. A match found only through a region must also be confirmed geometrically before it is accepted. In parallel, candidates are scored by a weighted fusion of modality scores,
+\begin{equation}
+  S_{\text{final}} = \sum_{m} w_m\, s_m, \qquad m \in \{\text{visual}, \text{pHash}, \text{transcript}, \text{OCR}, \text{metadata}\},
+\end{equation}
+with default weights of 0.4, 0.2, 0.2, 0.1 and 0.1. If a modality is missing, as when a silent video has no transcript, its weight is redistributed to the others rather than being counted as negative evidence. The metadata score is derived from the reliability tier of the source (1 for the most trusted, 5 for the least).
+
+\section{Verification}
+\label{sec:verification}
+
+Candidates returned by retrieval are checked independently before any verdict is issued. For ordinary copies, SIFT keypoints are matched on aligned frame pairs and filtered with RANSAC~\cite{lowe2004sift,fischler1981ransac}; a candidate is accepted if it is supported by one strong frame pair or by two time-consistent pairs.
+
+Restyled copies, such as cartoon or painted versions, defeat both SSCD and SIFT, so they follow a separate path. A candidate is considered only when two independent channels agree on the same archive video: SSCD computed on edge maps, and the trained adapter described in Section~\ref{sec:adapter}. DISK features matched with LightGlue~\cite{tyszkiewicz2020disk,lindenberger2023lightglue} are then used to confirm the match. A two-sided motion guard additionally requires both the query and the archive frames to change between the matched moments, which rules out static scenes such as fixed parliamentary cameras that would otherwise produce spurious matches.
+
+Audio provides a third, picture-independent check. A candidate is confirmed by audio when at least 40 landmark hashes align at one time offset and its visual copy score reaches at least 0.75 of the decision threshold. Audio can therefore support a visual match, but it cannot establish one on its own.
+
+\section{Claim Extraction, Context Comparison and Decision}
+
+The claimed date, place and event are extracted from the caption, the OCR text and the transcript. Dates are parsed with support for relative expressions such as ``today'' and ``yesterday'' and for the Nepali calendar, places are matched against a gazetteer of Nepali districts and localities, and the disaster type is identified by keyword rules. Each claim is compared with the matched archive record to give consistency scores $T$ (time), $L$ (location) and $E$ (event) in $[0,1]$, which are combined as
+\begin{equation}
+  C = 0.4\,T + 0.3\,L + 0.3\,E,
+\end{equation}
+and every conflicting dimension is logged as a date, location or event mismatch.
+
+The decision rule is conservative. A match counts as \emph{copy identity} only when there is evidence beyond visual resemblance, that is, geometric verification, audio confirmation, or a calibrated copy score that does not rest on region search alone. Copy identity together with a context conflict gives the verdict \emph{old video reposted as recent}; copy identity with a consistent context gives \emph{recent or correctly contextualised}; and without copy identity the system returns \emph{insufficient evidence}, never ``recent''. Every verdict is accompanied by an explanation and a structured evidence report listing the matched segment, the scores, the audio offset, the detected conflicts and any forensic flags. The web interface presents this report in its ``See why'' panel.
+
+\section{Copy-Descriptor Adapter}
+\label{sec:adapter}
+
+To make the descriptor more tolerant of restyling, we train a small residual MLP adapter $g(\cdot)$ on top of frozen SSCD features $x$. Positive pairs consist of an archive frame and a synthetic edit of the same frame, produced with ten augmentations: cartoon, paint filter, pencil sketch, 50\% crop, mirror with crop, text overlay, picture-in-picture, blur, screen recording and greyscale. The other frames in a batch serve as negatives, except frames from the same video, which are masked out. The loss is a symmetric InfoNCE~\cite{oord2018cpc} with an anchor term that keeps the adapter close to SSCD on unedited frames:
+\begin{align}
+  \mathcal{L} &= \tfrac{1}{2}\big(\mathcal{L}_{\text{NCE}}(a\!\to\!o) + \mathcal{L}_{\text{NCE}}(o\!\to\!a)\big) + 2\,\big(1 - \cos(g(x), x)\big), \\
+  \mathcal{L}_{\text{NCE}} &= -\frac{1}{N}\sum_{i}\log\frac{\exp\!\big(\cos(g(a_i), g(o_i))/\tau\big)}{\sum_j \exp\!\big(\cos(g(a_i), g(o_j))/\tau\big)},
+\end{align}
+where $a_i$ is an edited frame, $o_i$ its original and $\tau=0.05$. Training uses 3{,}000 frames for 40 epochs with AdamW at a learning rate of $10^{-3}$. To avoid leakage, all training frames are drawn from incidents outside the test split.
+
+\section{Evaluation Protocol}
+\label{sec:protocol}
+
+The system is evaluated on the frozen set \texttt{frozen\_v1} of 518 clips (Section~\ref{sec:evalset}), which is split by incident into a development split of 16 incidents and a test split of 20 incidents. Retrieval is measured by Recall@1 and Recall@5, the share of queries whose source video is ranked first or within the top five, and by the ROC AUC between the scores of true copies and those of impostors. Because a false accusation is the costliest error in this application, we also report TPR@0FP: the share of true copies caught when the threshold is set just above the highest-scoring negative or impostor clip, so that no genuine video is wrongly flagged. Thresholds are fixed on the development split and applied unchanged to the test split. Archive videos that are known to share footage (57 cross-incident pairs) are not counted as impostors of each other, since a match between them is correct.
