@@ -34,6 +34,32 @@ The frozen, incident-split evaluation set (`data/eval/frozen_v1/manifest.csv`, b
 rclone copy gdrive:EvidenceProject/eval/frozen_v1/videos data/eval/frozen_v1/videos
 ```
 
+## Nepal disaster map
+
+Open `/map` in the Resurface web app to explore verified disaster events by district, event
+type and year. The page loads `data/disaster_map_data/disaster_map_data.json`; its review
+CSVs are not used by the page. To regenerate the JSON from the merged review workbook, run
+this from `data/disaster_map_data/`:
+
+```bash
+python3 build_disaster_map_data.py candidate_videos_merged.xlsx <output_dir>
+```
+
+District boundaries are in `data/disaster_map_data/nepal_districts.geojson`, taken from
+[UN OCHA’s Nepal Subnational Administrative Boundaries dataset](https://data.humdata.org/dataset/cod-ab-npl)
+(COD-AB, 2024 boundaries, 77 districts; not the old 75-district scheme). The source is
+Nepal’s Survey Department and the UN Resident Coordinator’s Office; the data is licensed
+under [CC BY 3.0 IGO](https://creativecommons.org/licenses/by/3.0/igo/). The map matches
+all 77 districts; it maps these data names to boundary names: Chitwan → Chitawan,
+Dhanusha → Dhanusa, Kapilvastu → Kapilbastu, Nawalpur → Nawalparasi East,
+Parasi → Nawalparasi West, and Tanahun → Tanahu.
+
+The map includes count and main-event-type views, all-year, single-year, range and undated
+filters, and district or province summaries. Province shapes are derived once when the map
+loads by dissolving shared district edges from that same GeoJSON, grouped by the JSON
+district-to-province field; no second boundary dataset is used. Province totals count each
+event ID once per province, even when it touches multiple districts in that province.
+
 Benchmark score caches (`reports/**/cache_*.pkl`) are regenerable; to skip re-embedding, fetch them:
 
 ```bash

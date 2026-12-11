@@ -1,13 +1,15 @@
 """Portable research catalogue. Raw assets and private metadata stay outside the release."""
 
 import csv
+import errno
 import hashlib
-import fcntl
 import json
+import os
 import re
 import sqlite3
 import subprocess
-from contextlib import closing
+import time
+from contextlib import closing, contextmanager
 from urllib.parse import urlsplit
 
 from src.config import PROJECT_ROOT
@@ -403,11 +405,43 @@ def build(path=DATABASE):
     return path
 
 
+@contextmanager
+def _exclusive_catalog_lock(lock):
+    if os.name == "nt":
+        import msvcrt
+
+        lock.seek(0, os.SEEK_END)
+        if lock.tell() == 0:
+            lock.write(b"\0")
+            lock.flush()
+        lock.seek(0)
+        while True:
+            try:
+                msvcrt.locking(lock.fileno(), msvcrt.LK_LOCK, 1)
+                break
+            except OSError as exc:
+                if exc.errno not in (errno.EACCES, errno.EDEADLK):
+                    raise
+                time.sleep(0.1)
+        try:
+            yield
+        finally:
+            lock.seek(0)
+            msvcrt.locking(lock.fileno(), msvcrt.LK_UNLCK, 1)
+    else:
+        import fcntl
+
+        fcntl.flock(lock.fileno(), fcntl.LOCK_EX)
+        try:
+            yield
+        finally:
+            fcntl.flock(lock.fileno(), fcntl.LOCK_UN)
+
+
 def ensure_catalog():
     """Serialize first-use initialization across server processes."""
     PRIVATE.mkdir(parents=True, exist_ok=True)
-    with (PRIVATE / "catalog.lock").open("a") as lock:
-        fcntl.flock(lock.fileno(), fcntl.LOCK_EX)
+    with (PRIVATE / "catalog.lock").open("a+b") as lock, _exclusive_catalog_lock(lock):
         if DATABASE.is_file():
             with closing(connect()) as db:
                 if db.execute("PRAGMA user_version").fetchone()[0] == 2:
