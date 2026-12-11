@@ -1,0 +1,44 @@
+id,disaster_type,place,start_date,end_date,country,verification_url
+annapurna-avalanche,avalanche,"Annapurna, Nepal",,,,https://nepalfactcheck.org/2026/08/viral-broad-peak-avalanche-video-misleading/
+ason-dabali,earthquake,"Ason Dabali, Kathmandu, Nepal",,,,https://verafiles.org/articles/fact-check-old-video-shows-earthquake-in-nepal-not-in-india
+broad-peak-claim,avalanche,"Broad Peak, Pakistan",,,,
+chamoli-flood,flood,"Chamoli, India",,,,https://nepalfactcheck.org/2026/09/rasuwa-bhotekoshi-flood-viral-video-uttarakhand-chamoli/
+china-landslide,landslide,Southwest China,,,,https://nepalfactcheck.org/2024/07/mustang-landslide-factcheck/
+cloudburst-nepal-2025,severe_weather,Nepal,,,,
+columbia-glacier,glacier_calving,"Columbia Glacier, Alaska",,,,https://nepalfactcheck.org/2026/08/rasuwa-flood-glof-viral-video-columbia-glacier-alaska/
+dirang-tawang,landslide,"Dirang–Tawang road, India",,,,https://nepalfactcheck.org/2026/05/mugling-landslide-viral-video-arunachal-pradesh-misleading-fact-check/
+generated-cloudburst,unverified_scene,,,,,
+glacier-compilation,glacier_footage,Svalbard and Alaska,,,,https://nepalfactcheck.org/2026/08/viral-video-bhotekoshi-flood-china-glacier-svalbard-alaska/
+gorkha-2015,earthquake,"Kathmandu, Nepal",2015-04-25,,Nepal,https://earthquake.usgs.gov/earthquakes/eventpage/us20002926/shakemap/metadata
+hunza-avalanche,avalanche,"Hunza, Pakistan",,,,https://nepalfactcheck.org/2026/06/pakistan-hunza-valley-avalanche-video-falsely-shared-as-nepal/
+jajarkot-2023,earthquake,Jajarkot Nepal,2023-11-03,,Nepal,https://www.unicef.org/nepal/media/19811/file/Earthquake_2023_Sitrep_1.pdf
+jhyaple-khola,landslide,"Jhyaple Khola, Nepal",,,,https://techpana.com/2026/157875/fact-check-two-year-old-jhyaple-khola-landslide-video-falsely-shared
+kachin-jade-mine,non_disaster,"Kachin, Myanmar",,,,https://nepal.newschecker.co/en/english/viral-videos-claiming-to-show-impact-of-recent-quake-are-old-and-unrelated
+kathmandu-cctv-compilation,earthquake,"Kathmandu, Nepal",,,,https://nepal.newschecker.co/en/english/viral-videos-claiming-to-show-impact-of-recent-quake-are-old-and-unrelated
+kathmandu-flood-2024,flood,"Kathmandu, Nepal",,,,
+kavre-claim,flood,"Kavre, Nepal",,,,
+kavre-generated,flood,,,,,
+kermadec-2023,earthquake,New Zealand,,,,
+khotang-2022,earthquake,Nepal,,,,
+mangsir-2026,earthquake,Nepal,,,,
+melamchi-2021,flood,Melamchi Nepal,2021-06-15,,Nepal,https://www.icimod.org/article/the-melamchi-flood-disaster/
+muglin-road-claim,landslide,"Muglin–Narayangadh road, Nepal",,,,
+mugling-claim-2026,landslide,"Mugling, Nepal",,,,
+mustang-claim,landslide,"Mustang, Nepal",,,,
+nakkhu-2015,earthquake,"Nakkhu, Nepal",,,,https://nepalfactcheck.org/2026/07/viral-venezuela-earthquake-video-is-actually-footage-from-nepals-2015-earthquake/
+nepal-avalanche-claim,avalanche,Nepal,,,,
+nepal-generated-flood,flood,,,,,
+nepal-rain-2024,flood,Nepal,2024-09-27,2024-09-28,Nepal,https://www.unicef.org/media/163091/file/Nepal-Humanitarian-SitRep-Floods-01-October-2024.pdf
+pokhara-muglin-claim,landslide,"Pokhara–Muglin road, Nepal",,,,
+ramkot-2015,earthquake,"Ramkot, Nepal",,,,https://nepalfactcheck.org/2026/11/old-2015-earthquake-video-viral-as-recent-nepal-earthquake/
+rasuwa-2026,flood,Nepal,,,,
+road-generated,landslide,,,,,
+rolpa-generated-scene,unverified_scene,,,,,
+rolpa-thabang-2026,landslide,"Kotalbara, Rolpa, Nepal",,,,
+sumbawa,flood,"Sumbawa, Indonesia",,,,https://nepalfactcheck.org/2024/07/viral-video-not-from-kathmandu/
+summit-pool-2015,earthquake,"Summit Hotel, Kathmandu, Nepal",,,,https://factcheck.afp.com/doc.afp.com.33BH8AK
+tibet-2025,earthquake,"Tibet, China",,,,
+tripureshwor-2015,earthquake,"Tripureshwor, Kathmandu, Nepal",,,,https://factcheck.afp.com/doc.afp.com.36T922Y
+trishuli-bazaar-2026,flood,"Trishuli Bazaar, Nepal",,,,
+trishuli-generated-scene,unverified_scene,,,,,
+venezuela-claim,earthquake,Venezuela,,,,

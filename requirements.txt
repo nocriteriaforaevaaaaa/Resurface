@@ -65,3 +65,4 @@ loguru>=0.7
 # --- Testing ---
 pytest>=8.3
 httpx>=0.28
+nepali-datetime==1.0.8.5

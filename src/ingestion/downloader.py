@@ -12,7 +12,10 @@ and location annotation (Sec 5.4 steps 4-5) and inclusion in the verified subset
 from __future__ import annotations
 
 import hashlib
-from dataclasses import dataclass
+import json
+import subprocess
+import time
+from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -22,6 +25,7 @@ from sqlalchemy.orm import Session
 
 from src.config import settings
 from src.db.models import EventCategory, ProcessingStatus, Source, Video
+from src.ingestion.social import identify
 
 SOURCES_CONFIG_PATH = Path(__file__).resolve().parent.parent.parent / "config" / "sources.yaml"
 
@@ -110,6 +114,296 @@ def download_video(url: str, dest_dir: Path, max_height: int = 480) -> dict:
     with yt_dlp.YoutubeDL(ydl_opts) as ydl:
         info = ydl.extract_info(url, download=True)
     return info
+
+
+class AcquisitionError(RuntimeError):
+    """A bounded acquisition failed. ``category`` is safe to show to a user."""
+
+    def __init__(self, category: str, *, retryable: bool = False):
+        super().__init__(category)
+        self.category = category
+        self.retryable = retryable
+
+
+@dataclass
+class DownloadedMedia:
+    """A local, probed video file plus the metadata yt-dlp returned for it."""
+
+    path: Path
+    info: dict
+    size_bytes: int
+    duration: float
+    width: int
+    height: int
+    codec: str
+    extractor: str
+    format_id: str | None = None
+    format_note: str | None = None
+    has_audio: bool = False
+    resolved_url: str | None = None
+    canonical_id: str | None = None
+    fields: dict = field(default_factory=dict)
+
+
+class _QuietLogger:
+    """Keep yt-dlp output (which may contain signed media URLs) out of logs."""
+
+    def debug(self, message):
+        pass
+
+    def info(self, message):
+        pass
+
+    def warning(self, message):
+        pass
+
+    def error(self, message):
+        pass
+
+
+def _probe_video(path: Path) -> tuple[float, int, int, str, bool]:
+    """(duration, width, height, codec, has_audio) for the first video stream."""
+    try:
+        raw = subprocess.check_output(
+            [
+                "ffprobe",
+                "-v",
+                "error",
+                "-protocol_whitelist",
+                "file",
+                "-format_whitelist",
+                "mov,matroska,webm",
+                "-show_entries",
+                "stream=codec_type,codec_name,width,height:format=duration",
+                "-of",
+                "json",
+                str(path),
+            ],
+            timeout=12,
+            stderr=subprocess.DEVNULL,
+        )
+        payload = json.loads(raw)
+    except (OSError, subprocess.SubprocessError, ValueError) as exc:
+        raise AcquisitionError("not_decodable") from exc
+    streams = payload.get("streams") or []
+    video = next((s for s in streams if s.get("codec_type") == "video"), None)
+    if not video:
+        raise AcquisitionError("no_video_stream")
+    try:
+        duration = float((payload.get("format") or {}).get("duration") or 0)
+        width = int(video.get("width") or 0)
+        height = int(video.get("height") or 0)
+    except (TypeError, ValueError) as exc:
+        raise AcquisitionError("not_decodable") from exc
+    if duration <= 0 or width <= 0 or height <= 0:
+        raise AcquisitionError("not_decodable")
+    return (
+        duration,
+        width,
+        height,
+        str(video.get("codec_name") or "unknown"),
+        any(s.get("codec_type") == "audio" for s in streams),
+    )
+
+
+def _error_category(exc: Exception) -> str:
+    """Classify without echoing provider messages that may contain signed URLs."""
+    text = str(exc).lower()
+    if "timeout" in text or "timed out" in text:
+        return "timeout"
+    if "login" in text or "registered users" in text or "sign in" in text:
+        return "login_required"
+    if "private" in text:
+        return "private_video"
+    if "not available" in text or "unavailable" in text or "removed" in text:
+        return "video_unavailable"
+    if "404" in text or "not found" in text:
+        return "not_found"
+    if "unsupported url" in text:
+        return "unsupported_url"
+    if "max-filesize" in text or "file is larger" in text:
+        return "too_large"
+    return "download_failed"
+
+
+def download_facebook_video(
+    url: str,
+    dest_dir: Path,
+    *,
+    max_bytes: int = 100 * 1024 * 1024,
+    max_duration: float = 600,
+    max_height: int = 720,
+    deadline_seconds: float = 120,
+) -> DownloadedMedia:
+    """Download one public Facebook video with bounded, non-interactive yt-dlp options.
+
+    The caller owns ``dest_dir`` and must remove it afterwards. No shell is used and the
+    submitted URL is re-validated against the provider allowlist before any network I/O.
+    Signed media URLs are never logged or returned.
+    """
+    import yt_dlp
+
+    platform, submitted = identify(url)
+    if platform != "Facebook":
+        raise AcquisitionError("unsupported_url")
+
+    dest_dir = Path(dest_dir)
+    dest_dir.mkdir(parents=True, exist_ok=True)
+    started = time.monotonic()
+
+    def check_limits(info, *, incomplete=False):
+        if info.get("_type") in {"playlist", "multi_video"}:
+            return "Playlists are not supported"
+        duration = info.get("duration")
+        if duration and float(duration) > max_duration:
+            return f"Video exceeds the {int(max_duration)} second limit"
+        return None
+
+    def progress_hook(status):
+        if time.monotonic() - started > deadline_seconds:
+            raise AcquisitionError("timeout")
+        if status.get("status") == "downloading" and (
+            status.get("downloaded_bytes") or 0
+        ) > max_bytes:
+            raise AcquisitionError("too_large")
+
+    # A progressive MP4 with audio is preferred; separate video-only DASH streams are
+    # accepted because visual comparison does not require audio. AV1 is avoided when an
+    # H.264 alternative exists so older ffmpeg builds can still decode the result.
+    selector = (
+        f"b[height<={max_height}][ext=mp4][vcodec!^=av01]"
+        f"/b[height<={max_height}][vcodec!^=av01]"
+        f"/bv*[height<={max_height}][vcodec!^=av01]+ba"
+        f"/bv*[height<={max_height}][ext=mp4]+ba"
+        f"/b[height<={max_height}]/b"
+    )
+    opts = {
+        "ignoreconfig": True,  # never inherit a personal ~/.config/yt-dlp/config
+        "noplaylist": True,
+        "playlist_items": "1",
+        "quiet": True,
+        "no_warnings": True,
+        "noprogress": True,
+        "logger": _QuietLogger(),
+        "socket_timeout": 15,
+        "geo_bypass": False,
+        "nocheckcertificate": False,
+        "retries": 1,
+        "fragment_retries": 1,
+        "format": selector,
+        "outtmpl": str(dest_dir / "%(id)s.%(ext)s"),
+        "merge_output_format": "mp4",
+        "max_filesize": max_bytes,
+        "match_filter": check_limits,
+        "progress_hooks": [progress_hook],
+        "overwrites": True,
+        "writeinfojson": False,
+        "writethumbnail": False,
+        "writeautomaticsub": False,
+        "writesubtitles": False,
+    }
+
+    try:
+        with yt_dlp.YoutubeDL(opts) as ydl:
+            info = ydl.extract_info(submitted, download=True)
+    except AcquisitionError:
+        raise
+    except yt_dlp.utils.DownloadError as exc:
+        cause = exc.__cause__ or exc.__context__
+        if isinstance(cause, AcquisitionError):
+            raise cause
+        raise AcquisitionError(_error_category(exc)) from exc
+    except (OSError, ValueError) as exc:
+        raise AcquisitionError(_error_category(exc)) from exc
+
+    if not info:
+        raise AcquisitionError("download_failed")
+    if info.get("_type") in {"playlist", "multi_video"}:
+        raise AcquisitionError("playlist_not_allowed")
+
+    requested = info.get("requested_downloads") or []
+    raw_path = requested[0].get("filepath") if requested else None
+    path = Path(raw_path) if raw_path else dest_dir / f"{info.get('id')}.{info.get('ext', 'mp4')}"
+    if not path.is_file():
+        # max_filesize / match_filter can skip writing a file without raising.
+        duration = float(info.get("duration") or 0)
+        if duration > max_duration:
+            raise AcquisitionError("too_long")
+        raise AcquisitionError("download_failed")
+
+    size = path.stat().st_size
+    if size <= 0:
+        path.unlink(missing_ok=True)
+        raise AcquisitionError("download_failed")
+    if size > max_bytes:
+        path.unlink(missing_ok=True)
+        raise AcquisitionError("too_large")
+
+    duration, width, height, codec, has_audio = _probe_video(path)
+    if duration > max_duration:
+        path.unlink(missing_ok=True)
+        raise AcquisitionError("too_long")
+    if time.monotonic() - started > deadline_seconds:
+        path.unlink(missing_ok=True)
+        raise AcquisitionError("timeout")
+
+    # The extractor's own id is the stable canonical identity for alternative URL spellings.
+    canonical_id = str(info.get("id") or requested[0].get("display_id") or "") or None
+    resolved_url = info.get("webpage_url") or info.get("original_url")
+
+    return DownloadedMedia(
+        path=path,
+        info=info,
+        size_bytes=size,
+        duration=duration,
+        width=width,
+        height=height,
+        codec=codec,
+        extractor=str(info.get("extractor_key") or info.get("extractor") or "Facebook"),
+        format_id=info.get("format_id"),
+        format_note=info.get("format_note"),
+        has_audio=has_audio,
+        resolved_url=resolved_url,
+        canonical_id=canonical_id,
+        fields=_metadata_fields(info),
+    )
+
+
+def _metadata_fields(info: dict) -> dict:
+    """Field-level provenance. Missing values stay missing; no timestamps are invented."""
+
+    def field(value, source):
+        return {"value": value, "source": source} if value else None
+
+    published = None
+    upload_date = info.get("upload_date")
+    if upload_date:
+        try:
+            published = datetime.strptime(str(upload_date), "%Y%m%d").date().isoformat()
+        except ValueError:
+            published = None
+    if not published and info.get("timestamp"):
+        try:
+            published = datetime.fromtimestamp(
+                float(info["timestamp"]), tz=timezone.utc
+            ).date().isoformat()
+        except (TypeError, ValueError, OSError):
+            published = None
+
+    return {
+        "title": field(info.get("title"), "yt-dlp title"),
+        "description": field(info.get("description"), "yt-dlp post description"),
+        "publisher": field(
+            info.get("uploader") or info.get("channel") or info.get("creator"),
+            "yt-dlp uploader",
+        ),
+        "post_url": field(
+            info.get("webpage_url") or info.get("original_url"), "yt-dlp webpage_url"
+        ),
+        "published": field(
+            published, "yt-dlp upload_date" if upload_date else "yt-dlp timestamp"
+        ),
+    }
 
 
 def _download_and_record(

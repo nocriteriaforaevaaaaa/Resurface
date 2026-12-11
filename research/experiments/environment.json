@@ -1,0 +1,14 @@
+{
+  "yt-dlp": "2026.10.26",
+  "requests": "2.34.2",
+  "torch": "2.15.0",
+  "numpy": "2.4.6",
+  "faiss-cpu": "1.15.1",
+  "nepali-datetime": "1.0.8.5",
+  "scikit-learn": "1.9.1",
+  "easyocr": "1.7.2",
+  "openai-whisper": "20250625",
+  "python": "3.11.15",
+  "curl": "curl 8.23.0 (x86_64-pc-linux-gnu) libcurl/8.23.0 OpenSSL/4.1.1 zlib/1.4 brotli/1.2.1 zstd/1.6.0 libidn2/2.3.8 libpsl/0.21.5 libssh2/1.11.1 nghttp2/1.71.0 ngtcp2/1.26.0 nghttp3/1.19.0 mit-krb5/1.22.2",
+  "ffmpeg": "ffmpeg version n9.1 Copyright (c) 2000-2026 the FFmpeg developers"
+}

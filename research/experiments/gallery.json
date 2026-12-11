@@ -1,0 +1,80 @@
+[
+  {
+    "id": "1d1acf4664f1d68f32da310a",
+    "source_url": "https://www.youtube.com/watch?v=alPEHMjISb0",
+    "source_dataset": "fact_check",
+    "publication_date": "2015-05-08"
+  },
+  {
+    "id": "5447059a7e2c9c4f5a98eac8",
+    "source_url": "https://www.instagram.com/reel/Db57gExNcxt/",
+    "source_dataset": "fact_check",
+    "publication_date": "2026-08-11"
+  },
+  {
+    "id": "90861b40d6a6ce9a74ad086c",
+    "source_url": "https://www.facebook.com/share/r/1DUmKmJ6hr/",
+    "source_dataset": "fact_check",
+    "publication_date": "2025-08-26"
+  },
+  {
+    "id": "d4c943fe47c7300bdc1d39a2",
+    "source_url": "https://www.youtube.com/watch?v=Zkg5t6MOpZE",
+    "source_dataset": "fact_check",
+    "publication_date": "2026-08-11"
+  },
+  {
+    "id": "db0129a3830dccef0a59ea74",
+    "source_url": "https://www.facebook.com/share/r/1BpMjFQbHP/",
+    "source_dataset": "fact_check",
+    "publication_date": "2026-08-14"
+  },
+  {
+    "id": "0152d13f8f11e776322afc60",
+    "source_url": "https://www.youtube.com/watch?v=cNaBH8x12Zk",
+    "source_dataset": "existing_postgres",
+    "publication_date": "2024-08-17"
+  },
+  {
+    "id": "0704f5bf7954feee4d765070",
+    "source_url": "https://www.youtube.com/watch?v=bbZr4JVhj64",
+    "source_dataset": "existing_postgres",
+    "publication_date": "2026-09-28"
+  },
+  {
+    "id": "0dbbaac90d43d753b55569c0",
+    "source_url": "https://www.youtube.com/watch?v=7dXU2Anlqlg",
+    "source_dataset": "existing_postgres",
+    "publication_date": "2024-09-29"
+  },
+  {
+    "id": "110aa659710408b2cbcb4ac9",
+    "source_url": "https://www.youtube.com/watch?v=MsbNY5mskHw",
+    "source_dataset": "existing_postgres",
+    "publication_date": "2024-08-16"
+  },
+  {
+    "id": "151f00e14177fff889e28422",
+    "source_url": "https://www.youtube.com/watch?v=hEOEm6LFWB4",
+    "source_dataset": "existing_postgres",
+    "publication_date": "2026-09-29"
+  },
+  {
+    "id": "256931edd7047a851a388152",
+    "source_url": "https://www.youtube.com/watch?v=5a9Ot4Rdmeg",
+    "source_dataset": "existing_postgres",
+    "publication_date": "2021-06-17"
+  },
+  {
+    "id": "3896ab2395c2d526b9ab8dbf",
+    "source_url": "https://www.youtube.com/watch?v=mqNnSoKPJTY",
+    "source_dataset": "existing_postgres",
+    "publication_date": "2024-09-28"
+  },
+  {
+    "id": "3d8a6e331f81865a9d28e65d",
+    "source_url": "https://www.youtube.com/watch?v=wck5SnjwCR8",
+    "source_dataset": "existing_postgres",
+    "publication_date": "2023-07-11"
+  }
+]

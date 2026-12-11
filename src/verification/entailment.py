@@ -95,8 +95,11 @@ def evaluate_cross_modal_entailment(
     claim_date = _as_utc(claim.claimed_date)
     pub_date = _as_utc(matched_video.publication_ts)
     if claim_date and pub_date:
-        delta = abs(claim_date - pub_date)
-        if delta <= SAME_EVENT_DATE_TOLERANCE:
+        delta = claim_date - pub_date
+        if delta < -SAME_EVENT_DATE_TOLERANCE:
+            temp_score = 0.75
+            reasons.append("Publication after a claimed event leaves its filming date unresolved.")
+        elif delta <= SAME_EVENT_DATE_TOLERANCE:
             temp_score = 1.0
             reasons.append(
                 f"Temporal check PASSED: claimed date ({claim_date.date()}) aligns with archival publication ({pub_date.date()})."

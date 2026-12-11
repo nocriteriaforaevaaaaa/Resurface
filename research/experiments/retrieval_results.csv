@@ -1,0 +1,14 @@
+sample_id,family,split,indexed_references,gold_in_index,rank,phash_rank,accepted,top_reference,query_span,reference_span,seconds
+RS0001,chamoli-flood,dev,13,True,5,5,False,https://www.facebook.com/share/r/1DUmKmJ6hr/,,,3.785
+RS0002,chamoli-flood,dev,13,True,7,7,False,https://www.facebook.com/share/r/1BpMjFQbHP/,,,3.132
+RS0003,ramkot-2015,test,13,True,1,6,True,https://www.youtube.com/watch?v=alPEHMjISb0,"[0.0, 3.47]","[13.7, 17.61]",2.494
+RS0004,columbia-glacier,dev,13,True,1,4,True,https://www.instagram.com/reel/Db57gExNcxt/,"[54.45, 62.23]","[53.82, 61.51]",4.129
+RS0005,dirang-tawang,test,13,True,1,2,True,https://www.facebook.com/share/r/1DUmKmJ6hr/,"[5.43, 10.87]","[4.57, 13.71]",2.75
+RS0008,hunza-avalanche,dev,13,False,,,False,https://www.facebook.com/share/r/1BpMjFQbHP/,,,3.154
+RS0009,annapurna-avalanche,test,13,False,,,False,https://www.facebook.com/share/r/1BpMjFQbHP/,,,3.026
+RS0010,annapurna-avalanche,test,13,False,,,False,https://www.youtube.com/watch?v=mqNnSoKPJTY,,,2.878
+RS0013,sumbawa,dev,13,False,,,False,https://www.youtube.com/watch?v=hEOEm6LFWB4,,,3.231
+RS0015,glacier-compilation,dev,13,False,,,False,https://www.facebook.com/share/r/1BpMjFQbHP/,,,3.522
+RS0020,kavre-generated,dev,13,False,,,False,https://www.facebook.com/share/r/1BpMjFQbHP/,,,3.054
+RS0021,road-generated,dev,13,False,,,False,https://www.youtube.com/watch?v=hEOEm6LFWB4,,,2.947
+RS0039,rolpa-generated-scene,test,13,True,1,1,True,https://www.facebook.com/share/r/1BpMjFQbHP/,"[2.83, 4.25]","[2.65, 3.98]",3.545

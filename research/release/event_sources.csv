@@ -1,0 +1,5 @@
+event_id,disaster_type,place,start_date,end_date,country,verification_url
+gorkha-2015,earthquake,Gorkha Nepal,2015-04-25,,Nepal,https://earthquake.usgs.gov/earthquakes/eventpage/us20002926/shakemap/metadata
+melamchi-2021,flood,Melamchi Nepal,2021-06-15,,Nepal,https://www.icimod.org/article/the-melamchi-flood-disaster/
+jajarkot-2023,earthquake,Jajarkot Nepal,2023-11-03,,Nepal,https://www.unicef.org/nepal/media/19811/file/Earthquake_2023_Sitrep_1.pdf
+nepal-rain-2024,flood,Nepal,2024-09-27,2024-09-28,Nepal,https://www.unicef.org/media/163091/file/Nepal-Humanitarian-SitRep-Floods-01-October-2024.pdf

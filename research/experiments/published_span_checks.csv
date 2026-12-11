@@ -1,0 +1,3 @@
+sample,extractor,quoted_span,exact_substring,min_character_edits,reference_characters,investigation
+RS0003,EasyOCR,भूकम्पले लडायो घर,False,9,17,https://nepalfactcheck.org/2026/11/old-2015-earthquake-video-viral-as-recent-nepal-earthquake/
+RS0005,Whisper,मुग्लिङको पहिरो,False,9,15,https://nepalfactcheck.org/2026/05/mugling-landslide-viral-video-arunachal-pradesh-misleading-fact-check/

@@ -1,0 +1,102 @@
+[
+  {
+    "sample": "RS0003",
+    "caption_override": false,
+    "elapsed": 2.43,
+    "verdict": "misleading",
+    "mode": "published investigation",
+    "acquisition": "local_archive",
+    "subtypes": [
+      "temporal",
+      "recycled"
+    ],
+    "visual": "time-aligned match",
+    "frame_count": 2,
+    "stages": [
+      "Waiting for verification",
+      "Extracting frames and searching the reference archive"
+    ]
+  },
+  {
+    "sample": "RS0001",
+    "caption_override": false,
+    "elapsed": 3.25,
+    "verdict": "misleading",
+    "mode": "published investigation",
+    "acquisition": "local_archive",
+    "subtypes": [
+      "geographical",
+      "out_of_context"
+    ],
+    "visual": "searched",
+    "frame_count": 0,
+    "stages": [
+      "Waiting for verification",
+      "Extracting frames and searching the reference archive"
+    ]
+  },
+  {
+    "sample": "RS0003",
+    "caption_override": true,
+    "elapsed": 2.84,
+    "verdict": "insufficient_evidence",
+    "mode": "footage and claim comparison",
+    "acquisition": "local_archive",
+    "subtypes": [],
+    "visual": "time-aligned match",
+    "frame_count": 2,
+    "stages": [
+      "Waiting for verification",
+      "Extracting frames and searching the reference archive"
+    ]
+  },
+  {
+    "sample": "RS0026",
+    "caption_override": false,
+    "elapsed": 2.04,
+    "verdict": "supported",
+    "mode": "published investigation",
+    "acquisition": "local_archive",
+    "subtypes": [],
+    "visual": "time-aligned match",
+    "frame_count": 2,
+    "stages": [
+      "Waiting for verification",
+      "Extracting frames and searching the reference archive"
+    ]
+  },
+  {
+    "sample": "RS0005",
+    "caption_override": true,
+    "elapsed": 2.44,
+    "verdict": "misleading",
+    "mode": "footage and claim comparison",
+    "acquisition": "local_archive",
+    "subtypes": [
+      "temporal",
+      "geographical",
+      "out_of_context"
+    ],
+    "visual": "time-aligned match",
+    "frame_count": 2,
+    "stages": [
+      "Waiting for verification",
+      "Extracting frames and searching the reference archive"
+    ]
+  },
+  {
+    "sample": "unseen-provider-link",
+    "caption_override": false,
+    "elapsed": 0.84,
+    "verdict": "insufficient_evidence",
+    "mode": "abstention",
+    "acquisition": "preview_only",
+    "subtypes": [],
+    "visual": "unavailable",
+    "frame_count": 0,
+    "stages": [
+      "Waiting for verification",
+      "Checking the platform preview"
+    ]
+  }
+]

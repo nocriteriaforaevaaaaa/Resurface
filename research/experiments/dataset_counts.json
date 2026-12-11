@@ -1,0 +1,42 @@
+{
+  "platform": {
+    "Facebook": 25,
+    "TikTok": 8,
+    "YouTube": 7
+  },
+  "pool": {
+    "A": 33,
+    "B": 7
+  },
+  "verdict": {
+    "misleading": 33,
+    "supported": 7
+  },
+  "disaster_type": {
+    "flood": 14,
+    "earthquake": 14,
+    "landslide": 8,
+    "avalanche": 3,
+    "severe_weather": 1
+  },
+  "media_status": {
+    "playable": 16,
+    "documented": 24
+  },
+  "split": {
+    "dev": 18,
+    "test": 22
+  },
+  "claims": 40,
+  "documented_pairs_with_distinct_playable_assets": 6,
+  "human_double_reviewed": 0,
+  "reference_records": 275,
+  "reference_media": {
+    "archive_decoded": 43,
+    "documented": 227,
+    "playable": 5
+  },
+  "unique_publisher_recordings": 18,
+  "distinct_posts": 40,
+  "synthetic_query_rows": 0
+}

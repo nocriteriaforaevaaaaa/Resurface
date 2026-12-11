@@ -1,0 +1,6 @@
+# Research questions and tests
+
+1. In an event-stratified Nepal sample, what fractions of social links supply a playable clip, an original timestamp, an exact claim and a usable pair? Compare preview and publisher routes on overlapping URLs. Report both unique posts and investigations. Repeat at fixed intervals to estimate disappearance.
+2. Which representations retrieve the earlier publication through platform overlays and editorial cuts? Predict improved Recall@1 from local alignment or copy embeddings over whole-frame pHash. Unit of resampling is the footage family. Include same-event independent camera views and queries without any known reference.
+3. Does separating footage identity from claim consistency reduce false accusations on accurate throwbacks? Compare a match-implies-false rule, a dev-set prior and the full system. Measure both error among decided claims and the share it decides. Accurate historical controls and prospective, double-reviewed claims are required.
+4. How much temporal and geographic evidence survives? Vary observed raw caption, normalized claim and machine text; mask post date; stratify BS/Gregorian, place ambiguity and cross-border reattribution. Accurate transcription and date parsing are separate outcomes. Test time-constrained and retrospective archives separately.

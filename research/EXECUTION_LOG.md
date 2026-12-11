@@ -1,0 +1,15 @@
+# Execution log · 10–11 December 2026
+
+- Created local branch `codex/disaster-evidence-benchmark` from `1612cfe`. Retained the existing social pilot and its private local binaries.
+- Inspected the proposal, progress reports, review workbooks, reference and frozen manifests, ingestion, decision logic, API, frontend and local dependencies. Started the existing test suite before edits.
+- Selected the disaster-only cohort. The parliamentary example in the prior pilot is excluded. The earthquake reference from 2015 is eligible only in an expanded historical archive.
+
+- The platform pilot tested 30 Facebook, 11 TikTok and 30 YouTube URLs through the official preview interfaces across 10–11 December. Logged every status and reran offline yt-dlp routing on the frozen manifest.
+- Read 33 of 35 selected publisher pages. Reviewed the roles of 15 linked captures. After repeated transport timeouts, a second advertised public CDN address for the same TLS hostname delivered the remaining recordings. Logged failed and successful attempts independently. Tested a generic publisher MP4 with yt-dlp simulation.
+- Expanded the claim inventory using AFP archives, Nepal Newschecker and VERA Files. Retained two explicitly historical 2022 TikTok cases and added independently contextualized 2015 earthquake source posts. Left ambiguous exact matches without a gold reference.
+- Built the portable schema, manual ingest, versioned metadata export and grouped validation. Checked exact checksums and fully decoded 43 legacy archive files. Ran the blind pHash, SIFT, SSCD and audio experiments, 10 transformations, original-caption/machine-text verification and held-out no-retrieval ablations.
+- Ran local EasyOCR and Whisper-small, tested two quoted Nepali spans, and kept extracted text private. Published conclusions, author paraphrases and machine observations have distinct provenance. Human double-annotation remains pending.
+- Ran actual HTTP jobs and rendered two evidence pages with Chromium. The Mugling caption override produced independent time/place contradictions, and the unrecognized TikTok URL returned insufficient evidence. Tested a clean metadata-only catalog and the private capture importer. No third-party publication or outreach was performed.
+
+- Final role audit identified three additional first-party files. Linked the Sumbawa/Kathmandu Facebook query, the Thabang claim and the earlier posting of its generated scene. Added a separate documented Trishuli Facebook claim without assigning the X recording to that post. Rebuilt the gallery, model experiments and frozen group manifest after the expansion.
+- Froze 40 posts, 275 reference records and six distinct playable query/reference pairs. In the 13-reference gallery, SIFT and SSCD each placed the cited source first on four of six eligible queries. The blind claim verifier abstained on all 22 held-out posts. Six checks ran through the live HTTP worker and two cases rendered in Chromium. The local suite passed 69 tests with the configured remote-storage write/delete round trip deselected.

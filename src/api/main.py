@@ -16,7 +16,8 @@ os.environ.setdefault("KMP_DUPLICATE_LIB_OK", "TRUE")
 from fastapi import FastAPI
 from fastapi.responses import FileResponse
 
-from src.api.routes import health, query
+from src.api.body_limit import LimitUploadBody
+from src.api.routes import health, query, social
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 
@@ -26,8 +27,11 @@ app = FastAPI(
     version="0.1.0",
 )
 
+app.add_middleware(LimitUploadBody)
+
 app.include_router(health.router)
 app.include_router(query.router)
+app.include_router(social.router)
 
 
 @app.get("/", include_in_schema=False)

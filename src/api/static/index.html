@@ -859,7 +859,7 @@
       <div class="eyebrow">Resurface · Video archive check</div>
       <h1>Has this video appeared before?</h1>
       <p class="lede">
-        Add a video and tell us what the post says. We’ll look for earlier footage in our archive.
+        Paste a public Facebook, TikTok or YouTube link, or upload a video. We’ll check the claim about a disaster in Nepal against dated footage and published investigations.
       </p>
       <div class="topline">
         <div class="pill"><span id="health-dot" class="dot"></span><span id="health-text">Checking archive…</span></div>
@@ -868,6 +868,23 @@
     </header>
 
     <section class="panel">
+      <form id="social-form">
+        <label class="field"><span>Social video link</span>
+          <input style="padding:12px;width:100%;box-sizing:border-box" id="social-url" type="url" required maxlength="2048" placeholder="Paste a Facebook, TikTok or YouTube URL">
+        </label>
+        <details id="social-evidence"><summary>Supply a claim or an authorized video copy</summary>
+          <label class="field"><span>Claim to check</span><textarea maxlength="4000" id="social-caption" placeholder="Exact wording of the post"></textarea></label>
+          <label class="field"><span>Authorized copy · up to 100 MiB</span><input id="social-file" type="file" accept="video/*"></label>
+        </details>
+        <div class="actions"><button id="social-submit" type="submit">Check link</button></div>
+      </form>
+      <p id="social-status" role="status" aria-live="polite"></p>
+      <section id="social-result" aria-live="polite" hidden></section>
+      <div id="social-capture" hidden>
+        <p>Open the Reel in a separate browser tab and start playback. If you have permission to share the footage, select that tab to compare 12 seconds of video. Audio is excluded.</p>
+        <button type="button" id="record-tab">Compare a playing tab</button>
+      </div>
+      <details><summary>Check a file against the full research repository</summary>
       <form id="form">
         <label class="dropzone" id="dropzone">
           <input id="video" type="file" accept="video/*" hidden>
@@ -887,6 +904,7 @@
         </div>
       </form>
 
+      </details>
       <div id="status" class="status hidden" role="status" aria-live="polite">
         <div class="spinner"></div>
         <div>
@@ -904,7 +922,7 @@
       </div>
       <div class="result-body">
         <div class="confidence">
-          <div class="confidence-row"><span>Match confidence</span><strong id="confidence">—</strong></div>
+          <div class="confidence-row"><span>Retrieval score</span><strong id="confidence">—</strong></div>
           <div class="bar"><i id="confidence-bar"></i></div>
         </div>
 
@@ -1076,7 +1094,7 @@
       $("result-sub").textContent = config.sub;
 
       const confidence = Math.round((report.confidence_score || 0) * 100);
-      $("confidence").textContent = `${confidence}%`;
+      $("confidence").textContent = Number(report.confidence_score || 0).toFixed(3);
       $("confidence-bar").style.width = `${Math.max(2, confidence)}%`;
 
       $("source-name").textContent = report.matched_source_name || "No historical match";
@@ -1232,9 +1250,10 @@
           const passed = (c.final_score || 0) >= threshold;
           if (passed) tr.className = "pass-row";
 
-          const titleHtml = c.source_url
-            ? `<a href="${c.source_url}" target="_blank" rel="noreferrer" style="color:var(--accent);text-decoration:none;font-weight:650;">${c.title || c.video_id}</a>`
-            : `<strong>${c.title || c.video_id}</strong>`;
+          const escaped = value => String(value ?? "").replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[ch]);
+          const titleHtml = /^https:\/\//i.test(c.source_url || "")
+            ? `<a href="${escaped(c.source_url)}" target="_blank" rel="noreferrer" style="color:var(--accent);text-decoration:none;font-weight:650;">${escaped(c.title || c.video_id)}</a>`
+            : `<strong>${escaped(c.title || c.video_id)}</strong>`;
           const metaSub = [c.source_name, formatDate(c.publication_date), c.location_text, c.event_category].filter(Boolean).join(" · ");
           const textSub = [
             c.ocr_text ? `OCR: "${c.ocr_text.slice(0, 70)}${c.ocr_text.length > 70 ? "…" : ""}"` : null,
@@ -1250,8 +1269,8 @@
             <td><strong>#${c.rank}</strong></td>
             <td class="title-cell">
               ${titleHtml}
-              <div class="muted" style="font-size:11px;margin-top:3px;">${metaSub}</div>
-              ${textSub ? `<div class="muted" style="font-size:10.5px;margin-top:2px;color:#8fa3c7;">${textSub}</div>` : ""}
+              <div class="muted" style="font-size:11px;margin-top:3px;">${escaped(metaSub)}</div>
+              ${textSub ? `<div class="muted" style="font-size:10.5px;margin-top:2px;color:#8fa3c7;">${escaped(textSub)}</div>` : ""}
             </td>
             <td><span class="badge ${finalBadgeCls}">${(c.final_score * 100).toFixed(1)}%</span> <span class="muted">(${c.final_score.toFixed(3)})</span></td>
             <td>${c.visual_score.toFixed(3)} <span class="muted">(${c.visual_frame_matches}f)</span></td>
@@ -1312,6 +1331,211 @@
         showFailure(error.message);
       }
     }
+
+    function displaySocial(report) {
+      const host = $("social-result");
+      host.replaceChildren();
+      host.hidden = false;
+      const add = (tag, value) => {
+        const element = document.createElement(tag);
+        element.textContent = value;
+        host.append(element);
+        return element;
+      };
+      const link = (label, url) => {
+        if (!url || !url.startsWith("https://")) return;
+        const p = add("p", "");
+        const a = document.createElement("a");
+        a.textContent = label; a.href = url; a.target = "_blank"; a.rel = "noopener noreferrer";
+        p.append(a);
+      };
+      const noFrames = report.visual_status === "not_compared" || report.visual_status === "unavailable";
+      const matched = report.footage_identity === "verified footage match" && (report.visual_status || "").startsWith("time-aligned");
+      const searchedNoMatch = report.footage_identity === "no verified match";
+      const noted = report.viewing_notes?.length > 0;
+      const misleading = report.verdict === "misleading";
+      add("h2", misleading ? "Footage match conflicts with the claim" : matched ? "Matching footage found" : noFrames ? "No footage compared" : searchedNoMatch ? "No verified footage match found" : report.verdict.replaceAll("_", " "));
+      if (matched || noFrames || searchedNoMatch) add("p", "Claim assessment · " + (report.claim_assessment === "contradicted" ? "contradicted by dated evidence" : "not established"));
+      add("p", report.reason);
+      add("p", [report.mode, (report.acquisition || "unknown").replaceAll("_"," "), report.visual_status].join(" · "));
+      if (report.footage_identity) add("p", "Footage identity · " + report.footage_identity + (report.visual_status ? " · " + report.visual_status.replaceAll("_"," ") : ""));
+      if (report.claim_assessment) add("p", "Claim accuracy · " + report.claim_assessment.replaceAll("_"," "));
+      if (report.claim) add("p", "Claim (" + report.claim_source + ") · " + report.claim);
+      const attempt = report.acquisition_attempt;
+      if (attempt) {
+        const outcome = attempt.status === "succeeded" ? "downloaded a playable copy" : "failed (" + (attempt.category || "unknown") + ")";
+        add("p", "Acquisition · " + attempt.route + " " + outcome + (attempt.canonical_video_id ? " · canonical video ID " + attempt.canonical_video_id : ""));
+      }
+      const detail = report.acquisition_detail;
+      if (detail?.origin) {
+        const media = [detail.bytes ? (detail.bytes / (1024 * 1024)).toFixed(1) + " MiB" : null, detail.duration_seconds ? detail.duration_seconds + " s" : null, detail.width && detail.height ? detail.width + "×" + detail.height : null, detail.codec, detail.has_audio === true ? "with audio" : detail.has_audio === false ? "video only" : null].filter(Boolean).join(" · ");
+        add("p", "Media origin · " + detail.origin + (media ? " · " + media : ""));
+      }
+      if (report.post_metadata) {
+        const field = (name) => {
+          const value = report.post_metadata[name];
+          if (!value?.value) return null;
+          return name.replace("_", " ") + ": " + value.value + " [" + value.source + "]";
+        };
+        for (const name of ["publisher", "published", "title"]) {
+          const line = field(name);
+          if (line) add("p", "Post metadata · " + line);
+        }
+      }
+      if (report.tab_text) add("p", "Visible text read from the shared tab (OCR) · " + report.tab_text);
+      if (report.subtypes.length) add("p", report.subtypes.join(" · ").replaceAll("_"," "));
+      if (report.claimed_location || report.reference_location) add("p", "Claimed location · " + (report.claimed_location || "Unknown") + " | Reference location · " + (report.reference_location || "Unknown"));
+      add("p","Original post · " + (report.post_date || "Unknown") + " | Reference publication · " + (report.reference_date || "Unknown"));
+      if (report.event_start) add("p","Documented event start · " + report.event_start);
+      if (report.claimed_period) add("p","Claimed period · " + report.claimed_period.join(" to "));
+      link("Event documentation",report.event_source);
+      if (report.review_date) add("p","Fact-check publication · " + report.review_date);
+      link("Submitted post", report.canonical_url);
+      if (report.platform === "Facebook") {
+        const embed = new URL("https://www.facebook.com/plugins/video.php");
+        embed.searchParams.set("href", report.canonical_url);
+        embed.searchParams.set("show_text", "true");
+        embed.searchParams.set("show_captions", "true");
+        const player = document.createElement("iframe");
+        player.title = "Facebook video and post text";
+        player.allow = "fullscreen; encrypted-media; picture-in-picture";
+        player.allowFullscreen = true;
+        player.referrerPolicy = "strict-origin-when-cross-origin";
+        player.src = embed.href;
+        player.style.cssText = "display:block;width:100%;max-width:440px;aspect-ratio:9/20;height:auto;border:0";
+        host.append(player);
+      }
+      if (noFrames || noted) {
+        $("social-evidence").open = true;
+        $("social-capture").hidden = !(report.platform === "Facebook" && navigator.mediaDevices?.getDisplayMedia && window.MediaRecorder);
+      }
+      const scope = report.search_scope;
+      if (scope) {
+        add("p", "Search scope · " + scope.pilot_references + " pilot references (" + scope.pilot_reference_frames + " frames) · repository index " + (scope.repository_index || "unavailable") + " (" + Number(scope.repository_keyframes || 0).toLocaleString() + " keyframes) · " + scope.repository_status);
+      }
+      const archive = report.repository_search;
+      if (archive?.status === "searched") {
+        for (const hit of archive.candidates) {
+          const label = hit.verified ? "Verified repository footage" : "Visually similar candidate (not a verified match)";
+          link(label + " · " + (hit.title || hit.published || hit.url) + (hit.published ? " · published " + hit.published : ""), hit.url);
+          if (hit.verified && hit.query_ts != null && hit.reference_ts != null) {
+            add("p", "Corresponding frames · submitted clip " + Number(hit.query_ts).toFixed(1) + " s · repository " + Number(hit.reference_ts).toFixed(1) + " s");
+          }
+        }
+      } else if (archive) add("p", "Full repository search unavailable.");
+      if (noted) {
+        add("p", "Recorded viewing note · attributed to " + (report.viewing_notes[0].publisher || "an observer") + ", not an automated frame comparison");
+        for (const note of report.viewing_notes) {
+          add("p", note.method + " · observed " + note.observed_on + (note.reference_date ? " · reference publication " + note.reference_date : ""));
+          add("p", note.comparison_note);
+          link("Viewing-note reference", note.reference_url);
+        }
+      }
+      link("Read the investigation", report.review_url);
+      for (const url of report.references) link("Reference publication",url);
+      if (report.candidate_sources?.length) {
+        const leads=document.createElement("details"), label=document.createElement("summary");
+        label.textContent="Visual candidates for review"; leads.append(label);
+        for (const [i,url] of report.candidate_sources.entries()) {
+          if (!url.startsWith("https://")) continue;
+          const a=document.createElement("a"); a.href=url; a.rel="noopener noreferrer"; a.target="_blank";
+          a.textContent="Candidate "+(i+1); const p=document.createElement("p"); p.append(a); leads.append(p);
+        }
+        host.append(leads);
+      }
+      if (report.match) {
+        if (report.match.query_span && report.match.reference_span) {
+          add("p","Matched intervals · query " + report.match.query_span.join("–") + " s | reference " + report.match.reference_span.join("–") + " s");
+        } else if (report.match.query_ts != null && report.match.reference_ts != null) {
+          add("p","Matched frames · submitted clip " + Number(report.match.query_ts).toFixed(1) + " s | reference " + Number(report.match.reference_ts).toFixed(1) + " s");
+        }
+        link("Visually matched source", report.match.url);
+      }
+      const images = report.frames.length ? report.frames : (report.preview_frame ? [report.preview_frame] : []);
+      const row = document.createElement("div");
+      row.style.cssText = "display:flex;gap:8px;flex-wrap:wrap";
+      for (const [i, uri] of images.entries()) {
+        const figure = document.createElement("figure"); figure.style.cssText = "margin:0;flex:1 1 200px";
+        const img = document.createElement("img"); img.src = uri; img.style.width = "100%";
+        img.alt = i ? "Earlier reference frame" : "Submitted footage frame";
+        const legend=document.createElement("figcaption");legend.textContent=img.alt;
+        figure.append(img,legend);row.append(figure);
+      }
+      host.append(row);
+    }
+
+    let tabClip;
+    $("record-tab").addEventListener("click", async () => {
+      const button = $("record-tab"), submit = $("social-submit"), status = $("social-status");
+      const url = $("social-url").value;
+      button.disabled = submit.disabled = true;
+      let stream;
+      try {
+        stream = await navigator.mediaDevices.getDisplayMedia({
+          video: { displaySurface: "browser", frameRate: { max: 12 }, width: { max: 1280 }, height: { max: 720 } },
+          audio: false, selfBrowserSurface: "exclude", monitorTypeSurfaces: "exclude"
+        });
+        const track = stream.getVideoTracks()[0];
+        if (track?.getSettings().displaySurface !== "browser") throw Error("Select a browser tab to compare the video.");
+        const type = ["video/webm;codecs=vp8", "video/webm", "video/mp4"].find(t => MediaRecorder.isTypeSupported(t));
+        if (!type) throw Error("This browser cannot record a supported video format. You can attach an authorized copy.");
+        const recorder = new MediaRecorder(stream, {mimeType: type, videoBitsPerSecond: 1800000});
+        const chunks = [];
+        const clip = await new Promise((resolve, reject) => {
+          const stop = () => { if (recorder.state === "recording") recorder.stop(); };
+          const timer = setTimeout(stop, 12000);
+          recorder.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
+          recorder.onerror = () => { clearTimeout(timer); reject(Error("The tab recording failed.")); };
+          recorder.onstop = () => { clearTimeout(timer); resolve(new Blob(chunks, {type})); };
+          track.addEventListener("ended", stop, {once: true});
+          recorder.start(500);
+          status.textContent = "Recording up to 12 seconds of video from the tab you selected…";
+        });
+        if (!clip.size || url !== $("social-url").value) throw Error("Recording discarded. Check the link and try again.");
+        tabClip = clip;
+      } catch (error) {
+        status.textContent = error.name === "NotAllowedError" ? "Tab sharing was cancelled or unavailable." : error.message;
+      } finally {
+        stream?.getTracks().forEach(track => track.stop());
+        button.disabled = submit.disabled = false;
+      }
+      if (tabClip) $("social-form").requestSubmit();
+    });
+
+    $("social-form").addEventListener("submit", async event => {
+      event.preventDefault();
+      const button=$("social-submit"), status=$("social-status");
+      button.disabled=true; $("social-result").hidden=true; $("social-capture").hidden=true;
+      try {
+        const data=new FormData();
+        data.set("url",$("social-url").value.trim());
+        data.set("caption",$("social-caption").value);
+        const recorded = tabClip;
+        tabClip = undefined;
+        const file=recorded || $("social-file").files[0];
+        if (file) {
+          if(file.size>100*1024*1024) throw Error("File exceeds 100 MiB.");
+          if (recorded) {
+            data.set("tab_capture", "true");
+            data.set("video", file, "tab-clip");
+          } else data.set("video",file);
+        }
+        status.textContent="Submitting link…";
+        const response=await fetch("/social/queries",{method:"POST",body:data});
+        const job=await response.json();
+        if(!response.ok) throw Error(typeof job.detail==="string"?job.detail:"Invalid submission.");
+        for (;;) {
+          const answer=await fetch("/social/queries/"+job.query_id,{cache:"no-store"});
+          if(!answer.ok) throw Error("Check unavailable or expired.");
+          const state=await answer.json();
+          status.textContent=state.stage || state.status;
+          if(state.status==="complete"){displaySocial(state.report);break;}
+          if(state.status==="failed") throw Error(state.reason);
+          await new Promise(resolve=>setTimeout(resolve,900));
+        }
+      } catch(error){status.textContent=error.message;}
+      finally{button.disabled=false;}
+    });
 
     form.addEventListener("submit", async (event) => {
       event.preventDefault();

@@ -15,10 +15,11 @@ import dateparser
 from dateparser.search import search_dates
 
 from src.db.models import EventCategory
+from src.verification.calendar_dates import claimed_period
 
 _RELATIVE_TERMS = {
     "today", "yesterday", "now", "currently", "just now", "this morning", "tonight",
-    "breaking", "breaking news", "news update",
+    "गत वर्ष", "last year",
     "आज", "भर्खरै", "अहिले", "हिजो", "aaja", "ahile", "bharkharai", "hijo",
 }
 
@@ -27,7 +28,7 @@ _RELATIVE_TERM_MAP = {
     "भर्खरै": "now", "bharkharai": "now",
     "अहिले": "now", "ahile": "now",
     "हिजो": "yesterday", "hijo": "yesterday",
-    "breaking": "today", "breaking news": "today", "news update": "today",
+    "गत वर्ष": "last year",
 }
 
 _DEVANAGARI_DIGITS = str.maketrans("०१२३४५६७८९", "0123456789")
@@ -153,24 +154,9 @@ def _date_settings(reference_ts: datetime) -> dict:
     }
 
 
-def _extract_bs_year_as_utc(text: str) -> datetime | None:
-    """Detect Bikram Sambat (BS) years (2070-2090 BS) in Devanagari or Latin digits
-    and convert approximately to Gregorian UTC (BS - 57 years)."""
-    norm = text.translate(_DEVANAGARI_DIGITS)
-    # Match explicit BS year e.g. '2080 BS', '२०८० साल', or standalone 2075..2089 in Nepali context
-    match = re.search(r"\b(207[5-9]|208[0-9])\s*(?:bs|b\.s\.|साल|मा)?\b", norm, re.IGNORECASE)
-    if match:
-        bs_year = int(match.group(1))
-        # Only treat 2075-2089 as BS if it's > 2077 (since Gregorian is currently ~2026)
-        if bs_year >= 2077:
-            ad_year = bs_year - 57
-            return datetime(ad_year, 7, 1, tzinfo=timezone.utc)
-    return None
-
-
 def _extract_date(
     text: str,
-    reference_ts: datetime,
+    reference_ts: datetime | None,
     *,
     search_embedded: bool = True,
 ) -> datetime | None:
@@ -178,17 +164,33 @@ def _extract_date(
         return None
 
     lowered = text.lower()
+    period = claimed_period(text,reference_ts)
+    if period:
+        if period[0] != period[1]:
+            return None  # Legacy single-day field cannot represent a year interval.
+        return datetime.combine(period[0],datetime.min.time(),tzinfo=timezone.utc)
     for term in _RELATIVE_TERMS:
         # Word-boundary match so "know" does not accidentally match "now".
         if re.search(rf"(?<!\w){re.escape(term)}(?!\w)", lowered):
+            if reference_ts is None:
+                return None
             eng_term = _RELATIVE_TERM_MAP.get(term, term)
             parsed = dateparser.parse(eng_term, settings=_date_settings(reference_ts))
             if parsed:
                 return _as_utc(parsed)
 
-    bs_date = _extract_bs_year_as_utc(text)
-    if bs_date is not None:
-        return bs_date
+    normalized = text.translate(_DEVANAGARI_DIGITS)
+    if re.search(r"(?<![0-9])20[7-9][0-9](?![0-9])", normalized):
+        return None  # A BS year alone does not specify a Gregorian day.
+    if reference_ts is None:
+        full_date = re.search(r"(?<![0-9])((?:19|20)[0-9]{2}-[01][0-9]-[0-3][0-9])(?![0-9])", normalized)
+        if full_date:
+            try:
+                return datetime.fromisoformat(full_date[1]).replace(tzinfo=timezone.utc)
+            except ValueError:
+                return None
+        # Avoid dateparser anchoring a relative/partial date to today's clock.
+        return None
 
     if search_embedded:
         # Captions/OCR often contain dates embedded in a sentence, e.g.
@@ -256,7 +258,7 @@ def extract_claim(
     caption_text: str,
     ocr_text: str,
     transcript_text: str,
-    post_timestamp: datetime,
+    post_timestamp: datetime | None,
 ) -> StructuredClaim:
     claimed_date = (
         _extract_date(caption_text, post_timestamp)

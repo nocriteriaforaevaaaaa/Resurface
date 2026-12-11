@@ -628,14 +628,11 @@ def _process_query(
     )
 
     # --- Claim extraction + VLM Zero-Shot Visual Grounding (Sec 5.11) ---
-    reference_time = (
-        query.post_timestamp or query.submitted_at or datetime.now(timezone.utc)
-    )
     claim = extract_claim(
         caption_text=query.caption_text or "",
         ocr_text=query_ocr_text,
         transcript_text=query_transcript_text,
-        post_timestamp=reference_time,
+        post_timestamp=query.post_timestamp,
     )
     vlm_analysis = analyze_query_visual_semantics(
         query_embeddings, caption_text=query.caption_text
@@ -794,38 +791,7 @@ def _process_query(
             report.warnings.append(warning_msg)
     if forensics.forensic_summary:
         report.explanation = f"{report.explanation} [Forensics: {forensics.forensic_summary}]"
-    # If an older historical video (>30 days old) was reposted with detected forensic
-    # tampering (added text overlay/banner/subtitle or redubbed audio) and had no
-    # explicit date conflict only because the user left the caption blank, reclassify
-    # it as old_video_reposted_as_recent so tampered old reposts are never marked authentic.
-    if (
-        report.label == DecisionLabel.recent_or_correctly_contextualised
-        and verified_video is not None
-        and (forensics.audio_tampering_suspected or forensics.overlay_tampering_suspected)
-        and verified_video.publication_ts is not None
-    ):
-        pub_utc = (
-            verified_video.publication_ts
-            if verified_video.publication_ts.tzinfo is not None
-            else verified_video.publication_ts.replace(tzinfo=timezone.utc)
-        )
-        ref_utc = (
-            reference_time
-            if reference_time.tzinfo is not None
-            else reference_time.replace(tzinfo=timezone.utc)
-        )
-        if abs((ref_utc - pub_utc).total_seconds()) > 30 * 86400:
-            report.label = DecisionLabel.old_video_reposted_as_recent
-            source_name = (
-                verified_video.source.name
-                if verified_video.source is not None
-                else "an archival source"
-            )
-            report.explanation = (
-                f"Matched an earlier video published {pub_utc.date()} by {source_name}, "
-                f"reposted with cross-modal tampering ({', '.join(forensics.manipulation_flags)}). "
-                f"[Forensics: {forensics.forensic_summary}]"
-            )
+    # Overlay and audio flags are diagnostics. A false claim requires a documented contradiction.
     db.add(
         Decision(
             query_id=query.query_id,

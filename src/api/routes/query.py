@@ -1,9 +1,8 @@
 """Query submission + evidence report endpoints (Figure 6.1: UI/API -> ... -> Evidence Report)."""
 from __future__ import annotations
 
-import shutil
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime
 from pathlib import Path
 
 from fastapi import (
@@ -56,6 +55,7 @@ async def submit_query(
     background_tasks: BackgroundTasks,
     caption_text: str = Form(""),
     post_url: str | None = Form(None),
+    original_post_time: datetime | None = Form(None),
     auto_process: bool = Form(True),
     video: UploadFile = File(...),
     db: Session = Depends(get_db),
@@ -76,19 +76,33 @@ async def submit_query(
     query_id = uuid.uuid4()
     safe_name = Path(video.filename or "upload.mp4").name
     dest = settings.query_uploads_dir / f"{query_id}_{safe_name}"
-    with open(dest, "wb") as f:
-        shutil.copyfileobj(video.file, f)
+    size = 0
+    try:
+        with open(dest, "xb") as f:
+            while chunk := video.file.read(1024 * 1024):
+                size += len(chunk)
+                if size > MAX_UPLOAD_BYTES:
+                    raise HTTPException(status_code=413, detail="Upload exceeds the size limit")
+                f.write(chunk)
+    except Exception:
+        dest.unlink(missing_ok=True)
+        raise
 
     query = QueryPost(
         query_id=query_id,
         caption_text=caption_text,
         post_url=post_url,
-        post_timestamp=datetime.now(timezone.utc),
+        post_timestamp=original_post_time,
         video_file_path=str(dest),
         status=ProcessingStatus.pending,
     )
-    db.add(query)
-    db.commit()
+    try:
+        db.add(query)
+        db.commit()
+    except Exception:
+        db.rollback()
+        dest.unlink(missing_ok=True)
+        raise
 
     if auto_process:
         background_tasks.add_task(run_query_pipeline, str(query_id))
@@ -247,7 +261,7 @@ def get_report(query_id: str, db: Session = Depends(get_db)) -> EvidenceReportRe
         transcript_text=tr_row.full_text if tr_row else None,
         transcript_language=tr_row.language if tr_row else None,
         keyframe_count=int(kf_count),
-        post_timestamp=(query_row.post_timestamp or query_row.submitted_at) if query_row else None,
+        post_timestamp=query_row.post_timestamp if query_row else None,
         claimed_date=query_row.claimed_date if query_row else None,
         claimed_location=query_row.claimed_location if query_row else None,
         claimed_event_category=(

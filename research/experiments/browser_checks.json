@@ -1,0 +1,17 @@
+{
+  "results": [
+    {
+      "sample": "RS0003",
+      "verdict": "misleading",
+      "frames": 2,
+      "source_links": 8
+    },
+    {
+      "sample": "RS0030",
+      "verdict": "supported",
+      "frames": 0,
+      "source_links": 4
+    }
+  ],
+  "page_errors": 0
+}

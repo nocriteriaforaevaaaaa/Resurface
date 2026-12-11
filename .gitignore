@@ -44,3 +44,6 @@ logs/
 
 # Docker
 docker-compose.override.yml
+
+# Local research media, publisher HTML, benchmark database and machine features
+data/benchmark_private/
