@@ -1,0 +1,1195 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Disaster map — Resurface</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --page: #f5f4f0;
+      --surface: #fff;
+      --border: #dedbd4;
+      --ink: #252b2e;
+      --muted: #656d70;
+      --accent: #a34a32;
+      --accent-2: #556c64;
+      --map-0: #f0eee7;
+      --map-1: #d7dfbd;
+      --map-2: #a8c9a4;
+      --map-3: #73aaa0;
+      --map-4: #46838e;
+      --map-5: #355f7d;
+      --type-flood: #0072B2;
+      --type-landslide: #E69F00;
+      --type-fire: #D55E00;
+      --type-earthquake: #CC79A7;
+      --type-avalanche: #56B4E9;
+      --type-other: #009E73;
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--ink);
+      background: var(--page);
+    }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 28px 20px 52px; background: var(--page); }
+    a { color: var(--accent); }
+    .shell { width: min(1280px, 100%); margin: 0 auto; }
+    .site-nav { display: flex; gap: 18px; margin-bottom: 26px; font-size: 13px; }
+    .site-nav a { color: var(--muted); text-decoration: none; }
+    .site-nav a:hover, .site-nav a[aria-current="page"] { color: var(--accent); }
+    .site-nav a[aria-current="page"] { font-weight: 700; }
+    header { max-width: 760px; margin-bottom: 22px; }
+    .eyebrow { color: var(--accent-2); font-size: 12px; font-weight: 750; letter-spacing: .12em; text-transform: uppercase; }
+    h1 { margin: 12px 0 8px; font: 500 clamp(32px, 5vw, 48px)/1.1 Georgia, "Times New Roman", serif; letter-spacing: -.025em; }
+    .lede { max-width: 700px; margin: 0; color: var(--muted); font-size: 15px; line-height: 1.65; }
+    .notice { margin: 16px 0 0; padding: 10px 12px; border-left: 3px solid var(--accent-2); background: #e9eee8; font-size: 13px; line-height: 1.5; }
+    .filters { display: flex; flex-wrap: wrap; align-items: end; gap: 14px; margin: 22px 0 16px; padding: 16px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); }
+    .filter { display: grid; gap: 6px; min-width: 132px; }
+    .filter label, .filter > span { font-size: 12px; font-weight: 700; }
+    select { min-height: 38px; padding: 6px 30px 6px 10px; border: 1px solid #c9c4ba; border-radius: 5px; background: #fff; color: var(--ink); font: inherit; }
+    button { min-height: 36px; padding: 6px 10px; border: 1px solid #c9c4ba; border-radius: 5px; background: #fff; color: var(--ink); font: inherit; cursor: pointer; }
+    button:hover { border-color: var(--accent-2); background: #f5f7f4; }
+    select:focus-visible, input:focus-visible, a:focus-visible, button:focus-visible, path:focus-visible { outline: 3px solid #2a6f83; outline-offset: 2px; }
+    [hidden] { display: none !important; }
+    .check-filter { display: flex; align-items: center; gap: 8px; min-height: 38px; color: var(--muted); font-size: 13px; }
+    .filter-summary { margin-left: auto; color: var(--muted); font-size: 12px; }
+    .choice-filter { display: grid; gap: 6px; min-width: 145px; margin: 0; padding: 0; border: 0; }
+    .choice-filter legend { margin-bottom: 6px; font-size: 12px; font-weight: 700; }
+    .choice-options { display: flex; flex-wrap: wrap; gap: 4px; }
+    .choice-options label { display: inline-flex; align-items: center; gap: 5px; min-height: 34px; padding: 5px 8px; border: 1px solid var(--border); border-radius: 5px; color: var(--muted); font-size: 12px; cursor: pointer; }
+    .choice-options label:has(input:checked) { border-color: var(--accent-2); background: #e9eee8; color: var(--ink); font-weight: 700; }
+    .choice-options input { margin: 0; accent-color: var(--accent-2); }
+    .year-excluded { width: 100%; margin: -4px 0 0; color: var(--muted); font-size: 11px; }
+    .range-controls { display: flex; flex-wrap: wrap; align-items: end; gap: 14px; }
+    .summary-line { margin: 0 0 14px; padding: 11px 14px; border-left: 3px solid var(--accent-2); background: #e9eee8; font-size: 14px; font-weight: 650; line-height: 1.5; }
+    #district-map:focus-visible { outline: 3px solid #2a6f83; outline-offset: 3px; }
+    .layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; align-items: start; gap: 16px; }
+    .card { min-width: 0; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); }
+    .map-card { overflow: hidden; }
+    .card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 16px 18px 12px; border-bottom: 1px solid var(--border); }
+    .card-head h2, .side-card h2 { margin: 0; font-size: 16px; }
+    .card-head p { margin: 0; color: var(--muted); font-size: 12px; }
+    .map-wrap { position: relative; padding: 8px 12px 0; }
+    #district-map { display: block; width: 100%; height: auto; max-height: 650px; }
+    .legend { display: flex; flex-wrap: wrap; gap: 9px 16px; padding: 10px 18px 14px; border-top: 1px solid var(--border); color: var(--muted); font-size: 11px; }
+    .legend-item { display: inline-flex; align-items: center; gap: 6px; }
+    .legend-section { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; width: 100%; }
+    .legend-heading { width: 100%; color: var(--ink); font-size: 11px; }
+    .swatch { display: inline-block; width: 18px; height: 13px; border: 1px solid #87908d; border-radius: 2px; }
+    .swatch.zero { background: repeating-linear-gradient(135deg, #f0eee7, #f0eee7 4px, #d0cec6 4px, #d0cec6 5px); }
+    .swatch.one { background: var(--map-1); }
+    .swatch.two { background: var(--map-2); }
+    .swatch.three { background: var(--map-3); }
+    .swatch.four { background: var(--map-4); }
+    .swatch.five { background: var(--map-5); }
+    .type-mark { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 25px; width: 25px; height: 18px; border: 1px solid #3e4a4b; border-radius: 3px; color: #172f39; font-size: 8px; font-style: normal; font-weight: 800; letter-spacing: -.03em; text-shadow: 0 1px #fff; }
+    .type-flood { --type-color: var(--type-flood); background-color: var(--type-color); background-image: repeating-linear-gradient(0deg, transparent 0 4px, #fff 4px 5px); }
+    .type-landslide { --type-color: var(--type-landslide); background-color: var(--type-color); background-image: repeating-linear-gradient(135deg, transparent 0 4px, #fff 4px 5px); }
+    .type-fire { --type-color: var(--type-fire); background-color: var(--type-color); background-image: repeating-linear-gradient(45deg, transparent 0 5px, #fff 5px 6px), repeating-linear-gradient(-45deg, transparent 0 5px, #fff 5px 6px); }
+    .type-earthquake { --type-color: var(--type-earthquake); background-color: var(--type-color); background-image: radial-gradient(#fff 1px, transparent 1.5px); background-size: 6px 6px; }
+    .type-avalanche { --type-color: var(--type-avalanche); background-color: var(--type-color); background-image: repeating-linear-gradient(90deg, transparent 0 4px, #fff 4px 5px); }
+    .type-other { --type-color: var(--type-other); background-color: var(--type-color); background-image: repeating-linear-gradient(45deg, transparent 0 5px, #fff 5px 6px); }
+    .map-controls { position: absolute; top: 14px; right: 16px; z-index: 1; display: flex; flex-wrap: wrap; justify-content: end; gap: 5px; max-width: 100%; }
+    .map-controls button { min-width: 36px; min-height: 34px; padding: 5px 8px; box-shadow: 0 1px 3px #0002; }
+    .map-controls .pan-button[aria-pressed="true"] { border-color: var(--accent-2); background: #e9eee8; font-weight: 700; }
+    .map-instructions { margin: 6px 12px 0; color: var(--muted); font-size: 11px; line-height: 1.45; }
+    .side { display: grid; gap: 16px; }
+    .side-card { padding: 16px; }
+    .side-card > p { margin: 8px 0 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
+    .district-title { margin: 14px 0 4px; font: 500 24px/1.2 Georgia, "Times New Roman", serif; }
+    .district-province { margin: 0; color: var(--muted); font-size: 12px; }
+    .metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 14px 0; }
+    .metric { padding: 10px; border: 1px solid var(--border); border-radius: 5px; background: #fbfaf8; }
+    .metric strong { display: block; font-size: 20px; }
+    .metric span { color: var(--muted); font-size: 11px; }
+    .type-breakdown { display: grid; gap: 7px; margin: 0 0 16px; padding: 0; list-style: none; font-size: 11px; }
+    .type-breakdown li { display: grid; grid-template-columns: minmax(98px, 1fr) minmax(50px, 1.2fr) 22px; align-items: center; gap: 7px; color: var(--muted); }
+    .type-breakdown b { color: var(--ink); }
+    .type-name { display: inline-flex; align-items: center; gap: 6px; }
+    .type-name .type-mark { flex-basis: 24px; width: 24px; height: 17px; }
+    .type-bar { display: block; height: 8px; overflow: hidden; border-radius: 4px; background: #eeece7; }
+    .type-bar-fill { display: block; height: 100%; min-width: 0; border-right: 1px solid #25373c; }
+    .ranked-list { display: grid; gap: 5px; margin: 12px 0 0; padding: 0; list-style: none; }
+    .ranked-list button { display: grid; grid-template-columns: 25px 1fr auto; align-items: center; width: 100%; min-height: 40px; text-align: left; }
+    .ranked-list button[aria-pressed="true"] { border-color: var(--accent-2); background: #e9eee8; }
+    .rank-number { color: var(--muted); font-size: 11px; font-weight: 750; }
+    .rank-name { font-size: 12px; }
+    .rank-count { color: var(--muted); font-size: 11px; white-space: nowrap; }
+    .event-list { display: grid; gap: 9px; margin: 12px 0 0; padding: 0; list-style: none; }
+    .event-item { padding: 10px 0 0; border-top: 1px solid var(--border); }
+    .event-item strong { display: block; font-size: 13px; line-height: 1.4; }
+    .event-meta { margin-top: 4px; color: var(--muted); font-size: 11px; line-height: 1.5; }
+    .video-links { display: flex; flex-wrap: wrap; gap: 5px 10px; margin-top: 5px; font-size: 11px; }
+    .video-links a { overflow-wrap: anywhere; }
+    .empty { margin: 12px 0 0 !important; padding: 11px; border: 1px dashed #b5b5ad; border-radius: 5px; color: var(--muted); background: #f5f4f0; font-size: 12px; }
+    .unplaced-number { display: inline-block; min-width: 28px; margin: 12px 0 2px; color: var(--accent); font-size: 24px; font-weight: 750; }
+    #status { margin: 10px 18px; color: var(--muted); font-size: 12px; }
+    .error { padding: 12px; border: 1px solid #b94a48; border-radius: 5px; color: #842d2b; background: #fff5f4; }
+    .source-note { margin: 16px 0 0; color: var(--muted); font-size: 11px; line-height: 1.55; }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+
+    @media (max-width: 900px) {
+      .layout { grid-template-columns: minmax(0, 1fr) 300px; }
+    }
+    @media (max-width: 740px) {
+      body { padding: 20px 12px 36px; }
+      .layout { grid-template-columns: 1fr; }
+      .side { grid-template-columns: 1fr; }
+      .filter-summary { width: 100%; margin-left: 0; }
+      .map-wrap { padding: 4px 2px 0; }
+      .district-label { font-size: 9px; }
+      .card-head { align-items: start; flex-direction: column; }
+      .map-controls { top: 8px; right: 8px; }
+      .map-controls button { min-width: 34px; padding: 4px 6px; }
+    }
+    @media (max-width: 420px) {
+      .filters { gap: 10px; padding: 12px; }
+      .filter { flex: 1 1 125px; }
+      .check-filter { width: 100%; }
+      .legend { gap: 8px 10px; padding-inline: 12px; }
+      .district-label { font-size: 8px; }
+      .choice-filter { min-width: 100%; }
+      .choice-options { gap: 3px; }
+      .choice-options label { min-height: 32px; padding: 4px 6px; }
+      .map-controls { max-width: calc(100% - 12px); }
+    }
+  </style>
+  <style>
+    :root {
+      color-scheme: light;
+      --page: #f4f5f2;
+      --surface: #fff;
+      --surface-soft: #f8faf8;
+      --surface-raised: #fff;
+      --surface-note: #edf2ee;
+      --border: #dce3df;
+      --border-strong: #c5d0ca;
+      --ink: #24302d;
+      --muted: #5e6b66;
+      --muted-soft: #78847e;
+      --accent: #a34a32;
+      --accent-2: #526a62;
+      --focus: #226f84;
+      --shadow: rgba(31, 47, 40, .07);
+      --shadow-strong: rgba(31, 47, 40, .12);
+      --map-background: #f8faf8;
+      --map-compact-land: #e8eeeb;
+      --map-count-0: #e8eef0;
+      --map-count-1: #d2e0e4;
+      --map-count-2: #b7cdd3;
+      --map-count-3: #92b3bd;
+      --map-count-4: #668e9a;
+      --map-count-5: #3e6679;
+      --map-no-data: #f3f1eb;
+      --map-no-data-stripe: #d8d4c8;
+      --map-district-border: #e3eae7;
+      --map-province-outline: #586c67;
+      --map-country-shadow: rgba(34, 48, 42, .16);
+      --map-hover-halo: rgba(36, 48, 45, .42);
+      --map-hover-accent: #f9fcfb;
+      --map-label: #1d2b2d;
+      --map-province-label: #586c67;
+      --map-label-on-dark: #fff;
+      --map-label-type: #fff;
+      --map-label-halo: rgba(250, 252, 250, .92);
+      --map-label-dark-halo: rgba(25, 39, 39, .78);
+      --map-type-pattern-mark: #f8fbf9;
+      --selection-accent: #c000ff;
+      --selection-halo: #fff;
+      --type-mark-border: rgba(20, 34, 34, .28);
+      --error-border: #bd6158;
+      --error-text: #8d382f;
+      --error-background: #fff4f1;
+      --tooltip-surface: #fff;
+      --tooltip-shadow: rgba(25, 40, 35, .18);
+      --control-track: #f1f4f1;
+      --type-flood: #316a86;
+      --type-landslide: #8a641d;
+      --type-fire: #a64f40;
+      --type-earthquake: #805f7d;
+      --type-avalanche: #4d7f90;
+      --type-other: #477258;
+      --type-mark-ink: #fff;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        color-scheme: dark;
+        --page: #111816;
+        --surface: #18211e;
+        --surface-soft: #1d2925;
+        --surface-raised: #202c28;
+        --surface-note: #202b26;
+        --border: #2b3a35;
+        --border-strong: #42534c;
+        --ink: #e8eeeb;
+        --muted: #aab7b1;
+        --muted-soft: #87958e;
+        --accent: #e0a08a;
+        --accent-2: #9db2a7;
+        --focus: #8ecbe2;
+        --shadow: rgba(0, 0, 0, .2);
+        --shadow-strong: rgba(0, 0, 0, .32);
+        --map-background: #121b18;
+        --map-compact-land: #27332e;
+        --map-count-0: #e2eaec;
+        --map-count-1: #c6d8dd;
+        --map-count-2: #a6c3cc;
+        --map-count-3: #80a8b5;
+        --map-count-4: #5e8b9a;
+        --map-count-5: #3e6679;
+        --map-no-data: #29342f;
+        --map-no-data-stripe: #3b4842;
+        --map-district-border: #34443e;
+        --map-province-outline: #81938a;
+        --map-country-shadow: rgba(0, 0, 0, .48);
+        --map-hover-halo: rgba(0, 0, 0, .68);
+        --map-hover-accent: #e0e9e4;
+        --map-label: #1d2926;
+        --map-province-label: #aab7b1;
+        --map-label-on-dark: #f5f8f6;
+        --map-label-type: #17211d;
+        --map-label-halo: rgba(246, 250, 248, .9);
+        --map-label-dark-halo: rgba(17, 26, 23, .86);
+        --map-type-pattern-mark: #17211d;
+        --selection-halo: #f7faf8;
+        --type-mark-border: rgba(235, 243, 238, .28);
+        --error-border: #bf776e;
+        --error-text: #f0c2ba;
+        --error-background: #35221f;
+        --tooltip-surface: #202c28;
+        --tooltip-shadow: rgba(0, 0, 0, .42);
+        --control-track: #222e29;
+        --type-flood: #76b5d0;
+        --type-landslide: #d6b05e;
+        --type-fire: #e58773;
+        --type-earthquake: #c59bc3;
+        --type-avalanche: #77c4d1;
+        --type-other: #85bb94;
+        --type-mark-ink: #17211d;
+      }
+    }
+
+    body { padding: 30px 22px 56px; }
+    a { text-underline-offset: 3px; }
+    .shell { width: min(1440px, 100%); }
+    .site-nav { align-items: center; gap: 8px; margin-bottom: 30px; font-size: 12px; }
+    .site-nav a { padding: 7px 10px; border-radius: 7px; transition: background-color 180ms ease, color 180ms ease; }
+    .site-nav a:hover { background: var(--surface-soft); color: var(--ink); }
+    .site-nav a[aria-current="page"] { color: var(--accent); background: var(--surface-note); }
+    header { max-width: 800px; margin-bottom: 24px; }
+    .eyebrow { font-size: 10px; font-weight: 700; letter-spacing: .16em; }
+    h1 { margin: 13px 0 10px; font-size: clamp(34px, 4.3vw, 52px); line-height: 1.05; letter-spacing: -.03em; }
+    .lede { max-width: 720px; font-size: 15px; }
+    .notice { display: flex; align-items: center; gap: 9px; margin-top: 18px; padding: 10px 13px; border: 1px solid var(--border); border-left: 3px solid var(--accent-2); border-radius: 8px; background: var(--surface-note); color: var(--ink); font-size: 12px; }
+    .notice svg { flex: 0 0 16px; width: 16px; height: 16px; color: var(--accent-2); }
+    .filters { align-items: end; gap: 12px 16px; margin: 22px 0 14px; padding: 16px; border-radius: 12px; box-shadow: 0 2px 8px var(--shadow); }
+    .filter { flex: 0 1 176px; min-width: 0; gap: 6px; }
+    .filter label, .filter > span, .choice-filter legend { color: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+    select { width: 100%; min-width: 0; min-height: 40px; padding: 7px 32px 7px 11px; border-color: var(--border-strong); border-radius: 8px; background: var(--surface); color: var(--ink); font-size: 13px; }
+    button { padding: 7px 11px; border-color: var(--border-strong); border-radius: 8px; background: var(--surface); transition: border-color 180ms ease, background-color 180ms ease, box-shadow 180ms ease, transform 180ms ease; }
+    button:hover { border-color: var(--accent-2); background: var(--surface-soft); }
+    button:active { transform: translateY(1px); }
+    select:focus-visible, input:focus-visible, a:focus-visible, button:focus-visible, path:focus-visible { outline-color: var(--focus); }
+    .filter-summary { margin-left: auto; color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; text-align: right; }
+    .choice-filter { min-width: 0; gap: 6px; }
+    .choice-filter legend { margin-bottom: 0; }
+    .choice-options { flex-wrap: nowrap; gap: 3px; padding: 3px; border: 1px solid var(--border); border-radius: 9px; background: var(--control-track); }
+    .choice-options label { position: relative; justify-content: center; min-height: 32px; padding: 5px 10px; border-color: transparent; border-radius: 6px; font-size: 12px; white-space: nowrap; transition: background-color 180ms ease, color 180ms ease, box-shadow 180ms ease; }
+    .choice-options label:has(input:checked) { border-color: var(--border); background: var(--surface-raised); color: var(--ink); box-shadow: 0 1px 2px var(--shadow); }
+    .choice-options label:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; }
+    .choice-options input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+    .year-excluded { margin: 0; padding-top: 8px; border-top: 1px solid var(--border); color: var(--muted-soft); font-size: 10px; }
+    .range-controls { gap: 12px; }
+    .summary-line { position: relative; margin: 0 0 16px; padding: 12px 15px 12px 17px; border: 1px solid var(--border); border-left: 3px solid var(--accent-2); border-radius: 9px; background: var(--surface-note); color: var(--ink); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .summary-line.loading-summary { min-height: 44px; }
+    .summary-skeleton, .status-skeleton { display: block; border-radius: 99px; background: linear-gradient(90deg, var(--border) 20%, var(--surface-soft) 45%, var(--border) 70%); background-size: 220% 100%; animation: shimmer 1.4s ease-in-out infinite; }
+    .summary-skeleton { width: min(460px, 88%); height: 12px; margin: 4px 0; }
+    .layout { grid-template-columns: minmax(0, 1.65fr) minmax(300px, .82fr); gap: 18px; }
+    .card { border-radius: 13px; box-shadow: 0 3px 14px var(--shadow); }
+    .card-head { align-items: baseline; gap: 14px; padding: 16px 19px 13px; }
+    .card-head h2, .side-card h2 { display: flex; align-items: center; gap: 9px; margin: 0; font-size: 14px; font-weight: 700; letter-spacing: -.01em; }
+    .card-head h2 svg, .side-card h2 svg { flex: 0 0 17px; width: 17px; height: 17px; color: var(--accent-2); }
+    .card-head p { color: var(--muted); font-size: 11px; text-align: right; }
+    .map-wrap { padding: 8px 14px 0; background: var(--map-background); }
+    #district-map { max-height: 650px; }
+    .legend { display: grid; gap: 14px; padding: 14px 18px 16px; background: var(--surface); font-size: 11px; }
+    .legend-section { gap: 8px 14px; }
+    .legend-heading { color: var(--muted); font-size: 9px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+    .count-scale { display: grid; grid-template-columns: auto minmax(100px, 1fr) auto; align-items: center; gap: 9px; width: min(430px, 100%); color: var(--ink); font-size: 10px; font-variant-numeric: tabular-nums; }
+    .count-gradient { height: 9px; border: 1px solid var(--border); border-radius: 99px; background: linear-gradient(90deg, var(--map-count-0), var(--map-count-1) 20%, var(--map-count-2) 40%, var(--map-count-3) 60%, var(--map-count-4) 80%, var(--map-count-5)); }
+    .count-step-labels { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; width: min(430px, 100%); color: var(--muted); font-size: 9px; text-align: center; font-variant-numeric: tabular-nums; }
+    .no-data-key { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; color: var(--muted); font-size: 10px; }
+    .swatch { width: 18px; height: 12px; border-color: var(--border-strong); border-radius: 3px; }
+    .swatch.no-data { background: repeating-linear-gradient(135deg, var(--map-no-data), var(--map-no-data) 4px, var(--map-no-data-stripe) 4px, var(--map-no-data-stripe) 5px); }
+    .type-mark { border-color: var(--type-mark-border); border-radius: 4px; color: var(--type-mark-ink); }
+    .type-flood { background-image: repeating-linear-gradient(0deg, transparent 0 4px, var(--map-type-pattern-mark) 4px 5px); }
+    .type-landslide { background-image: repeating-linear-gradient(135deg, transparent 0 4px, var(--map-type-pattern-mark) 4px 5px); }
+    .type-fire { background-image: repeating-linear-gradient(45deg, transparent 0 5px, var(--map-type-pattern-mark) 5px 6px), repeating-linear-gradient(-45deg, transparent 0 5px, var(--map-type-pattern-mark) 5px 6px); }
+    .type-earthquake { background-image: radial-gradient(var(--map-type-pattern-mark) 1px, transparent 1.5px); }
+    .type-avalanche { background-image: repeating-linear-gradient(90deg, transparent 0 4px, var(--map-type-pattern-mark) 4px 5px); }
+    .type-other { background-image: repeating-linear-gradient(45deg, transparent 0 5px, var(--map-type-pattern-mark) 5px 6px); }
+    .map-controls { top: 13px; right: 18px; z-index: 2; gap: 5px; max-width: calc(100% - 24px); }
+    .map-controls button { display: inline-flex; align-items: center; justify-content: center; min-width: 34px; min-height: 34px; padding: 5px 8px; border-color: var(--border); background: var(--surface-raised); box-shadow: 0 2px 6px var(--shadow); }
+    .map-controls button svg { width: 15px; height: 15px; }
+    .map-controls .pan-button { gap: 6px; }
+    .map-controls .pan-button[aria-pressed="true"] { border-color: var(--accent-2); background: var(--surface-note); color: var(--ink); }
+    .map-instructions { margin: 8px 16px 10px; color: var(--muted-soft); font-size: 10px; }
+    .map-tooltip { position: absolute; z-index: 3; width: min(260px, calc(100% - 20px)); padding: 10px 12px; border: 1px solid var(--border); border-radius: 9px; background: var(--tooltip-surface); color: var(--ink); box-shadow: 0 7px 24px var(--tooltip-shadow); pointer-events: none; }
+    .map-tooltip::after { position: absolute; left: calc(50% - 6px); bottom: -7px; width: 11px; height: 11px; border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); background: var(--tooltip-surface); content: ""; transform: rotate(45deg); }
+    .map-tooltip[data-side="bottom"]::after { top: -7px; bottom: auto; border: 0; border-left: 1px solid var(--border); border-top: 1px solid var(--border); }
+    .tooltip-title { display: block; font-size: 12px; font-weight: 700; }
+    .tooltip-count { display: block; margin-top: 3px; color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+    .tooltip-stack { display: flex; height: 6px; overflow: hidden; margin-top: 8px; border-radius: 99px; background: var(--surface-soft); }
+    .tooltip-segment { min-width: 0; }
+    .tooltip-types { display: flex; flex-wrap: wrap; gap: 4px 9px; margin-top: 6px; color: var(--muted); font-size: 9px; }
+    .tooltip-type { white-space: nowrap; }
+    .tooltip-type-dot { display: inline-block; width: 6px; height: 6px; margin-right: 4px; border-radius: 50%; }
+    .side { gap: 14px; }
+    .side-card { padding: 16px; }
+    .side-card > p { margin-top: 8px; color: var(--muted); font-size: 11px; }
+    .district-title { margin: 16px 0 4px; font-size: 25px; line-height: 1.16; letter-spacing: -.02em; }
+    .district-province { font-size: 11px; }
+    .metrics { gap: 8px; margin: 14px 0; }
+    .metric { padding: 11px 12px; border-radius: 9px; background: var(--surface-soft); }
+    .metric strong { color: var(--ink); font-size: 25px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+    .metric span { display: block; margin-top: 4px; color: var(--muted); font-size: 10px; line-height: 1.4; }
+    .metric.video-metric { display: flex; align-items: baseline; gap: 9px; margin-top: 14px; padding: 10px 0 0; border: 0; border-top: 1px solid var(--border); border-radius: 0; background: transparent; }
+    .metric.video-metric strong { font-size: 17px; }
+    .metric.video-metric span { margin-top: 0; }
+    .type-breakdown { gap: 7px; font-size: 10px; }
+    .type-breakdown li { grid-template-columns: minmax(100px, 1fr) minmax(50px, 1.15fr) 22px; gap: 8px; }
+    .type-breakdown b { color: var(--ink); font-variant-numeric: tabular-nums; text-align: right; }
+    .type-name .type-mark { flex-basis: 22px; width: 22px; height: 16px; }
+    .type-bar { height: 6px; border-radius: 99px; background: var(--control-track); }
+    .type-bar-fill { border: 0; border-radius: inherit; }
+    .ranked-list { gap: 4px; margin-top: 11px; }
+    .ranked-list button { grid-template-columns: 23px minmax(0, 1fr) auto; grid-template-rows: auto 3px; align-items: center; column-gap: 8px; min-height: 43px; padding: 7px 9px; border-color: transparent; background: transparent; text-align: left; }
+    .ranked-list button:hover { border-color: var(--border); background: var(--surface-soft); box-shadow: 0 2px 7px var(--shadow); transform: translateY(-1px); }
+    .ranked-list button[aria-pressed="true"] { border-color: var(--accent-2); background: var(--surface-note); }
+    .rank-number { grid-row: 1 / 3; color: var(--muted-soft); font-size: 10px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .rank-name { grid-column: 2; grid-row: 1; overflow: hidden; font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+    .rank-count { grid-column: 3; grid-row: 1; color: var(--muted); font-size: 10px; font-variant-numeric: tabular-nums; }
+    .rank-bar { grid-column: 2 / 4; grid-row: 2; display: block; height: 3px; overflow: hidden; border-radius: 99px; background: var(--control-track); }
+    .rank-bar-fill { display: block; height: 100%; border-radius: inherit; background: var(--accent-2); }
+    .event-list { gap: 0; margin-top: 11px; }
+    .event-item { padding: 11px 0; }
+    .event-item strong { font-size: 12px; }
+    .event-row-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 8px; margin-top: 5px; color: var(--muted); font-size: 10px; }
+    .event-type-label { display: inline-flex; align-items: center; gap: 5px; }
+    .event-type-dot { width: 7px; height: 7px; border: 1px solid var(--border-strong); border-radius: 50%; background: var(--type-color); }
+    .approx-tag { padding: 1px 5px; border: 1px solid var(--border); border-radius: 4px; color: var(--muted); font-size: 8px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
+    .event-uncertain { color: var(--accent); font-size: 9px; font-weight: 700; }
+    .event-meta { color: var(--muted); font-size: 10px; }
+    .video-links { gap: 5px 10px; margin-top: 6px; font-size: 10px; }
+    .empty { display: flex; align-items: flex-start; gap: 9px; padding: 12px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface-soft); font-size: 11px; line-height: 1.5; }
+    .empty svg { flex: 0 0 17px; width: 17px; height: 17px; color: var(--muted-soft); }
+    .empty p { margin: 0; }
+    .unplaced-number { margin: 14px 0 2px; font-size: 30px; font-weight: 650; line-height: 1; font-variant-numeric: tabular-nums; }
+    #status { font-size: 10px; }
+    #status.loading-state { display: flex; align-items: center; gap: 8px; min-height: 26px; }
+    .status-skeleton { width: min(300px, 70%); height: 9px; }
+    .error { border-color: var(--error-border); color: var(--error-text); background: var(--error-background); }
+    #district-map:focus-visible { outline-color: var(--focus); }
+    .source-note { margin-top: 18px; color: var(--muted-soft); font-size: 10px; }
+    @keyframes shimmer { to { background-position: -220% 0; } }
+
+    @media (max-width: 1080px) {
+      .layout { grid-template-columns: minmax(0, 1.4fr) minmax(270px, .9fr); }
+      .filters { gap: 12px; }
+      .filter { flex-basis: 155px; }
+    }
+    @media (max-width: 820px) {
+      body { padding: 22px 16px 40px; }
+      .layout { grid-template-columns: 1fr; }
+      .side { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+      .side-card:last-child { grid-column: 1 / -1; }
+      .filters { align-items: stretch; }
+      .filter { flex: 1 1 150px; }
+      .card-head { align-items: flex-start; }
+      .map-wrap { padding-inline: 10px; }
+    }
+    @media (max-width: 520px) {
+      body { padding: 16px 12px 32px; }
+      .site-nav { margin-bottom: 22px; }
+      header { margin-bottom: 18px; }
+      h1 { font-size: clamp(32px, 10vw, 40px); }
+      .lede { font-size: 13px; line-height: 1.55; }
+      .notice { align-items: flex-start; margin-top: 14px; padding: 9px 10px; font-size: 11px; }
+      .filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 10px; margin-top: 18px; padding: 12px; }
+      .filter { min-width: 0; }
+      .filter label, .filter > span, .choice-filter legend { font-size: 9px; }
+      select { min-width: 0; padding-inline: 8px 26px; font-size: 12px; }
+      .choice-filter { min-width: 0; }
+      .choice-options { flex-wrap: wrap; }
+      .choice-options label { min-height: 32px; padding-inline: 7px; font-size: 11px; }
+      .filter-summary, .year-excluded { grid-column: 1 / -1; width: auto; margin: 0; text-align: left; }
+      .filter-summary { margin-top: -3px; }
+      .summary-line { margin-bottom: 12px; padding: 10px 12px; font-size: 12px; }
+      .layout { gap: 12px; }
+      .side { grid-template-columns: 1fr; gap: 12px; }
+      .side-card:last-child { grid-column: auto; }
+      .card-head { flex-direction: column; gap: 5px; padding: 13px 14px 11px; }
+      .card-head p { text-align: left; }
+      .map-wrap { padding: 4px 4px 0; }
+      .map-controls { top: 8px; right: 8px; gap: 4px; }
+      .map-controls button { min-width: 32px; min-height: 32px; padding: 4px 6px; }
+      .map-controls .pan-button { padding-inline: 8px; }
+      .map-instructions { margin: 7px 12px 9px; }
+      .legend { gap: 12px; padding: 12px 13px 14px; }
+      .legend-section { gap: 8px 10px; }
+      .no-data-key { margin-left: 0; }
+      .side-card { padding: 14px; }
+      .type-breakdown li { grid-template-columns: minmax(96px, 1fr) minmax(45px, 1fr) 20px; gap: 6px; }
+      .map-tooltip { width: min(245px, calc(100% - 16px)); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <nav class="site-nav" aria-label="Primary">
+      <a href="/">Video checker</a>
+      <a href="/map" aria-current="page">Disaster map</a>
+    </nav>
+    <header>
+      <div class="eyebrow">Resurface · Verified video archive</div>
+      <h1>Disasters across Nepal’s districts</h1>
+      <p class="lede">Explore verified disaster events in our video archive by district, province, event type, and year. Select an area to see its events and source videos.</p>
+      <p class="notice">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7v4M8 4.7v.2" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.5"/></svg>
+        <span>Counts reflect verified videos in our dataset, not total disaster frequency.</span>
+      </p>
+    </header>
+
+    <section class="filters" aria-label="Map filters">
+      <div class="filter">
+        <label for="type-filter">Event type</label>
+        <select id="type-filter">
+          <option value="all">All types</option>
+          <option value="flood">Flood</option>
+          <option value="landslide">Landslide</option>
+          <option value="fire">Fire</option>
+          <option value="earthquake">Earthquake</option>
+          <option value="avalanche">Avalanche</option>
+          <option value="other">Other (incl. plane crashes)</option>
+        </select>
+      </div>
+      <div class="filter">
+        <label for="year-mode">Year</label>
+        <select id="year-mode">
+          <option value="all">All years</option>
+          <option value="single">Single year</option>
+          <option value="range">Year range</option>
+          <option value="undated">Undated only</option>
+        </select>
+      </div>
+      <div class="filter" id="single-year-control" hidden>
+        <label for="single-year">Choose year</label>
+        <select id="single-year"></select>
+      </div>
+      <div class="range-controls" id="year-range-controls" hidden>
+        <div class="filter">
+          <label for="year-from">From year</label>
+          <select id="year-from"></select>
+        </div>
+        <div class="filter">
+          <label for="year-to">To year</label>
+          <select id="year-to"></select>
+        </div>
+      </div>
+      <fieldset class="choice-filter">
+        <legend>Map view</legend>
+        <div class="choice-options">
+          <label><input type="radio" name="view-mode" value="count" checked> Count</label>
+          <label><input type="radio" name="view-mode" value="type"> Main type</label>
+        </div>
+      </fieldset>
+      <fieldset class="choice-filter">
+        <legend>Show</legend>
+        <div class="choice-options">
+          <label><input type="radio" name="region-level" value="district" checked> Districts</label>
+          <label><input type="radio" name="region-level" value="province"> Provinces</label>
+        </div>
+      </fieldset>
+      <div class="filter-summary" id="filter-summary" aria-live="polite"></div>
+      <p class="year-excluded" id="year-excluded" aria-live="polite"></p>
+    </section>
+    <p class="summary-line loading-summary" id="summary-line" role="status" aria-live="polite">
+      <span class="sr-only">Loading summary…</span>
+      <span class="summary-skeleton" aria-hidden="true"></span>
+    </p>
+
+    <div class="layout">
+      <section class="card map-card" aria-labelledby="map-heading">
+        <div class="card-head">
+          <h2 id="map-heading">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3.5 5.5 2l5 2 3.5-1.5v10L10.5 14l-5-2L2 13.5zM5.5 2v10M10.5 4v10" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="1.4"/></svg>
+            <span id="map-heading-label">Events by district</span>
+          </h2>
+          <p id="map-help">Select a district for its details. Province outlines remain visible.</p>
+        </div>
+        <div class="map-wrap">
+          <div class="map-controls" role="group" aria-label="Map navigation">
+            <button type="button" id="zoom-in" aria-label="Zoom in"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.7"/></svg></button>
+            <button type="button" id="zoom-out" aria-label="Zoom out"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.7"/></svg></button>
+            <button type="button" id="zoom-reset" aria-label="Reset map zoom"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6a5.5 5.5 0 1 1-.2 3M3 2v4h4" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.4"/></svg><span class="sr-only">Reset</span></button>
+            <button type="button" id="pan-mode" class="pan-button" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 8h10M9 4.5 12.5 8 9 11.5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.4"/></svg><span>Pan map</span></button>
+          </div>
+          <svg id="district-map" viewBox="0 0 860 620" role="group" aria-labelledby="map-heading map-description">
+            <desc id="map-description">Interactive map of Nepal’s districts and provinces.</desc>
+          </svg>
+          <div id="map-tooltip" class="map-tooltip" role="tooltip" aria-hidden="true" hidden></div>
+        </div>
+        <p class="map-instructions" id="map-instructions">Use the zoom buttons or focus the map and press +, -, 0 or arrow keys to zoom, reset, and pan. Turn on Pan map to drag.</p>
+        <div class="legend" aria-label="Map legend">
+          <div class="legend-section" id="count-legend">
+            <strong class="legend-heading">Event count · per district or province</strong>
+            <div class="count-scale" role="img" aria-label="Count scale from zero events through ten or more events">
+              <span>0</span><span class="count-gradient" aria-hidden="true"></span><span>10+</span>
+            </div>
+            <div class="count-step-labels" aria-hidden="true">
+              <span>0</span><span>1</span><span>2</span><span>3–4</span><span>5–9</span><span>10+</span>
+            </div>
+            <span class="legend-item no-data-key"><i class="swatch no-data" aria-hidden="true"></i>No data</span>
+          </div>
+          <div class="legend-section" id="type-legend">
+            <strong class="legend-heading" id="type-legend-heading">Event types · color, pattern and abbreviation</strong>
+            <span class="legend-item"><i class="type-mark type-flood" aria-hidden="true">FL</i>Flood</span>
+            <span class="legend-item"><i class="type-mark type-landslide" aria-hidden="true">LS</i>Landslide</span>
+            <span class="legend-item"><i class="type-mark type-fire" aria-hidden="true">FI</i>Fire</span>
+            <span class="legend-item"><i class="type-mark type-earthquake" aria-hidden="true">EQ</i>Earthquake</span>
+            <span class="legend-item"><i class="type-mark type-avalanche" aria-hidden="true">AV</i>Avalanche</span>
+            <span class="legend-item"><i class="type-mark type-other" aria-hidden="true">OT</i>Other</span>
+          </div>
+        </div>
+        <p id="status" class="loading-state" role="status" aria-live="polite">
+          <span class="sr-only">Loading map data…</span>
+          <span class="status-skeleton" aria-hidden="true"></span>
+        </p>
+      </section>
+
+      <aside class="side">
+        <section class="card side-card" aria-labelledby="rank-heading">
+          <h2 id="rank-heading">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 12.5h10M3 8.5h7M3 4.5h4" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.5"/><circle cx="12" cy="4.5" r="1.2" fill="currentColor"/></svg>
+            <span id="rank-heading-label">Most affected districts</span>
+          </h2>
+          <ol id="ranked-list" class="ranked-list"></ol>
+        </section>
+        <section class="card side-card" aria-labelledby="district-heading">
+          <h2 id="district-heading">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 14s4.5-4.1 4.5-8A4.5 4.5 0 0 0 3.5 6c0 3.9 4.5 8 4.5 8z" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="8" cy="6" r="1.4" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>
+            <span id="district-heading-label">District details</span>
+          </h2>
+          <div id="district-detail">
+            <div class="empty">
+              <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.8" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M8 7v3M8 4.7v.2" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.3"/></svg>
+              <p><span class="sr-only">Loading district details…</span><span class="status-skeleton" aria-hidden="true"></span></p>
+            </div>
+          </div>
+        </section>
+        <section class="card side-card" aria-labelledby="unplaced-heading">
+          <h2 id="unplaced-heading">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M2.5 8h11M8 2c1.7 1.7 2.4 3.7 2.4 6S9.7 12.3 8 14M8 2C6.3 3.7 5.6 5.7 5.6 8S6.3 12.3 8 14" fill="none" stroke="currentColor" stroke-width="1.1"/></svg>
+            <span>Nationwide / unspecified</span>
+          </h2>
+          <p>Events that could not be placed on a district are listed here, not on the map.</p>
+          <strong id="unplaced-count" class="unplaced-number">—</strong>
+          <span class="event-meta">matching events</span>
+          <div id="unplaced-list"></div>
+        </section>
+      </aside>
+    </div>
+    <p class="source-note">District boundaries: UN OCHA Field Information Services, Nepal COD-AB (2024 boundaries; 77 districts), sourced from Nepal’s Survey Department and the UN Resident Coordinator’s Office. Licensed under CC BY 3.0 IGO.</p>
+  </main>
+
+  <script src="/disaster-map/component.js"></script>
+  <script>
+    (() => {
+      const $ = (id) => document.getElementById(id);
+      const svg = $("district-map");
+      const TYPE_VISUALS = window.DisasterMap.typeVisuals;
+      const TYPE_ORDER = Object.keys(TYPE_VISUALS);
+      let data;
+      let eventById;
+      let videoByEvent;
+      let provinceByDistrict;
+      let districtsByProvince;
+      let eventsByDistrict;
+      let eventsByProvince;
+      let selectedDistrict = null;
+      let selectedProvince = null;
+      let highlightedDistricts = [];
+      let districtMap;
+      let viewMode = "count";
+      let level = "district";
+
+      const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      })[char]);
+
+      const renderEmptyState = (message) => `
+        <div class="empty">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.8" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M5.5 8h5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.3"/></svg>
+          <p>${escapeHtml(message)}</p>
+        </div>`;
+
+      const safeVideoUrl = (value) => {
+        try {
+          const url = new URL(value);
+          return url.protocol === "https:" ? url.href : null;
+        } catch {
+          return null;
+        }
+      };
+
+      const matchesYear = (event) => {
+        const mode = $("year-mode").value;
+        if (mode === "all") return true;
+        if (mode === "undated") return !Number.isInteger(event.year);
+        if (!Number.isInteger(event.year)) return false;
+        if (mode === "single") return event.year === Number($("single-year").value);
+        return event.year >= Number($("year-from").value)
+          && event.year <= Number($("year-to").value);
+      };
+
+      const matchesEvent = (event, includeType = true) => {
+        const type = $("type-filter").value;
+        return matchesYear(event) && (!includeType || type === "all" || event.type === type);
+      };
+
+      const eventsForRegion = (name, regionLevel = level, includeType = true) => {
+        const events = regionLevel === "province"
+          ? eventsByProvince.get(name)
+          : eventsByDistrict.get(name);
+        return (events || []).filter((event) => matchesEvent(event, includeType));
+      };
+
+      const eventTypeCounts = (events) => {
+        const counts = Object.fromEntries(TYPE_ORDER.map((type) => [type, 0]));
+        events.forEach((event) => {
+          if (Object.hasOwn(counts, event.type)) counts[event.type] += 1;
+        });
+        return counts;
+      };
+
+      const mainType = (events) => {
+        const counts = eventTypeCounts(events);
+        let bestType = null;
+        let bestCount = 0;
+        TYPE_ORDER.forEach((type) => {
+          if (counts[type] > bestCount) {
+            bestType = type;
+            bestCount = counts[type];
+          }
+        });
+        return bestType;
+      };
+
+      const videoIsInRegion = (video, name, regionLevel) => {
+        if (regionLevel === "district") return video.districts.includes(name);
+        return video.districts.some((district) => provinceByDistrict.get(district) === name);
+      };
+
+      const videosForRegionEvent = (event, name, regionLevel) =>
+        (videoByEvent.get(event.event_id) || []).filter((video) =>
+          videoIsInRegion(video, name, regionLevel)
+        );
+
+      const videoCountForRegion = (events, name, regionLevel) => {
+        const videos = new Set();
+        events.forEach((event) => {
+          videosForRegionEvent(event, name, regionLevel).forEach((video) => {
+            videos.add(video.video_url || `${video.event_id}:${video.video_title}`);
+          });
+        });
+        return videos.size;
+      };
+
+      const eventYear = (event) => {
+        if (!Number.isInteger(event.year)) return "Undated";
+        if (event.date_source === "published_at") return `approx. ${event.year}`;
+        if (event.date && event.date_precision !== "year") return event.date;
+        return String(event.year);
+      };
+
+      const eventTypeLabel = (event) => {
+        const type = TYPE_VISUALS[event.type]?.label || "Other";
+        if (event.type !== "fire" || !event.subtype) return type;
+        const subtype = event.subtype.replaceAll("_", " ");
+        return `${type} · ${subtype}`;
+      };
+
+      const renderEventMeta = (event) => {
+        const dateLabel = eventYear(event);
+        const approximate = dateLabel.startsWith("approx. ");
+        const date = approximate ? dateLabel.slice("approx. ".length) : dateLabel;
+        const type = TYPE_VISUALS[event.type] ? event.type : "other";
+        return `<div class="event-row-meta">
+          <span>${approximate ? '<span class="approx-tag">approx.</span> ' : ""}${escapeHtml(date)}</span>
+          <span class="event-type-label"><i class="event-type-dot" style="--type-color:var(--type-${type})" aria-hidden="true"></i>${escapeHtml(eventTypeLabel(event))}</span>
+          ${event.location_confidence === "low" ? '<span class="event-uncertain">Location uncertain</span>' : ""}
+        </div>`;
+      };
+
+      const videoLinksFor = (event, name, regionLevel) => {
+        const videos = videosForRegionEvent(event, name, regionLevel);
+        if (!videos.length) return '<span class="event-meta">No source video links listed.</span>';
+        return `<div class="video-links">${videos.map((video, index) => {
+          const url = safeVideoUrl(video.video_url);
+          if (!url) return "";
+          const label = video.channel || video.video_title || `Video ${index + 1}`;
+          return `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(label)}</a>`;
+        }).join("")}</div>`;
+      };
+
+      const renderEventList = (events, name, regionLevel) => {
+        const noun = regionLevel === "province" ? "province" : "district";
+        if (!events.length) return renderEmptyState(`No events match these filters in this ${noun}.`);
+        return `<ul class="event-list">${events.map((event) => `
+          <li class="event-item">
+            <strong>${escapeHtml(event.title)}</strong>
+            ${renderEventMeta(event)}
+            ${videoLinksFor(event, name, regionLevel)}
+          </li>`).join("")}</ul>`;
+      };
+
+      const renderTypeBreakdown = (name, regionLevel) => {
+        const counts = eventTypeCounts(eventsForRegion(name, regionLevel, false));
+        const maxCount = Math.max(1, ...Object.values(counts));
+        return `<ul class="type-breakdown">${TYPE_ORDER.map((type) => {
+          const visual = TYPE_VISUALS[type];
+          const width = counts[type] / maxCount * 100;
+          return `<li>
+            <span class="type-name"><i class="type-mark type-${type}" aria-hidden="true">${visual.short}</i>${escapeHtml(visual.label)}</span>
+            <span class="type-bar" aria-hidden="true"><i class="type-bar-fill type-${type}" style="width:${width.toFixed(1)}%"></i></span>
+            <b>${counts[type]}</b>
+          </li>`;
+        }).join("")}</ul>`;
+      };
+
+      const renderRegionDetails = (name) => {
+        const regionLevel = level;
+        if (!name) {
+          $("district-heading-label").textContent = regionLevel === "province" ? "Province details" : "District details";
+          $("district-detail").innerHTML = renderEmptyState(`Select a ${regionLevel === "province" ? "province" : "district"} to see its event details.`);
+          return;
+        }
+        const regionProvince = regionLevel === "district" ? provinceByDistrict.get(name) : name;
+        if (!regionProvince) {
+          $("district-detail").innerHTML = renderEmptyState("Region details are unavailable.");
+          return;
+        }
+        const events = eventsForRegion(name, regionLevel);
+        const videoCount = videoCountForRegion(events, name, regionLevel);
+        const countLabel = events.length === 1 ? "event" : "events";
+        const regionTitle = regionLevel === "province" ? `${name} Province` : name;
+        $("district-heading-label").textContent = regionLevel === "province" ? "Province details" : "District details";
+        $("district-detail").innerHTML = `
+          <h3 class="district-title">${escapeHtml(regionTitle)}</h3>
+          ${regionLevel === "district" ? `<p class="district-province">${escapeHtml(regionProvince)} Province</p>` : ""}
+          <div class="metrics">
+            <div class="metric"><strong>${events.length}</strong><span>${regionLevel === "province" ? `distinct ${countLabel} in current filter` : `${countLabel} in current filter`}</span></div>
+          </div>
+          <h3 class="event-meta">Events by type · year selection (all types)</h3>
+          ${renderTypeBreakdown(name, regionLevel)}
+          <h3 class="event-meta">Matching events</h3>
+          ${renderEventList(events, name, regionLevel)}
+          <div class="metric video-metric"><strong>${videoCount}</strong><span>source videos in current filter</span></div>`;
+      };
+
+      const setSelectedDistrict = (name) => {
+        selectedDistrict = selectedDistrict === name ? null : name;
+        selectedProvince = null;
+        highlightedDistricts = selectedDistrict ? [selectedDistrict] : [];
+        render();
+      };
+
+      const setSelectedProvince = (name) => {
+        selectedProvince = selectedProvince === name ? null : name;
+        selectedDistrict = null;
+        highlightedDistricts = [];
+        render();
+      };
+
+      const renderMap = () => {
+        const countEvents = (name, regionLevel, includeType = true) =>
+          eventsForRegion(name, regionLevel, includeType);
+        const typeSummary = (name, regionLevel) => {
+          const counts = eventTypeCounts(eventsForRegion(name, regionLevel, false));
+          return TYPE_ORDER.map((type) => `${TYPE_VISUALS[type].label} ${counts[type]}`).join(", ");
+        };
+        const tooltipForRegion = (name, regionLevel) => {
+          const events = eventsForRegion(name, regionLevel);
+          const counts = eventTypeCounts(eventsForRegion(name, regionLevel, false));
+          return {
+            title: regionLevel === "province" ? `${name} Province` : name,
+            count: events.length,
+            noun: regionLevel === "province" ? "distinct events" : "events",
+            types: TYPE_ORDER.map((type) => ({
+              type,
+              label: TYPE_VISUALS[type].label,
+              count: counts[type]
+            })).filter((item) => item.count > 0)
+          };
+        };
+        districtMap.render({
+          countFor: (name) => countEvents(name, "district").length,
+          typeFor: (name) => mainType(countEvents(name, "district")),
+          countForProvince: (name) => countEvents(name, "province").length,
+          typeForProvince: (name) => mainType(countEvents(name, "province")),
+          selectedDistricts: highlightedDistricts,
+          selectedProvince,
+          viewMode,
+          level,
+          interactive: true,
+          onSelect: setSelectedDistrict,
+          onSelectProvince: setSelectedProvince,
+          tooltipForDistrict: (name) => tooltipForRegion(name, "district"),
+          tooltipForProvince: (name) => tooltipForRegion(name, "province"),
+          titleForDistrict: (name, count, type, province) => {
+            const typeLabel = type ? `; main type ${TYPE_VISUALS[type].label}` : "";
+            return `${name}, ${province} Province; ${count} ${count === 1 ? "event" : "events"}; ${typeSummary(name, "district")}${typeLabel}`;
+          },
+          titleForProvince: (name, count, type) => {
+            const typeLabel = type ? `; main type ${TYPE_VISUALS[type].label}` : "";
+            return `${name} Province; ${count} distinct ${count === 1 ? "event" : "events"}; ${typeSummary(name, "province")}${typeLabel}`;
+          },
+          ariaLabel: `Interactive map of Nepal’s ${level === "district" ? "77 districts" : "7 provinces"} in ${viewMode === "count" ? "count" : "main type"} view.`
+        });
+        $("map-heading-label").textContent = `${viewMode === "count" ? "Event count" : "Main event type"} by ${level}`;
+        $("map-help").textContent = level === "province"
+          ? "Province totals count each distinct event once per province. Select a province for its details."
+          : "Select or focus a district for its details. Thicker outlines mark province borders.";
+        $("count-legend").hidden = viewMode !== "count";
+        $("type-legend-heading").textContent = viewMode === "type"
+          ? "Main event type · fixed color, pattern and abbreviation"
+          : "Event types in details · fixed color, pattern and abbreviation";
+        $("rank-heading-label").textContent = `Most affected ${level === "district" ? "districts" : "provinces"}`;
+        $("district-heading-label").textContent = level === "district" ? "District details" : "Province details";
+      };
+
+      const renderUnplaced = () => {
+        const unplaced = data.unplaced_events
+          .map((id) => eventById.get(id))
+          .filter((event) => event && matchesEvent(event));
+        $("unplaced-count").textContent = String(unplaced.length);
+        $("unplaced-list").innerHTML = unplaced.length
+          ? `<ul class="event-list">${unplaced.map((event) => `
+              <li class="event-item">
+                <strong>${escapeHtml(event.title)}</strong>
+                ${renderEventMeta(event)}
+                <div class="event-meta">${event.video_count} source ${event.video_count === 1 ? "video" : "videos"}</div>
+              </li>`).join("")}</ul>`
+          : renderEmptyState("No nationwide or unspecified events match these filters.");
+      };
+
+      const yearLabel = () => {
+        const mode = $("year-mode").value;
+        if (mode === "all") return "all years (including undated)";
+        if (mode === "undated") return "undated events";
+        if (mode === "single") return $("single-year").value;
+        return `${$("year-from").value}–${$("year-to").value}`;
+      };
+
+      const renderSummary = (matching) => {
+        const placed = matching.filter((event) => event.placed && event.districts.length);
+        const districtsTouched = new Set(placed.flatMap((event) => event.districts));
+        const provincesTouched = new Set(placed.flatMap((event) =>
+          event.districts.map((district) => provinceByDistrict.get(district)).filter(Boolean)
+        ));
+        const counts = eventTypeCounts(placed);
+        const commonType = mainType(placed);
+        const commonCount = commonType ? counts[commonType] : 0;
+        const year = yearLabel();
+        const regionCount = level === "province" ? provincesTouched.size : districtsTouched.size;
+        const regionNoun = level === "province" ? "provinces" : "districts";
+        const filterType = $("type-filter").value === "all"
+          ? ""
+          : ` for ${TYPE_VISUALS[$("type-filter").value].label.toLowerCase()}`;
+        const unplacedCount = matching.length - placed.length;
+        $("summary-line").textContent = placed.length
+          ? `${placed.length} placed ${placed.length === 1 ? "event" : "events"} across ${regionCount} ${regionNoun} in ${year}${filterType}. Most common: ${TYPE_VISUALS[commonType].label.toLowerCase()} (${commonCount}).`
+          : `No placed events match ${year}${filterType}${unplacedCount ? `; ${unplacedCount} nationwide / unspecified ${unplacedCount === 1 ? "event is" : "events are"} listed` : ""}.`;
+        $("summary-line").classList.remove("loading-summary");
+        $("filter-summary").textContent = `${placed.length} placed · ${unplacedCount} nationwide / unspecified · ${matching.length} matching events`;
+        const excluded = data.events.filter((event) => !matchesYear(event)).length;
+        $("year-excluded").textContent = `${excluded} ${excluded === 1 ? "event is" : "events are"} excluded by this year selection, across all types.`;
+        $("status").textContent = `${placed.length} placed events and ${unplacedCount} nationwide / unspecified ${unplacedCount === 1 ? "event matches" : "events match"} ${year}${filterType}.`;
+        $("status").classList.remove("loading-state");
+      };
+
+      const renderRanking = () => {
+        const regions = level === "province"
+          ? Array.from(districtsByProvince.keys())
+          : data.districts.map((district) => district.name);
+        const ranked = regions.map((name) => ({
+          name,
+          count: eventsForRegion(name).length,
+          province: level === "province" ? name : provinceByDistrict.get(name)
+        })).filter((region) => region.count > 0)
+          .sort((left, right) => right.count - left.count || left.name.localeCompare(right.name))
+          .slice(0, 10);
+        const list = $("ranked-list");
+        list.replaceChildren();
+        if (!ranked.length) {
+          const empty = document.createElement("li");
+          empty.innerHTML = renderEmptyState("No regions have events under these filters.");
+          list.append(empty);
+          return;
+        }
+        const maxCount = ranked[0].count;
+        ranked.forEach((region, index) => {
+          const item = document.createElement("li");
+          const button = document.createElement("button");
+          const number = document.createElement("span");
+          number.className = "rank-number";
+          number.textContent = String(index + 1);
+          const name = document.createElement("span");
+          name.className = "rank-name";
+          name.textContent = level === "province" ? `${region.name} Province` : region.name;
+          const count = document.createElement("span");
+          count.className = "rank-count";
+          count.textContent = `${region.count} ${region.count === 1 ? "event" : "events"}`;
+          const bar = document.createElement("span");
+          bar.className = "rank-bar";
+          bar.setAttribute("aria-hidden", "true");
+          const fill = document.createElement("span");
+          fill.className = "rank-bar-fill";
+          fill.style.width = `${region.count / maxCount * 100}%`;
+          bar.append(fill);
+          button.type = "button";
+          button.setAttribute(
+            "aria-pressed",
+            String(level === "province"
+              ? selectedProvince === region.name
+              : selectedDistrict === region.name)
+          );
+          button.append(number, name, count, bar);
+          button.addEventListener("click", () => {
+            if (level === "province") setSelectedProvince(region.name);
+            else setSelectedDistrict(region.name);
+          });
+          item.append(button);
+          list.append(item);
+        });
+      };
+
+      const syncUrl = () => {
+        const params = new URLSearchParams(window.location.search);
+        const mode = $("year-mode").value;
+        params.set("year", mode === "single" ? $("single-year").value : mode);
+        if (mode === "range") {
+          params.set("from", $("year-from").value);
+          params.set("to", $("year-to").value);
+        } else {
+          params.delete("from");
+          params.delete("to");
+        }
+        params.set("view", viewMode);
+        params.set("level", level);
+        if ($("type-filter").value === "all") params.delete("type");
+        else params.set("type", $("type-filter").value);
+        if (level === "province" && selectedProvince) {
+          const currentDistrict = params.get("district");
+          const districtForProvince = selectedDistrict
+            && provinceByDistrict.get(selectedDistrict) === selectedProvince
+            ? selectedDistrict
+            : provinceByDistrict.get(currentDistrict) === selectedProvince
+              ? currentDistrict
+              : districtsByProvince.get(selectedProvince)[0];
+          params.set("district", districtForProvince);
+        } else if (selectedDistrict) {
+          params.set("district", selectedDistrict);
+        } else {
+          params.delete("district");
+        }
+        const query = params.toString();
+        window.history.replaceState(null, "", `${window.location.pathname}${query ? `?${query}` : ""}`);
+      };
+
+      const render = () => {
+        if (!data || !districtMap) return;
+        if (level === "province" && !selectedProvince && selectedDistrict) {
+          selectedProvince = provinceByDistrict.get(selectedDistrict);
+        }
+        const matching = data.events.filter((event) => matchesEvent(event));
+        renderMap();
+        renderRegionDetails(level === "province" ? selectedProvince : selectedDistrict);
+        renderRanking();
+        renderUnplaced();
+        renderSummary(matching);
+        syncUrl();
+      };
+
+      const setupYearFilters = () => {
+        const years = Array.from(new Set(data.events.map((event) => event.year).filter(Number.isInteger)))
+          .sort((left, right) => left - right);
+        const minYear = Math.min(...years);
+        const maxYear = Math.max(...years);
+        const query = new URLSearchParams(window.location.search);
+        const queryYear = query.get("year");
+        const addOption = (select, year) => {
+          const option = document.createElement("option");
+          option.value = String(year);
+          option.textContent = String(year);
+          select.append(option);
+        };
+        years.forEach((year) => {
+          addOption($("single-year"), year);
+          addOption($("year-from"), year);
+          addOption($("year-to"), year);
+        });
+        const requestedSingleYear = queryYear && /^\d{4}$/.test(queryYear) ? Number(queryYear) : null;
+        if (requestedSingleYear !== null && !years.includes(requestedSingleYear)) {
+          addOption($("single-year"), requestedSingleYear);
+          Array.from($("single-year").options)
+            .sort((left, right) => Number(left.value) - Number(right.value))
+            .forEach((option) => $("single-year").append(option));
+        }
+        $("single-year").value = String(requestedSingleYear ?? maxYear);
+        $("year-from").value = query.get("from") && years.includes(Number(query.get("from")))
+          ? query.get("from")
+          : String(minYear);
+        $("year-to").value = query.get("to") && years.includes(Number(query.get("to")))
+          ? query.get("to")
+          : String(maxYear);
+        if (Number($("year-from").value) > Number($("year-to").value)) {
+          [$("year-from").value, $("year-to").value] = [$("year-to").value, $("year-from").value];
+        }
+        $("year-mode").value = requestedSingleYear !== null
+          ? "single"
+          : ["all", "range", "undated"].includes(queryYear)
+            ? queryYear
+            : "all";
+        viewMode = query.get("view") === "type" ? "type" : "count";
+        level = query.get("level") === "province" ? "province" : "district";
+        const requestedType = query.get("type");
+        if (requestedType === "all" || TYPE_VISUALS[requestedType]) {
+          $("type-filter").value = requestedType;
+        }
+        document.querySelectorAll('input[name="view-mode"]').forEach((input) => {
+          input.checked = input.value === viewMode;
+        });
+        document.querySelectorAll('input[name="region-level"]').forEach((input) => {
+          input.checked = input.value === level;
+        });
+        const updateYearControls = () => {
+          $("single-year-control").hidden = $("year-mode").value !== "single";
+          $("year-range-controls").hidden = $("year-mode").value !== "range";
+        };
+        $("year-mode").addEventListener("change", () => {
+          updateYearControls();
+          render();
+        });
+        $("single-year").addEventListener("change", render);
+        const keepRangeOrdered = (changed) => {
+          if (Number($("year-from").value) > Number($("year-to").value)) {
+            if (changed === "year-from") $("year-to").value = $("year-from").value;
+            else $("year-from").value = $("year-to").value;
+          }
+          render();
+        };
+        $("year-from").addEventListener("change", () => keepRangeOrdered("year-from"));
+        $("year-to").addEventListener("change", () => keepRangeOrdered("year-to"));
+        updateYearControls();
+      };
+
+      const load = async () => {
+        try {
+          const assets = await window.DisasterMap.loadAssets();
+          data = assets.data;
+          districtMap = window.DisasterMap.createMap(svg, assets);
+          eventById = new Map(data.events.map((event) => [event.event_id, event]));
+          videoByEvent = new Map();
+          provinceByDistrict = new Map(data.districts.map((district) => [district.name, district.province]));
+          districtsByProvince = new Map();
+          eventsByDistrict = new Map(data.districts.map((district) => [district.name, []]));
+          data.districts.forEach((district) => {
+            if (!districtsByProvince.has(district.province)) districtsByProvince.set(district.province, []);
+            districtsByProvince.get(district.province).push(district.name);
+          });
+          eventsByProvince = new Map(Array.from(districtsByProvince.keys(), (province) => [province, []]));
+          data.events.forEach((event) => {
+            const touchedProvinces = new Set();
+            Array.from(new Set(event.districts || [])).forEach((district) => {
+              if (!eventsByDistrict.has(district)) return;
+              eventsByDistrict.get(district).push(event);
+              const province = provinceByDistrict.get(district);
+              if (province) touchedProvinces.add(province);
+            });
+            touchedProvinces.forEach((province) => eventsByProvince.get(province).push(event));
+          });
+          data.videos.forEach((video) => {
+            if (!videoByEvent.has(video.event_id)) videoByEvent.set(video.event_id, []);
+            videoByEvent.get(video.event_id).push(video);
+          });
+          setupYearFilters();
+          const requestedDistrict = new URLSearchParams(window.location.search).get("district");
+          if (requestedDistrict) {
+            const resolution = await window.DisasterMap.resolveDistricts(requestedDistrict);
+            if (resolution && resolution.districts.length) {
+              highlightedDistricts = resolution.districts;
+              selectedDistrict = resolution.districts[0];
+            }
+          }
+          $("type-filter").addEventListener("change", render);
+          document.addEventListener("keydown", (event) => {
+            if (event.key !== "Escape" || (!selectedDistrict && !selectedProvince)) return;
+            selectedDistrict = null;
+            selectedProvince = null;
+            highlightedDistricts = [];
+            render();
+          });
+          document.querySelectorAll('input[name="view-mode"]').forEach((input) => {
+            input.addEventListener("change", () => {
+              viewMode = input.value;
+              render();
+            });
+          });
+          document.querySelectorAll('input[name="region-level"]').forEach((input) => {
+            input.addEventListener("change", () => {
+              const nextLevel = input.value;
+              if (nextLevel === "province") {
+                selectedProvince = selectedDistrict ? provinceByDistrict.get(selectedDistrict) : null;
+              } else if (selectedProvince) {
+                const bestDistrict = districtsByProvince.get(selectedProvince)
+                  .slice()
+                  .sort((left, right) =>
+                    eventsForRegion(right, "district").length - eventsForRegion(left, "district").length
+                  )[0];
+                selectedDistrict = bestDistrict;
+                selectedProvince = null;
+                highlightedDistricts = [bestDistrict];
+              }
+              level = nextLevel;
+              render();
+            });
+          });
+          $("zoom-in").addEventListener("click", () => districtMap.zoomIn());
+          $("zoom-out").addEventListener("click", () => districtMap.zoomOut());
+          $("zoom-reset").addEventListener("click", () => districtMap.resetZoom());
+          $("pan-mode").addEventListener("click", () => {
+            const enabled = $("pan-mode").getAttribute("aria-pressed") !== "true";
+            $("pan-mode").setAttribute("aria-pressed", String(enabled));
+            $("map-instructions").textContent = enabled
+              ? "Pan mode is on. Drag the map to move it; turn Pan map off to select districts."
+              : "Use the zoom buttons or focus the map and press +, -, 0 or arrow keys to zoom, reset, and pan. Turn on Pan map to drag.";
+            districtMap.setPanMode(enabled);
+          });
+          render();
+        } catch (error) {
+          $("status").classList.add("error");
+          $("status").textContent = error.message;
+        }
+      };
+
+      load();
+    })();
+  </script>
+</body>
+</html>

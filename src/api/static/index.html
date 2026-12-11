@@ -20,6 +20,40 @@
       --warning: #986326;
       --success: #43715a;
       --shadow: none;
+      --map-background: #f8faf8;
+      --map-compact-land: #e8eeeb;
+      --map-count-0: #e8eef0;
+      --map-count-1: #d2e0e4;
+      --map-count-2: #b7cdd3;
+      --map-count-3: #92b3bd;
+      --map-count-4: #668e9a;
+      --map-count-5: #3e6679;
+      --map-no-data: #f3f1eb;
+      --map-no-data-stripe: #d8d4c8;
+      --map-district-border: #e3eae7;
+      --map-province-outline: #586c67;
+      --map-country-shadow: rgba(34, 48, 42, .16);
+      --map-hover-halo: #fff;
+      --map-hover-accent: #32484a;
+      --map-label: #1d2b2d;
+      --map-label-on-dark: #fff;
+      --map-label-type: #fff;
+      --map-label-halo: rgba(250, 252, 250, .92);
+      --map-label-dark-halo: rgba(25, 39, 39, .78);
+      --map-type-pattern-mark: #f8fbf9;
+      --selection-accent: #c000ff;
+      --selection-halo: #fff;
+      --map-locator-context: #e8eeeb;
+      --map-locator-target: #fff0a8;
+      --map-locator-label: #243337;
+      --map-locator-halo: rgba(248, 250, 248, .95);
+      --type-flood: #316a86;
+      --type-landslide: #8a641d;
+      --type-fire: #a64f40;
+      --type-earthquake: #805f7d;
+      --type-avalanche: #4d7f90;
+      --type-other: #477258;
+      --type-mark-ink: #fff;
     }
 
     * { box-sizing: border-box; }
@@ -313,6 +347,252 @@
       gap: 12px;
     }
 
+    .original-event-location {
+      margin-top: 18px;
+      padding: 16px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--original-location-surface, #fbfaf8);
+    }
+
+    .original-event-location h3 {
+      margin: 0;
+      font: 500 20px/1.2 Georgia, "Times New Roman", serif;
+    }
+
+    .original-location-caption {
+      margin: 5px 0 14px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .original-location-content {
+      display: grid;
+      grid-template-columns: minmax(0, min(480px, 60%)) minmax(160px, 1fr);
+      align-items: start;
+      gap: 14px;
+    }
+
+    .original-location-content:not(.has-video) { display: block; }
+
+    .original-location-details { margin-bottom: 12px; }
+    .original-location-districts { margin: 0; font-weight: 700; line-height: 1.5; }
+    .original-location-meta { margin: 8px 0 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
+    .original-location-uncertain { color: var(--warning); font-size: 12px; font-weight: 700; }
+
+    .locator-visual {
+      min-width: 0;
+      width: 100%;
+      max-width: 480px;
+    }
+
+    .locator-panel {
+      min-width: 0;
+      overflow: hidden;
+      padding: 8px;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      background: var(--card-strong);
+    }
+
+    .locator-panel-heading {
+      display: block;
+      margin: 0 0 6px;
+      color: var(--muted);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+    }
+
+    .locator-overview-caption {
+      margin: 7px 0 0;
+      color: var(--text);
+      font-size: 11px;
+      font-weight: 650;
+      line-height: 1.4;
+      overflow-wrap: anywhere;
+    }
+
+    .original-location-map {
+      display: block;
+      width: 100%;
+      height: auto;
+      overflow: hidden;
+      border-radius: 5px;
+      background: var(--map-background);
+    }
+
+    .matched-video-card {
+      min-width: 0;
+      padding: 10px;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      background: var(--card-strong);
+    }
+
+    .matched-video-heading {
+      margin: 0 0 8px;
+      color: var(--muted);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+    }
+
+    .matched-video-play {
+      position: relative;
+      display: grid;
+      width: 100%;
+      min-height: 84px;
+      padding: 0;
+      place-items: center;
+      overflow: hidden;
+      border: 0;
+      border-radius: 6px;
+      background: #1b2428;
+      color: #fff;
+      cursor: pointer;
+    }
+
+    .matched-video-thumbnail {
+      display: block;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      object-fit: cover;
+    }
+
+    .matched-video-thumbnail-fallback {
+      display: grid;
+      min-height: 84px;
+      width: 100%;
+      place-items: center;
+      color: #e8eeeb;
+      font-size: 12px;
+    }
+
+    .matched-video-thumbnail-fallback[hidden] { display: none; }
+
+    .matched-video-play-icon {
+      position: absolute;
+      display: grid;
+      width: 42px;
+      height: 42px;
+      place-items: center;
+      border: 1px solid rgba(255,255,255,.82);
+      border-radius: 50%;
+      background: rgba(16, 24, 27, .78);
+      color: #fff;
+    }
+
+    .matched-video-play:hover .matched-video-play-icon { background: var(--accent); }
+    .matched-video-play:focus-visible, .matched-video-source:focus-visible {
+      outline: 3px solid var(--selection-accent);
+      outline-offset: 3px;
+    }
+
+    .matched-video-frame {
+      display: block;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      border: 0;
+      border-radius: 6px;
+      background: #111;
+    }
+
+    .matched-video-title {
+      margin: 8px 0 0;
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 650;
+      line-height: 1.4;
+      overflow-wrap: anywhere;
+    }
+
+    .matched-video-meta {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 1.4;
+      overflow-wrap: anywhere;
+    }
+
+    .matched-video-source {
+      display: inline-block;
+      margin-top: 8px;
+      color: var(--accent-2);
+      font-size: 12px;
+      font-weight: 700;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+
+    .matched-video-link-card {
+      display: grid;
+      min-height: 84px;
+      padding: 10px;
+      place-content: center;
+      border-radius: 6px;
+      background: var(--bg-2);
+      color: var(--muted);
+      font-size: 12px;
+      text-align: center;
+    }
+
+    .original-location-link {
+      display: inline-block;
+      margin-top: 12px;
+      color: var(--accent-2);
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .original-location-link:focus-visible {
+      outline: 3px solid var(--selection-accent);
+      outline-offset: 3px;
+    }
+    .original-location-error { margin: 12px 0 0; color: var(--danger); font-size: 13px; }
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      .original-event-location {
+        --original-location-surface: #171e22;
+        --card-strong: #20292d;
+        --border: #465257;
+        --text: #e7eeed;
+        --muted: #acb8b7;
+        --accent-2: #a9c5b7;
+        --warning: #f0c36d;
+        --map-background: #11191d;
+        --map-compact-land: #2b363b;
+        --map-district-border: #58666a;
+        --map-province-outline: #aab9b5;
+        --selection-halo: #11191d;
+        --map-locator-context: #2b363b;
+        --map-locator-target: #f6df78;
+        --map-locator-label: #f0f4f3;
+        --map-locator-halo: rgba(17, 25, 29, .96);
+        color: var(--text);
+      }
+
+      .matched-video-link-card { background: #20292d; }
+    }
+
+    @media (max-width: 480px) {
+      .original-event-location { padding: 12px; }
+      .original-location-content.has-video { grid-template-columns: minmax(0, 1fr); }
+    }
+
     .evidence {
       padding: 14px;
       border: 1px solid var(--border);
@@ -555,6 +835,8 @@
       body { padding: 26px 14px 48px; }
       .panel { padding: 16px; border-radius: 20px; }
       .evidence-grid, .notes { grid-template-columns: 1fr; }
+      .original-location-layout { grid-template-columns: 1fr; }
+      .original-location-map { max-width: 360px; }
       .dropzone { min-height: 150px; padding: 22px; }
     }
 
@@ -564,6 +846,17 @@
     }
 
     .shell { width: min(1180px, 100%); }
+
+    .site-nav {
+      display: flex;
+      gap: 18px;
+      margin: 0 0 24px;
+      font-size: 13px;
+    }
+
+    .site-nav a { color: var(--muted); text-decoration: none; }
+    .site-nav a:hover, .site-nav a[aria-current="page"] { color: var(--accent); }
+    .site-nav a[aria-current="page"] { font-weight: 700; }
 
     header {
       margin-bottom: 24px;
@@ -855,6 +1148,10 @@
 </head>
 <body>
   <main class="shell">
+    <nav class="site-nav" aria-label="Primary">
+      <a href="/" aria-current="page">Video checker</a>
+      <a href="/map">Disaster map</a>
+    </nav>
     <header>
       <div class="eyebrow">Resurface · Video archive check</div>
       <h1>Has this video appeared before?</h1>
@@ -932,6 +1229,9 @@
           <div class="evidence"><span>Original video</span><a id="source-link" target="_blank" rel="noreferrer">—</a></div>
         </div>
 
+        <div id="original-location-slot"></div>
+        <p id="original-location-error" class="original-location-error" role="status" hidden></p>
+
         <ul class="warnings hidden" id="warnings"></ul>
 
         <details class="advanced-details" id="advanced-details">
@@ -981,6 +1281,7 @@
 
   </main>
 
+  <script src="/disaster-map/component.js"></script>
   <script>
     const $ = (id) => document.getElementById(id);
     const form = $("form");
@@ -995,6 +1296,7 @@
     let selectedFile = null;
     let pollTimer = null;
     let startedAt = null;
+    const originalLocationRenderTokens = new WeakMap();
 
     const STATUS_TEXT = {
       pending: "Getting your video ready…",
@@ -1076,6 +1378,13 @@
     function resetResult() {
       resultBox.classList.add("hidden");
       resultBox.className = "result hidden";
+      const locationSlot = $("original-location-slot");
+      originalLocationRenderTokens.set(
+        locationSlot,
+        (originalLocationRenderTokens.get(locationSlot) || 0) + 1
+      );
+      locationSlot.replaceChildren();
+      $("original-location-error").hidden = true;
     }
 
     function formatDate(value) {
@@ -1085,10 +1394,238 @@
       return date.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
     }
 
+    function safeExternalVideoUrl(value) {
+      try {
+        const url = new URL(value);
+        return ["https:", "http:"].includes(url.protocol) ? url.href : null;
+      } catch {
+        return null;
+      }
+    }
+
+    function youtubeVideoId(value) {
+      const safeUrl = safeExternalVideoUrl(value);
+      if (!safeUrl) return null;
+      const url = new URL(safeUrl);
+      const host = url.hostname.toLowerCase().replace(/^www\./, "");
+      let id = null;
+      if (host === "youtu.be") {
+        id = url.pathname.split("/").filter(Boolean)[0];
+      } else if (["youtube.com", "m.youtube.com", "music.youtube.com"].includes(host)) {
+        id = url.searchParams.get("v");
+        if (!id) {
+          const parts = url.pathname.split("/").filter(Boolean);
+          if (["embed", "shorts", "live"].includes(parts[0])) id = parts[1];
+        }
+      }
+      return id && /^[A-Za-z0-9_-]{11}$/.test(id) ? id : null;
+    }
+
+    function createMatchedVideoCard({ videoUrl, title, channel, date }) {
+      const safeUrl = safeExternalVideoUrl(videoUrl);
+      if (!safeUrl) return null;
+
+      const card = document.createElement("aside");
+      card.className = "matched-video-card";
+      const heading = document.createElement("h4");
+      heading.className = "matched-video-heading";
+      heading.textContent = "Matched original video";
+      card.append(heading);
+
+      const videoId = youtubeVideoId(safeUrl);
+      if (videoId) {
+        const play = document.createElement("button");
+        play.className = "matched-video-play";
+        play.type = "button";
+        play.setAttribute("aria-label", `Play matched original video: ${title || "YouTube video"}`);
+        const thumbnail = document.createElement("img");
+        thumbnail.className = "matched-video-thumbnail";
+        thumbnail.src = `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`;
+        thumbnail.alt = "";
+        thumbnail.loading = "lazy";
+        thumbnail.decoding = "async";
+        thumbnail.referrerPolicy = "no-referrer";
+        const fallback = document.createElement("span");
+        fallback.className = "matched-video-thumbnail-fallback";
+        fallback.textContent = "Video preview";
+        fallback.hidden = true;
+        thumbnail.addEventListener("error", () => {
+          thumbnail.hidden = true;
+          fallback.hidden = false;
+        }, { once: true });
+        const playIcon = document.createElement("span");
+        playIcon.className = "matched-video-play-icon";
+        playIcon.setAttribute("aria-hidden", "true");
+        playIcon.innerHTML = '<svg viewBox="0 0 20 20" width="20" height="20"><path d="M7 4.5v11l9-5.5z" fill="currentColor"/></svg>';
+        play.append(thumbnail, fallback, playIcon);
+        play.addEventListener("click", () => {
+          const frame = document.createElement("iframe");
+          frame.className = "matched-video-frame";
+          frame.title = `Matched original video: ${title || "YouTube video"}`;
+          frame.src = `https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1&rel=0`;
+          frame.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture";
+          frame.referrerPolicy = "strict-origin-when-cross-origin";
+          frame.allowFullscreen = true;
+          play.replaceWith(frame);
+        }, { once: true });
+        card.append(play);
+      } else {
+        const linkCard = document.createElement("div");
+        linkCard.className = "matched-video-link-card";
+        linkCard.textContent = "Preview unavailable for this source.";
+        card.append(linkCard);
+      }
+
+      const videoTitle = document.createElement("p");
+      videoTitle.className = "matched-video-title";
+      videoTitle.textContent = title || "Matched original video";
+      card.append(videoTitle);
+      if (channel || date) {
+        const meta = document.createElement("p");
+        meta.className = "matched-video-meta";
+        meta.textContent = [channel, date ? formatDate(date) : null].filter(Boolean).join(" · ");
+        card.append(meta);
+      }
+      const source = document.createElement("a");
+      source.className = "matched-video-source";
+      source.href = safeUrl;
+      source.target = "_blank";
+      source.rel = "noopener noreferrer";
+      source.textContent = videoId ? "Open on YouTube" : "Open source video";
+      card.append(source);
+      return card;
+    }
+
+    async function appendOriginalEventLocation(host, {
+      locationText,
+      title,
+      date,
+      videoUrl,
+      channel,
+      allowed,
+      replaceContents = true,
+      errorTarget = null
+    }) {
+      const token = (originalLocationRenderTokens.get(host) || 0) + 1;
+      originalLocationRenderTokens.set(host, token);
+      if (replaceContents) host.replaceChildren();
+      if (errorTarget) {
+        errorTarget.hidden = true;
+        errorTarget.textContent = "";
+      }
+      if (!allowed || typeof locationText !== "string" || !locationText.trim()) return;
+
+      try {
+        const resolution = await window.DisasterMap.resolveDistricts(locationText);
+        if (token !== originalLocationRenderTokens.get(host) || !resolution?.districts?.length) return;
+
+        const assets = await window.DisasterMap.loadAssets();
+        if (token !== originalLocationRenderTokens.get(host)) return;
+        const districts = resolution.districts.map((name) =>
+          assets.data.districts.find((district) => district.name === name)
+        );
+        if (districts.some((district) => !district)) {
+          throw new Error("Resolved district is missing from the map data.");
+        }
+
+        const section = document.createElement("section");
+        section.className = "original-event-location";
+        const heading = document.createElement("h3");
+        heading.textContent = "Original event location";
+        const caption = document.createElement("p");
+        caption.className = "original-location-caption";
+        caption.textContent = "Detected from matched evidence.";
+        section.append(heading, caption);
+
+        const details = document.createElement("div");
+        details.className = "original-location-details";
+        const locationLabel = document.createElement("p");
+        locationLabel.className = "original-location-districts";
+        locationLabel.textContent = districts
+          .map((district) => `${district.name}, ${district.province} Province`)
+          .join(" · ");
+        details.append(locationLabel);
+
+        let confidenceNote = null;
+        if (resolution.confidence === "low" || resolution.confidence === "medium") {
+          confidenceNote = document.createElement("p");
+          confidenceNote.className = "original-location-meta original-location-uncertain";
+          confidenceNote.textContent = resolution.confidence === "low"
+            ? "Location uncertain"
+            : "Several districts matched";
+        }
+        if (title) {
+          const originalTitle = document.createElement("p");
+          originalTitle.className = "original-location-meta";
+          originalTitle.textContent = title;
+          details.append(originalTitle);
+        }
+        if (date) {
+          const originalDate = document.createElement("p");
+          originalDate.className = "original-location-meta";
+          originalDate.textContent = `Original date · ${formatDate(date)}`;
+          details.append(originalDate);
+        }
+
+        const districtNames = districts.map((district) => district.name);
+        const videoCard = createMatchedVideoCard({ videoUrl, title, channel, date });
+        const layout = document.createElement("div");
+        layout.className = "original-location-content";
+        if (videoCard) layout.classList.add("has-video");
+
+        const visual = window.DisasterMap.createLocator(assets, {
+          districtNames,
+          confidence: resolution.confidence
+        });
+        const screenReaderDescription = document.createElement("p");
+        screenReaderDescription.className = "sr-only";
+        screenReaderDescription.textContent = `The map highlights ${districts.map((district) =>
+          `${district.name}, ${district.province} Province`
+        ).join("; ")}.`;
+        visual.prepend(screenReaderDescription);
+        layout.append(visual);
+        if (videoCard) layout.append(videoCard);
+        section.append(details);
+        if (confidenceNote) section.append(confidenceNote);
+        section.append(layout);
+
+        const fullMapLink = document.createElement("a");
+        fullMapLink.className = "original-location-link";
+        fullMapLink.textContent = "View on full map";
+        fullMapLink.href = `/map?${new URLSearchParams({ district: districts[0].name })}`;
+        section.append(fullMapLink);
+        host.append(section);
+      } catch (error) {
+        if (token !== originalLocationRenderTokens.get(host)) return;
+        console.error("Could not display the original event location map.", error);
+        const message = `Original event location map unavailable: ${error.message}`;
+        if (errorTarget) {
+          errorTarget.textContent = message;
+          errorTarget.hidden = false;
+        } else {
+          const errorMessage = document.createElement("p");
+          errorMessage.className = "original-location-error";
+          errorMessage.setAttribute("role", "status");
+          errorMessage.textContent = message;
+          host.append(errorMessage);
+        }
+      }
+    }
+
     function renderReport(report) {
       const config = DECISIONS[report.label] || DECISIONS.insufficient_evidence;
       resultBox.className = `result ${config.cls}`;
       $("advanced-details").open = false;
+      const diagnostics = report.diagnostics || {};
+      appendOriginalEventLocation($("original-location-slot"), {
+        allowed: Boolean(report.matched_video_id) && report.label !== "insufficient_evidence",
+        locationText: diagnostics.matched_location,
+        title: report.matched_title || diagnostics.matched_title,
+        date: report.matched_publication_date || diagnostics.matched_publication_date,
+        videoUrl: report.matched_source_url,
+        channel: report.matched_source_name || diagnostics.matched_source_name,
+        errorTarget: $("original-location-error")
+      });
       $("result-kicker").textContent = config.kicker;
       $("result-title").textContent = config.title;
       $("result-sub").textContent = config.sub;
@@ -1462,6 +1999,16 @@
         figure.append(img,legend);row.append(figure);
       }
       host.append(row);
+      const verifiedReference = report.repository_search?.candidates?.find((hit) => hit.verified);
+      const hasOriginalContext = report.footage_identity === "verified footage match"
+        || report.mode === "published investigation";
+      appendOriginalEventLocation(host, {
+        allowed: hasOriginalContext && report.verdict !== "insufficient_evidence",
+        locationText: report.reference_location,
+        title: report.event_title || report.match?.title || verifiedReference?.title,
+        date: report.event_start || report.reference_date || verifiedReference?.published,
+        replaceContents: false
+      });
     }
 
     let tabClip;

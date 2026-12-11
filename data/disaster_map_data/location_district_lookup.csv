@@ -1,0 +1,108 @@
+location_raw,districts,status,confidence,note,n_videos
+Rasuwa,Rasuwa,district,high,,26
+Kathmandu,Kathmandu,district,high,,24
+"Rasuwa, Nuwakot, Dhading, Gorkha, Chitwan, Tanahu districts, Bagmati/Gandaki Province (Trishuli/Bhote Koshi river corridor, Nepal-China border near Rasuwagadhi/Gyirong)",Nuwakot; Dhading; Chitwan; Rasuwa; Gorkha; Tanahun,district,medium,,17
+"Chumnubri and Dharche rural municipalities, Gorkha district, Gandaki Province (Budhi Gandaki river corridor, Manaslu region)",Gorkha,district,high,,10
+Kathmandu (Singha Durbar / New Baneshwor area),Kathmandu,district,high,,8
+"Simaltal/Jugedi, Chitwan district, Bagmati Province (Narayanghat-Mugling highway)",Chitwan,district,high,,7
+"Kathmandu, Lalitpur, Bhaktapur, Bagmati Province",Bhaktapur; Kathmandu; Lalitpur,district,medium,,7
+"Central and western Nepal incl. Mustang (Kali Gandaki/Lete), Manang (Marsyangdi), multiple districts nationwide; triggered by a Bay of Bengal low-pressure system",Mustang; Manang,district,medium,,7
+"Nationwide (incl. Mustang, Kathmandu outskirts)",,unplaced_nationwide,n/a,Nationwide / multi-district; not placed on map,6
+"Doti district, Sudurpaschim Province",Doti,district,high,,6
+"Melamchi Municipality, Sindhupalchok, Bagmati Province",Sindhupalchok,district,high,,6
+"Thame village, Khumbu Pasang Lhamu Rural Municipality, Solukhumbu, Koshi Province",Solukhumbu,district,high,,6
+Nationwide,,unplaced_nationwide,n/a,Nationwide / multi-district; not placed on map,5
+"Nationwide (worst in Chitwan, Makwanpur, Bhaktapur/far-western hills)",,unplaced_nationwide,n/a,Nationwide / multi-district; not placed on map,5
+"Nationwide, severe in hill/mid-hill districts incl. Baglung",,unplaced_nationwide,n/a,Nationwide / multi-district; not placed on map,5
+"Dhading, Nuwakot districts, Bagmati Province",Nuwakot; Dhading,district,medium,,5
+"Kalikot district, Karnali Province",Kalikot,district,high,,5
+Nationwide (central Nepal hills),,unplaced_nationwide,n/a,Nationwide / multi-district; not placed on map,4
+Chitwan,Chitwan,district,high,,4
+Nuwakot,Nuwakot,district,high,,4
+Nepal,,unplaced_nationwide,n/a,Nationwide / multi-district; not placed on map,4
+Rasuwa/Nuwakot/Dhading,Nuwakot; Dhading; Rasuwa,district,medium,,4
+"Jajarkot / Rukum West, Karnali",Rukum West; Jajarkot,district,medium,,4
+Nepal (unverified),,unplaced_nationwide,n/a,Nationwide / multi-district; not placed on map,4
+"Barekot/Ramidanda (Jajarkot) and Rukum West, Karnali Province",Rukum West; Jajarkot,district,medium,,3
+"Banke, Bardiya, Surkhet, Baglung, Myagdi, Parbat (western Nepal)",Baglung; Bardiya; Surkhet; Myagdi; Parbat; Banke,district,medium,,3
+"Banke, Bardiya, Surkhet, Baglung, Myagdi, Parbat, Doti (western Nepal)",Baglung; Bardiya; Surkhet; Myagdi; Parbat; Banke; Doti,district,medium,,3
+"Sudurpashchim, Bajhang",Bajhang,district,high,,3
+"Doti, Sudurpashchim",Doti,district,high,,2
+Rasuwa / Trishuli valley,Rasuwa,district,high,,2
+Myagdi,Myagdi,district,high,,2
+Lalitpur,Lalitpur,district,high,,2
+"Bagmati-Gandaki-linked Rasuwa/Nuwakot, Bagmati Province",Nuwakot; Rasuwa,district,medium,,2
+"Jajarkot, Karnali Province",Jajarkot,district,high,,2
+Chitwan/Tanahun,Chitwan; Tanahun,district,medium,,2
+Gorkha,Gorkha,district,high,,2
+Rasuwa border,Rasuwa,district,high,,2
+Manang (Himlung),Manang,district,high,,2
+Bhaktapur,Bhaktapur,district,high,,2
+Gorkha (Aarughat),Gorkha,district,high,,1
+Gandaki/Chitwan (Narayani),Chitwan,district,medium,Narayani river; Chitwan only,1
+Various Nepal,,unplaced_nationwide,n/a,Nationwide / multi-district; not placed on map,1
+"Koshi, Sankhuwasabha",Sankhuwasabha,district,high,,1
+"Karnali, Jajarkot/Rukum West",Rukum West; Jajarkot,district,medium,,1
+"Bagmati/Koshi, Kathmandu and Parsa/Rautahat plains",Kathmandu; Parsa; Rautahat,district,medium,,1
+Rasuwa (Langtang),Rasuwa,district,high,,1
+Nepal (likely Rasuwa/Sindhupalchok),Rasuwa; Sindhupalchok,district,low,Source says 'likely',1
+Rasuwa (Timure/Syaphrubesi),Rasuwa,district,high,,1
+Kathmandu valley and elsewhere,Kathmandu; Lalitpur; Bhaktapur,district,medium,'Kathmandu valley' expanded to 3 districts; 'elsewhere' ignored,1
+"Kathmandu, Budhanilkantha (Shivapuri)",Kathmandu,district,high,,1
+Chitwan (Simaltal),Chitwan,district,high,,1
+Rasuwa/Sindhupalchok,Sindhupalchok; Rasuwa,district,medium,,1
+Sindhuli,Sindhuli,district,high,,1
+"Bafal, Kathmandu/Lalitpur",Kathmandu; Lalitpur,district,medium,,1
+"Kaski, Pokhara",Kaski,district,high,,1
+"Bagmati/Gandaki, Muglin",Chitwan; Tanahun,district,low,Mugling sits on the Chitwan/Tanahun boundary,1
+Rasuwa (footage) vs Gorkha (title),Gorkha,district,low,Footage may be Rasuwa but the video is labelled as the Gorkha (Budhi Gandaki) event; placed at the labelled event location,1
+Rasuwa (Nepal-China border),Rasuwa,district,high,,1
+Kaski (Pokhara),Kaski,district,high,,1
+"Biratnagar Metropolitan City, Morang district, Koshi Province",Morang,district,high,,1
+Rasuwa (Bhote Koshi),Rasuwa,district,high,,1
+Rasuwa/Nuwakot,Nuwakot; Rasuwa,district,medium,,1
+Bardiya (Rajapur),Bardiya,district,high,,1
+Kathmandu (Thapathali),Kathmandu,district,high,,1
+Nepal (Baglung/Tanahun/Dhanusha reports),Baglung; Tanahun; Dhanusha,district,low,Placed from 'reports' only,1
+"Rasuwa, Bagmati Province",Rasuwa,district,high,,1
+"Nuwakot, Bagmati Province",Nuwakot,district,high,,1
+Rasuwa (Syaphrubesi/Timure),Rasuwa,district,high,,1
+Nuwakot/Rasuwa (Trishuli),Nuwakot; Rasuwa,district,medium,,1
+"Rukum West, Karnali",Rukum West,district,high,,1
+Achham,Achham,district,high,,1
+"Bagmati, Kavre",Kavrepalanchok,district,high,,1
+Lalitpur (claimed),Lalitpur,district,low,Marked 'claimed' in source,1
+Kathmandu (claimed),Kathmandu,district,low,Marked 'claimed' in source,1
+Kavre/Sindhuli (B.P. Highway),Sindhuli; Kavrepalanchok,district,medium,,1
+Bardiya,Bardiya,district,high,,1
+"Koshi barrage, Nepal/Bihar border",Sunsari; Saptari,district,low,Koshi barrage straddles Sunsari/Saptari,1
+"Jumla, Karnali Province",Jumla,district,high,,1
+"Lumbini, Dang",Dang,district,high,,1
+Karnali Highway (claimed),,unplaced_unclear,n/a,Highway spans several districts and is only 'claimed'; province-level at best,1
+Nepal border region,,unplaced_unclear,n/a,Too vague to place,1
+"Pokhara, Kaski",Kaski,district,high,,1
+Bajhang,Bajhang,district,high,,1
+"Central and western Nepal incl. Mustang (Kali Gandaki/Lete), Chame Manang (Marsyangdi), multiple districts nationwide; triggered by a Bay of Bengal low-pressure system",Mustang; Manang,district,medium,,1
+"Gorkha, Gandaki Province",Gorkha,district,high,,1
+Gorkha (Budhigandaki),Gorkha,district,high,,1
+"Gandaki, Myagdi",Myagdi,district,high,,1
+"Kathmandu valley, Dhading (Sept 27-28 2024)",Kathmandu; Lalitpur; Bhaktapur; Dhading,district,medium,'Kathmandu valley' expanded to 3 districts,1
+Nepal (multiple districts),,unplaced_nationwide,n/a,Nationwide / multi-district; not placed on map,1
+Rasuwa/ Nepal-china border,Rasuwa,district,high,,1
+Rasuwa (Chilime/Trishuli hydropower tunnels),Rasuwa,district,high,,1
+"Bagmati, Rasuwa (Timure/Syaphrubesi)",Rasuwa,district,high,,1
+"Bagmati, Rasuwa (Rasuwagadhi border)",Rasuwa,district,high,,1
+Kathmandu (Balaju),Kathmandu,district,high,,1
+Bagmati? Rasuwa,Rasuwa,district,low,,1
+Kathmandu/Lalitpur,Kathmandu; Lalitpur,district,medium,,1
+Dadeldhura (claimed),Dadeldhura,district,low,Marked 'claimed' in source,1
+unclear,,unplaced_unclear,n/a,Too vague to place,1
+Rupandehi,Rupandehi,district,high,,1
+Sindhupalchok,Sindhupalchok,district,high,,1
+Kaski (Ghandruk),Kaski,district,high,,1
+"Parbat, Myagdi, Mustang",Mustang; Myagdi; Parbat,district,medium,,1
+Rasuwa (claimed),Rasuwa,district,low,Marked 'claimed' in source,1
+"Lumbini, Palpa",Palpa,district,high,,1
+"Gandaki/Lumbini, Chitwan-Tanahun",Chitwan; Tanahun,district,medium,,1
+Kathmandu (Tribhuvan Airport),Kathmandu,district,high,,1
+Sudurpashchim (Darchula/Achham per map overlays),Darchula; Achham,district,low,Inferred from map overlays,1
