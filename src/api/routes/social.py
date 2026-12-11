@@ -77,6 +77,10 @@ async def run(folder, payload):
                 pass
             await proc.wait()
         (folder / "clip").unlink(missing_ok=True)
+        (folder / "tab-clip.mkv").unlink(missing_ok=True)
+        # The worker removes its own scratch folder. This is the backstop when the
+        # worker is killed at the deadline and cannot run its finally block.
+        shutil.rmtree(folder / "scratch", ignore_errors=True)
 
 
 @router.post("/queries", status_code=202)
@@ -84,11 +88,14 @@ async def submit(
     url: str = Form(..., max_length=2048),
     caption: str = Form("", max_length=4000),
     video: UploadFile | None = File(None),
+    tab_capture: bool = Form(False),
 ):
     try:
         _, url = identify(url.strip())
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
+    if tab_capture and video is None:
+        raise HTTPException(422, "Select a tab clip to compare")
     if len(active) >= 2:
         raise HTTPException(429, "Two checks are running. Try again shortly.")
     JOBS.mkdir(exist_ok=True, parents=True)
@@ -116,6 +123,8 @@ async def submit(
                     url=url,
                     caption=caption,
                     uploaded=str(folder / "clip") if video else None,
+                    tab_capture=tab_capture,
+                    scratch=str(folder / "scratch"),
                 ),
             )
         )

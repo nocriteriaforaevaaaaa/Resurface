@@ -11,7 +11,7 @@ from contextlib import closing
 from urllib.parse import urlsplit
 
 from src.config import PROJECT_ROOT
-from src.ingestion.social import identify
+from src.ingestion.social import facebook_video_id, identify, resolve_share
 
 RELEASE = PROJECT_ROOT / "research/release"
 PRIVATE = PROJECT_ROOT / "data/benchmark_private"
@@ -35,6 +35,45 @@ def canonical(url):
         return identify(url)[1]
     except ValueError:
         return url
+
+
+def locate_post(db, submitted):
+    """Keep the original post row when the submitted URL is another spelling of it."""
+    def exact(url):
+        return db.execute("SELECT 1 FROM assets WHERE source_url=?", (url,)).fetchone()
+
+    if exact(submitted):
+        return submitted
+    resolved = resolve_share(submitted)
+    if exact(resolved):
+        return resolved
+    number = facebook_video_id(resolved)
+    if not number:
+        return resolved
+    aliases = {r["shared_url"]: facebook_video_id(r["permalink"])
+               for r in read_csv(RELEASE / "facebook_permalinks.csv")}
+    matches = []
+    for (url,) in db.execute("SELECT canonical_url FROM posts WHERE platform='Facebook'"):
+        if (aliases.get(url) or facebook_video_id(url)) == number:
+            matches.append(url)
+    return matches[0] if len(matches) == 1 else resolved
+
+
+def observed_references(db, url):
+    """Return attributed viewing notes only for this post and an existing archive source."""
+    number = facebook_video_id(url)
+    observations = []
+    for row in read_csv(RELEASE / "post_observations.csv"):
+        observed_url = row["post_url"]
+        if canonical(observed_url) != url and not (number and facebook_video_id(observed_url) == number):
+            continue
+        ref = db.execute(
+            "SELECT r.publication_date FROM assets a JOIN reference_assets r ON r.id=a.id WHERE a.source_url=?",
+            (canonical(row["reference_url"]),),
+        ).fetchone()
+        if ref:
+            observations.append({**row, "reference_date": ref["publication_date"]})
+    return observations
 
 
 def groups(rows):

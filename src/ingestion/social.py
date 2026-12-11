@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import re
+from html.parser import HTMLParser
 from urllib.parse import parse_qs, urljoin, urlsplit
 
 import requests
@@ -13,6 +14,31 @@ PROVIDERS = {
     "TikTok": "https://www.tiktok.com/oembed",
     "YouTube": "https://www.youtube.com/oembed",
 }
+
+
+class _EmbedCaption(HTMLParser):
+    """Read only text inside a provider-supplied blockquote paragraph."""
+
+    def __init__(self):
+        super().__init__()
+        self.quoted = self.paragraph = False
+        self.text = []
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "blockquote":
+            self.quoted = True
+        if self.quoted and tag == "p":
+            self.paragraph = True
+
+    def handle_endtag(self, tag):
+        if tag == "blockquote":
+            self.quoted = self.paragraph = False
+        if tag == "p":
+            self.paragraph = False
+
+    def handle_data(self, data):
+        if self.quoted and self.paragraph:
+            self.text.append(data)
 
 
 def identify(value: str) -> tuple[str, str]:
@@ -102,10 +128,14 @@ def metadata(url: str) -> dict:
             obj = json.loads(raw)
             if not isinstance(obj, dict) or not obj.get("html"):
                 return {"status": "unexpected_response", "http_status": status}
+            caption = _EmbedCaption()
+            if platform == "Facebook" and isinstance(obj["html"], str):
+                caption.feed(obj["html"])
             return {
                 "status": "preview_only",
                 "http_status": status,
                 "title": str(obj.get("title") or "")[:1500],
+                "caption": " ".join(" ".join(caption.text).split())[:4000],
             }
     except (requests.RequestException, ValueError) as exc:
         return {
@@ -114,6 +144,18 @@ def metadata(url: str) -> dict:
             else "invalid_metadata",
             "error_type": type(exc).__name__,
         }
+
+
+def facebook_video_id(url):
+    """Extract the numeric Facebook object ID from a supported permalink."""
+    platform, canonical = identify(url)
+    if platform != "Facebook":
+        return None
+    parts = urlsplit(canonical)
+    if parts.path.rstrip("/") == "/watch":
+        return parse_qs(parts.query)["v"][0]
+    match = re.fullmatch(r"/(?:reels?|[\w.%-]+/videos)/([0-9]+)/?", parts.path)
+    return match[1] if match else None
 
 
 def resolve_share(url):

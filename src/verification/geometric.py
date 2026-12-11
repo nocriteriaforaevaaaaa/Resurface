@@ -251,12 +251,17 @@ def compare_frames(query_img: np.ndarray, cand_img: np.ndarray, qmask: np.ndarra
     return best
 
 
-def _video_for(video_id: str, raw_file_path: str | None) -> Path | None:
+def _video_for(video_id: str, raw_file_path: str | None, *, local_only: bool = False) -> Path | None:
     """Local path of the candidate's normalised video (fetched from Drive if archived)."""
     options = [settings.raw_videos_dir / f"{video_id}_norm.mp4"]
     if raw_file_path:
         options.append(Path(raw_file_path))
+        options.append(settings.raw_videos_dir / Path(raw_file_path).name)
     for p in options:
+        if local_only:
+            if p.is_file():
+                return p
+            continue
         try:
             p = ensure_local(p)
         except Exception as exc:  # Drive slow/unreachable: try the next option
@@ -316,6 +321,7 @@ def verify_candidate(
     matcher: str | None = None,
     require_motion: bool = False,
     allow_strong_single: bool = True,
+    local_only: bool = False,
 ) -> GeoResult:
     """``pair_indices``: (query_frame_index, candidate_timestamp_seconds), best pairs first
     (chosen by embedding similarity upstream). ``query_times[i]`` is the timestamp of query frame i.
@@ -323,7 +329,7 @@ def verify_candidate(
     Verified when one pair is very strong, or when two passing pairs agree in timing (copied footage
     keeps its timing; a different camera at the same landmark does not)."""
     res = GeoResult()
-    path = _video_for(video_id, raw_file_path)
+    path = _video_for(video_id, raw_file_path, local_only=local_only)
     if path is None:
         res.note = "candidate video unavailable"
         return res

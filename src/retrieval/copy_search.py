@@ -88,12 +88,13 @@ def sample_frames(video_path: Path, every_s: float = 1.0, max_frames: int = 32):
     return frames, times
 
 
-def score_videos(frames: list, query_times: list[float] | None = None) -> dict:
+def score_videos(frames: list, query_times: list[float] | None = None, *, index=None) -> dict:
     """{video_id (UUID): CopyEvidence} for archived videos reached by the copy search.
     ``frames``: PIL images from sample_frames (pair indices refer to this list)."""
     if not settings.copy_search_enabled or not frames:
         return {}
-    index = _load_index(settings.copy_descriptor)
+    if index is None:
+        index = _load_index(settings.copy_descriptor)
     if index is None:
         return {}
     import faiss

@@ -1,0 +1,7 @@
+﻿nepfake_id,role,local_path,publisher_capture_url,duration_seconds,bytes,sha256
+NF2_nfc_c40438d2b9,query,media/tiktok-earthquake-query.mp4,https://nepalfactcheck.org/wp-content/uploads/2026/11/Gopal-Video.mp4,19.782678,6391334,bf28af100ba4fe6b33b9c0b5dca6e6ad725fcc489acc186ef16b81c599f39649
+NF2_nfc_c40438d2b9,reference,media/earthquake-reference.mp4,https://nepalfactcheck.org/wp-content/uploads/2026/11/Sadish.mp4,22.229333,6941259,c8e1bd0f1adc3240fc9ed834e8cfcd306ace1785abc50a4086500ea048b9edb2
+NF2_nfc_64f7b1ef0d,query,media/facebook-flood-query.mp4,https://nepalfactcheck.org/wp-content/uploads/2026/09/Explain-point-TV.mp4,45.730333,9359148,1fc1093868e6cc3260e3d7ae584e268aa2d67641f47d0278bd84e81d0567512c
+NF2_nfc_64f7b1ef0d,reference,media/flood-reference.mp4,https://nepalfactcheck.org/wp-content/uploads/2026/09/Videoo.mp4,70.161333,24799172,4c911fe2e90a3dd70b3f39c1efa02b3e2c1327f57876e316ea5d20104844912a
+NF2_nfc_2ca08407f8,query,media/facebook-speech-query.mp4,https://nepalfactcheck.org/wp-content/uploads/2026/09/Nepali-Live.mp4,345.586333,82735883,914bd7c1b382298d8c8650933dc9b86fad43f6923269a2193242c832d8386361
+NF2_nfc_2ca08407f8,reference,media/speech-reference.mp4,https://nepalfactcheck.org/wp-content/uploads/2026/09/Balen-Samsad-1.mp4,316.633333,63271321,d21b04beec3d8d2d9eaaa67497e477596a925084a8261e72baaa2c451bf8e575
