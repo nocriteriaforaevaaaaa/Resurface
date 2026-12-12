@@ -298,3 +298,35 @@ the redundant counts and event references are correct.
 When changing the data schema, update the generator, this document, and every
 consumer of the affected fields together. When changing only the map's
 presentation or controls, do not regenerate or edit the data files.
+
+## Research atlas at /about
+
+The public atlas reads this archive and the released, publisher-investigated cases
+in `research/release`. The claim map uses the post's asserted place. Its review
+year comes from the investigation. It includes the international comparison posts
+in the collection total and leaves ambiguous or cross-province claims off the map.
+
+The impact snapshot is reproducible with
+`.venv/bin/python scripts/build_atlas_impact.py` from the repository root. This
+reads the [BIPAD public API](https://bipadportal.gov.np/api/) for 2023–2025,
+paginates in ID order, counts verified and approved incidents on their local
+occurrence dates, and joins their wards to provinces. A report with unresolved
+wards or multiple provinces belongs in the unallocated group. The script sums
+reported deaths and counts records with non-null death counts separately. Only
+monthly hazard-by-province aggregates and the retrieval date enter the repository.
+The source can revise old incidents. Review the CSV diff before replacing a snapshot.
+
+The rain map uses Annex 1 from DHM's
+[2023](https://dhm.gov.np/uploads/dhm/climateService/JJAS_2023-Preliminary_precipitation_and_temperature_summary2.pdf)
+and [2024](https://www.dhm.gov.np/uploads/dhm/climateService/JJAS_2024-Preliminary_precipitation_and_temperature_summary.pdf)
+June–September reports. Run
+`.venv/bin/python scripts/build_atlas_rainfall.py /path/to/2023.pdf /path/to/2024.pdf`
+with Poppler and Shapely installed. Points are joined to the full-resolution
+district polygons. Blanks preserve unavailable totals or station normals.
+The separate national climate comparison uses DHM's published percentages,
+including the [2025 seasonal report](https://dhm.gov.np/uploads/dhm/climateService/Monsoon_seasonal_2025.pdf).
+
+Run `.venv/bin/python scripts/build_map_boundaries.py` after changing the
+full-resolution boundaries. It simplifies the 77 polygons together to preserve
+shared borders. The compact geometry powers all website maps. The original is
+available at `/disaster-map/boundaries` and retains the attribution above.

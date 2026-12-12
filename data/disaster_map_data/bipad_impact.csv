@@ -1,0 +1,1506 @@
+year,month,province,hazard,incidents,deaths,with_death_count,retrieved_on
+2023,1,Bagmati,Animal Incidents,2,0,2,2026-12-12
+2023,1,Bagmati,Fire,52,4,52,2026-12-12
+2023,1,Bagmati,Forest Fire,4,0,4,2026-12-12
+2023,1,Gandaki,Animal Incidents,1,0,1,2026-12-12
+2023,1,Gandaki,Fire,29,3,29,2026-12-12
+2023,1,Gandaki,Forest Fire,4,0,4,2026-12-12
+2023,1,Gandaki,Landslide,1,0,1,2026-12-12
+2023,1,Gandaki,Others (Non-Natural),2,71,2,2026-12-12
+2023,1,Karnali,Earthquake,4,0,4,2026-12-12
+2023,1,Karnali,Fire,12,1,12,2026-12-12
+2023,1,Koshi,Animal Incidents,24,2,24,2026-12-12
+2023,1,Koshi,Fire,128,3,128,2026-12-12
+2023,1,Koshi,Forest Fire,5,0,5,2026-12-12
+2023,1,Lumbini,Animal Incidents,6,1,6,2026-12-12
+2023,1,Lumbini,Fire,45,6,45,2026-12-12
+2023,1,Madhesh,Fire,105,6,105,2026-12-12
+2023,1,Sudurpashchim,Animal Incidents,2,0,2,2026-12-12
+2023,1,Sudurpashchim,Earthquake,20,1,20,2026-12-12
+2023,1,Sudurpashchim,Fire,18,0,18,2026-12-12
+2023,1,Sudurpashchim,Thunderbolt,1,0,1,2026-12-12
+2023,2,Bagmati,Animal Incidents,6,2,6,2026-12-12
+2023,2,Bagmati,Fire,44,4,44,2026-12-12
+2023,2,Bagmati,Forest Fire,7,0,7,2026-12-12
+2023,2,Gandaki,Animal Incidents,1,0,1,2026-12-12
+2023,2,Gandaki,Fire,24,2,24,2026-12-12
+2023,2,Gandaki,Forest Fire,10,0,10,2026-12-12
+2023,2,Gandaki,Wind Storm,1,0,1,2026-12-12
+2023,2,Karnali,Fire,9,4,9,2026-12-12
+2023,2,Karnali,Landslide,2,0,2,2026-12-12
+2023,2,Koshi,Animal Incidents,17,1,17,2026-12-12
+2023,2,Koshi,Fire,96,2,96,2026-12-12
+2023,2,Koshi,Forest Fire,17,0,17,2026-12-12
+2023,2,Koshi,Thunderbolt,3,0,3,2026-12-12
+2023,2,Lumbini,Animal Incidents,3,0,3,2026-12-12
+2023,2,Lumbini,Fire,51,3,51,2026-12-12
+2023,2,Lumbini,Forest Fire,2,0,2,2026-12-12
+2023,2,Madhesh,Animal Incidents,3,0,3,2026-12-12
+2023,2,Madhesh,Fire,73,3,73,2026-12-12
+2023,2,Madhesh,Forest Fire,4,0,4,2026-12-12
+2023,2,Sudurpashchim,Animal Incidents,3,0,3,2026-12-12
+2023,2,Sudurpashchim,Earthquake,1,0,1,2026-12-12
+2023,2,Sudurpashchim,Fire,20,0,20,2026-12-12
+2023,2,Sudurpashchim,Landslide,1,0,1,2026-12-12
+2023,3,Bagmati,Animal Incidents,3,0,3,2026-12-12
+2023,3,Bagmati,Fire,41,2,41,2026-12-12
+2023,3,Bagmati,Flood,1,0,1,2026-12-12
+2023,3,Bagmati,Forest Fire,7,0,7,2026-12-12
+2023,3,Bagmati,Landslide,2,0,2,2026-12-12
+2023,3,Bagmati,Thunderbolt,7,0,7,2026-12-12
+2023,3,Bagmati,Wind Storm,1,0,1,2026-12-12
+2023,3,Gandaki,Animal Incidents,2,1,2,2026-12-12
+2023,3,Gandaki,Fire,18,0,18,2026-12-12
+2023,3,Gandaki,Forest Fire,1,0,1,2026-12-12
+2023,3,Gandaki,High Altitude,2,0,2,2026-12-12
+2023,3,Gandaki,Snow Storm,1,0,1,2026-12-12
+2023,3,Gandaki,Thunderbolt,5,0,5,2026-12-12
+2023,3,Karnali,Fire,10,0,10,2026-12-12
+2023,3,Karnali,Landslide,1,0,1,2026-12-12
+2023,3,Karnali,Thunderbolt,3,0,3,2026-12-12
+2023,3,Koshi,Animal Incidents,5,0,5,2026-12-12
+2023,3,Koshi,Fire,138,4,138,2026-12-12
+2023,3,Koshi,Flood,2,0,2,2026-12-12
+2023,3,Koshi,Forest Fire,23,0,23,2026-12-12
+2023,3,Koshi,Heavy Rainfall,1,0,1,2026-12-12
+2023,3,Koshi,Thunderbolt,13,3,13,2026-12-12
+2023,3,Koshi,Wind Storm,7,0,7,2026-12-12
+2023,3,Lumbini,Animal Incidents,6,2,6,2026-12-12
+2023,3,Lumbini,Fire,53,1,53,2026-12-12
+2023,3,Lumbini,Flood,2,0,2,2026-12-12
+2023,3,Lumbini,Forest Fire,3,0,3,2026-12-12
+2023,3,Lumbini,Thunderbolt,8,0,8,2026-12-12
+2023,3,Lumbini,Wind Storm,1,1,1,2026-12-12
+2023,3,Madhesh,Animal Incidents,6,3,6,2026-12-12
+2023,3,Madhesh,Fire,121,2,121,2026-12-12
+2023,3,Madhesh,Forest Fire,7,0,7,2026-12-12
+2023,3,Madhesh,Thunderbolt,3,1,3,2026-12-12
+2023,3,Sudurpashchim,Animal Incidents,3,2,3,2026-12-12
+2023,3,Sudurpashchim,Fire,23,0,23,2026-12-12
+2023,3,Sudurpashchim,Forest Fire,1,0,1,2026-12-12
+2023,3,Sudurpashchim,Thunderbolt,9,0,9,2026-12-12
+2023,3,Sudurpashchim,Wind Storm,1,0,1,2026-12-12
+2023,4,Bagmati,Animal Incidents,6,1,6,2026-12-12
+2023,4,Bagmati,Fire,65,3,65,2026-12-12
+2023,4,Bagmati,Forest Fire,18,0,18,2026-12-12
+2023,4,Bagmati,Landslide,1,1,1,2026-12-12
+2023,4,Bagmati,Thunderbolt,4,0,4,2026-12-12
+2023,4,Bagmati,Wind Storm,1,0,1,2026-12-12
+2023,4,Gandaki,Animal Incidents,3,0,3,2026-12-12
+2023,4,Gandaki,Fire,40,2,40,2026-12-12
+2023,4,Gandaki,Forest Fire,13,2,13,2026-12-12
+2023,4,Gandaki,High Altitude,5,2,5,2026-12-12
+2023,4,Gandaki,Thunderbolt,2,0,2,2026-12-12
+2023,4,Gandaki,Wind Storm,1,0,1,2026-12-12
+2023,4,Karnali,Animal Incidents,1,0,1,2026-12-12
+2023,4,Karnali,Earthquake,1,0,1,2026-12-12
+2023,4,Karnali,Fire,6,0,6,2026-12-12
+2023,4,Karnali,Forest Fire,3,0,3,2026-12-12
+2023,4,Karnali,Landslide,1,2,1,2026-12-12
+2023,4,Karnali,Thunderbolt,6,0,6,2026-12-12
+2023,4,Karnali,Wind Storm,1,0,1,2026-12-12
+2023,4,Koshi,Animal Incidents,6,1,6,2026-12-12
+2023,4,Koshi,Avalanche,1,0,1,2026-12-12
+2023,4,Koshi,Fire,129,0,129,2026-12-12
+2023,4,Koshi,Forest Fire,30,0,30,2026-12-12
+2023,4,Koshi,High Altitude,1,0,1,2026-12-12
+2023,4,Koshi,Landslide,1,0,1,2026-12-12
+2023,4,Koshi,Thunderbolt,15,3,15,2026-12-12
+2023,4,Koshi,Wind Storm,2,0,2,2026-12-12
+2023,4,Lumbini,Animal Incidents,2,0,2,2026-12-12
+2023,4,Lumbini,Fire,124,3,124,2026-12-12
+2023,4,Lumbini,Forest Fire,27,1,27,2026-12-12
+2023,4,Lumbini,Landslide,1,0,1,2026-12-12
+2023,4,Lumbini,Thunderbolt,5,0,5,2026-12-12
+2023,4,Lumbini,Wind Storm,1,0,1,2026-12-12
+2023,4,Madhesh,Animal Incidents,2,1,2,2026-12-12
+2023,4,Madhesh,Fire,164,0,164,2026-12-12
+2023,4,Madhesh,Forest Fire,6,0,6,2026-12-12
+2023,4,Madhesh,Wind Storm,1,0,1,2026-12-12
+2023,4,Sudurpashchim,Animal Incidents,8,1,8,2026-12-12
+2023,4,Sudurpashchim,Earthquake,1,0,1,2026-12-12
+2023,4,Sudurpashchim,Fire,41,0,41,2026-12-12
+2023,4,Sudurpashchim,Forest Fire,5,0,5,2026-12-12
+2023,4,Sudurpashchim,Thunderbolt,4,0,4,2026-12-12
+2023,4,Sudurpashchim,Wind Storm,1,0,1,2026-12-12
+2023,5,Bagmati,Animal Incidents,7,2,7,2026-12-12
+2023,5,Bagmati,Fire,61,1,61,2026-12-12
+2023,5,Bagmati,Flood,3,0,3,2026-12-12
+2023,5,Bagmati,Forest Fire,3,0,3,2026-12-12
+2023,5,Bagmati,Landslide,3,0,3,2026-12-12
+2023,5,Bagmati,Thunderbolt,1,1,1,2026-12-12
+2023,5,Bagmati,Wind Storm,2,1,2,2026-12-12
+2023,5,Gandaki,Animal Incidents,3,0,3,2026-12-12
+2023,5,Gandaki,Fire,25,0,25,2026-12-12
+2023,5,Gandaki,Flood,1,0,1,2026-12-12
+2023,5,Gandaki,Forest Fire,2,0,2,2026-12-12
+2023,5,Gandaki,Heavy Rainfall,1,0,1,2026-12-12
+2023,5,Gandaki,High Altitude,5,1,5,2026-12-12
+2023,5,Gandaki,Landslide,3,0,3,2026-12-12
+2023,5,Gandaki,Thunderbolt,6,1,6,2026-12-12
+2023,5,Gandaki,Wind Storm,5,0,5,2026-12-12
+2023,5,Karnali,Avalanche,1,3,1,2026-12-12
+2023,5,Karnali,Boat Capsize,1,0,1,2026-12-12
+2023,5,Karnali,Fire,11,0,11,2026-12-12
+2023,5,Karnali,Forest Fire,6,2,6,2026-12-12
+2023,5,Karnali,Heavy Rainfall,1,0,1,2026-12-12
+2023,5,Karnali,Thunderbolt,4,0,4,2026-12-12
+2023,5,Karnali,Wind Storm,2,0,2,2026-12-12
+2023,5,Koshi,Animal Incidents,11,0,11,2026-12-12
+2023,5,Koshi,Fire,110,4,110,2026-12-12
+2023,5,Koshi,Forest Fire,17,0,17,2026-12-12
+2023,5,Koshi,High Altitude,2,2,2,2026-12-12
+2023,5,Koshi,Landslide,1,0,1,2026-12-12
+2023,5,Koshi,Others (Non-Natural),1,1,1,2026-12-12
+2023,5,Koshi,Thunderbolt,8,1,8,2026-12-12
+2023,5,Koshi,Wind Storm,15,0,15,2026-12-12
+2023,5,Lumbini,Animal Incidents,4,1,4,2026-12-12
+2023,5,Lumbini,Fire,79,5,79,2026-12-12
+2023,5,Lumbini,Flood,1,0,1,2026-12-12
+2023,5,Lumbini,Forest Fire,13,0,13,2026-12-12
+2023,5,Lumbini,Heavy Rainfall,1,0,1,2026-12-12
+2023,5,Lumbini,Landslide,5,0,5,2026-12-12
+2023,5,Lumbini,Thunderbolt,3,0,3,2026-12-12
+2023,5,Lumbini,Wind Storm,8,0,8,2026-12-12
+2023,5,Madhesh,Animal Incidents,3,0,3,2026-12-12
+2023,5,Madhesh,Fire,108,0,108,2026-12-12
+2023,5,Madhesh,Forest Fire,1,0,1,2026-12-12
+2023,5,Madhesh,Thunderbolt,4,1,4,2026-12-12
+2023,5,Madhesh,Wind Storm,21,0,21,2026-12-12
+2023,5,Sudurpashchim,Avalanche,3,9,3,2026-12-12
+2023,5,Sudurpashchim,Earthquake,1,0,1,2026-12-12
+2023,5,Sudurpashchim,Fire,46,0,46,2026-12-12
+2023,5,Sudurpashchim,Forest Fire,4,0,4,2026-12-12
+2023,5,Sudurpashchim,Heavy Rainfall,2,0,2,2026-12-12
+2023,5,Sudurpashchim,Landslide,2,0,2,2026-12-12
+2023,5,Sudurpashchim,Others (Non-Natural),1,1,1,2026-12-12
+2023,5,Sudurpashchim,Thunderbolt,18,2,18,2026-12-12
+2023,5,Sudurpashchim,Wind Storm,26,0,26,2026-12-12
+2023,6,Bagmati,Animal Incidents,4,1,4,2026-12-12
+2023,6,Bagmati,Fire,36,1,36,2026-12-12
+2023,6,Bagmati,Flood,4,1,4,2026-12-12
+2023,6,Bagmati,Forest Fire,2,0,2,2026-12-12
+2023,6,Bagmati,Heavy Rainfall,4,0,4,2026-12-12
+2023,6,Bagmati,Landslide,22,1,22,2026-12-12
+2023,6,Bagmati,Thunderbolt,4,1,4,2026-12-12
+2023,6,Gandaki,Fire,20,0,20,2026-12-12
+2023,6,Gandaki,Flood,5,1,5,2026-12-12
+2023,6,Gandaki,Heavy Rainfall,5,0,5,2026-12-12
+2023,6,Gandaki,High Altitude,1,0,1,2026-12-12
+2023,6,Gandaki,Landslide,25,3,25,2026-12-12
+2023,6,Gandaki,Thunderbolt,11,5,11,2026-12-12
+2023,6,Karnali,Fire,9,0,9,2026-12-12
+2023,6,Karnali,Flood,1,1,1,2026-12-12
+2023,6,Karnali,Forest Fire,4,0,4,2026-12-12
+2023,6,Karnali,Landslide,8,0,8,2026-12-12
+2023,6,Karnali,Thunderbolt,4,0,4,2026-12-12
+2023,6,Koshi,Animal Incidents,5,1,5,2026-12-12
+2023,6,Koshi,Fire,53,0,53,2026-12-12
+2023,6,Koshi,Flood,63,6,63,2026-12-12
+2023,6,Koshi,Forest Fire,3,0,3,2026-12-12
+2023,6,Koshi,Heavy Rainfall,6,0,6,2026-12-12
+2023,6,Koshi,Landslide,59,8,59,2026-12-12
+2023,6,Koshi,Others (Non-Natural),1,0,1,2026-12-12
+2023,6,Koshi,Thunderbolt,12,0,12,2026-12-12
+2023,6,Koshi,Wind Storm,6,0,6,2026-12-12
+2023,6,Lumbini,Animal Incidents,4,1,4,2026-12-12
+2023,6,Lumbini,Fire,63,1,63,2026-12-12
+2023,6,Lumbini,Flood,3,0,3,2026-12-12
+2023,6,Lumbini,Forest Fire,9,0,9,2026-12-12
+2023,6,Lumbini,Heavy Rainfall,6,0,6,2026-12-12
+2023,6,Lumbini,Landslide,10,0,10,2026-12-12
+2023,6,Lumbini,Thunderbolt,10,4,10,2026-12-12
+2023,6,Lumbini,Wind Storm,3,0,3,2026-12-12
+2023,6,Madhesh,Animal Incidents,3,1,3,2026-12-12
+2023,6,Madhesh,Fire,80,1,80,2026-12-12
+2023,6,Madhesh,Flood,1,0,1,2026-12-12
+2023,6,Madhesh,Forest Fire,1,0,1,2026-12-12
+2023,6,Madhesh,Thunderbolt,3,0,3,2026-12-12
+2023,6,Madhesh,Wind Storm,9,0,9,2026-12-12
+2023,6,Sudurpashchim,Animal Incidents,1,0,1,2026-12-12
+2023,6,Sudurpashchim,Fire,24,0,24,2026-12-12
+2023,6,Sudurpashchim,Flood,1,0,1,2026-12-12
+2023,6,Sudurpashchim,Forest Fire,4,0,4,2026-12-12
+2023,6,Sudurpashchim,Heavy Rainfall,5,0,5,2026-12-12
+2023,6,Sudurpashchim,Landslide,14,0,14,2026-12-12
+2023,6,Sudurpashchim,Thunderbolt,6,1,6,2026-12-12
+2023,7,Bagmati,Animal Incidents,4,1,4,2026-12-12
+2023,7,Bagmati,Fire,25,0,25,2026-12-12
+2023,7,Bagmati,Flood,1,1,1,2026-12-12
+2023,7,Bagmati,Heavy Rainfall,2,0,2,2026-12-12
+2023,7,Bagmati,Landslide,39,2,39,2026-12-12
+2023,7,Bagmati,Thunderbolt,1,0,1,2026-12-12
+2023,7,Gandaki,Fire,7,0,7,2026-12-12
+2023,7,Gandaki,Flood,6,0,6,2026-12-12
+2023,7,Gandaki,Heavy Rainfall,6,2,6,2026-12-12
+2023,7,Gandaki,Landslide,39,0,39,2026-12-12
+2023,7,Gandaki,Thunderbolt,3,0,3,2026-12-12
+2023,7,Karnali,Animal Incidents,1,0,1,2026-12-12
+2023,7,Karnali,Fire,10,0,10,2026-12-12
+2023,7,Karnali,Flood,2,0,2,2026-12-12
+2023,7,Karnali,Heavy Rainfall,2,0,2,2026-12-12
+2023,7,Karnali,Landslide,18,3,18,2026-12-12
+2023,7,Karnali,Thunderbolt,5,0,5,2026-12-12
+2023,7,Koshi,Animal Incidents,27,1,27,2026-12-12
+2023,7,Koshi,Fire,43,0,43,2026-12-12
+2023,7,Koshi,Flood,15,1,15,2026-12-12
+2023,7,Koshi,Heavy Rainfall,10,0,10,2026-12-12
+2023,7,Koshi,High Altitude,1,0,1,2026-12-12
+2023,7,Koshi,Landslide,18,1,18,2026-12-12
+2023,7,Koshi,Others (Non-Natural),1,0,1,2026-12-12
+2023,7,Koshi,Thunderbolt,7,1,7,2026-12-12
+2023,7,Lumbini,Animal Incidents,2,0,2,2026-12-12
+2023,7,Lumbini,Fire,29,1,29,2026-12-12
+2023,7,Lumbini,Flood,4,0,4,2026-12-12
+2023,7,Lumbini,Heavy Rainfall,10,0,10,2026-12-12
+2023,7,Lumbini,Landslide,62,4,62,2026-12-12
+2023,7,Lumbini,Thunderbolt,8,4,8,2026-12-12
+2023,7,Madhesh,Animal Incidents,5,0,5,2026-12-12
+2023,7,Madhesh,Fire,36,0,36,2026-12-12
+2023,7,Madhesh,Heavy Rainfall,3,0,3,2026-12-12
+2023,7,Madhesh,Thunderbolt,7,3,7,2026-12-12
+2023,7,Sudurpashchim,Animal Incidents,4,0,4,2026-12-12
+2023,7,Sudurpashchim,Fire,12,0,12,2026-12-12
+2023,7,Sudurpashchim,Flood,2,0,2,2026-12-12
+2023,7,Sudurpashchim,Heavy Rainfall,11,0,11,2026-12-12
+2023,7,Sudurpashchim,Landslide,30,2,30,2026-12-12
+2023,7,Sudurpashchim,Snake Bite,1,0,1,2026-12-12
+2023,7,Sudurpashchim,Thunderbolt,3,2,3,2026-12-12
+2023,8,Bagmati,Animal Incidents,4,1,4,2026-12-12
+2023,8,Bagmati,Fire,29,0,29,2026-12-12
+2023,8,Bagmati,Flood,6,0,6,2026-12-12
+2023,8,Bagmati,Heavy Rainfall,6,0,6,2026-12-12
+2023,8,Bagmati,High Altitude,3,0,3,2026-12-12
+2023,8,Bagmati,Landslide,33,13,33,2026-12-12
+2023,8,Bagmati,Snake Bite,1,1,1,2026-12-12
+2023,8,Gandaki,Animal Incidents,1,0,1,2026-12-12
+2023,8,Gandaki,Fire,9,0,9,2026-12-12
+2023,8,Gandaki,Flood,5,0,5,2026-12-12
+2023,8,Gandaki,Heavy Rainfall,10,0,10,2026-12-12
+2023,8,Gandaki,Landslide,22,1,22,2026-12-12
+2023,8,Karnali,Animal Incidents,1,0,1,2026-12-12
+2023,8,Karnali,Flood,1,1,1,2026-12-12
+2023,8,Karnali,Heavy Rainfall,1,0,1,2026-12-12
+2023,8,Karnali,High Altitude,1,0,1,2026-12-12
+2023,8,Karnali,Landslide,5,1,5,2026-12-12
+2023,8,Karnali,Thunderbolt,1,0,1,2026-12-12
+2023,8,Koshi,Animal Incidents,6,0,6,2026-12-12
+2023,8,Koshi,Fire,43,1,43,2026-12-12
+2023,8,Koshi,Flood,3,0,3,2026-12-12
+2023,8,Koshi,Heavy Rainfall,18,0,18,2026-12-12
+2023,8,Koshi,High Altitude,2,1,2,2026-12-12
+2023,8,Koshi,Landslide,18,1,18,2026-12-12
+2023,8,Koshi,Others (Non-Natural),1,1,1,2026-12-12
+2023,8,Koshi,Snake Bite,1,0,1,2026-12-12
+2023,8,Lumbini,Animal Incidents,1,0,1,2026-12-12
+2023,8,Lumbini,Fire,24,0,24,2026-12-12
+2023,8,Lumbini,Flood,3,0,3,2026-12-12
+2023,8,Lumbini,Heavy Rainfall,18,0,18,2026-12-12
+2023,8,Lumbini,Landslide,15,3,15,2026-12-12
+2023,8,Lumbini,Others (Non-Natural),1,1,1,2026-12-12
+2023,8,Lumbini,Snake Bite,7,3,7,2026-12-12
+2023,8,Lumbini,Thunderbolt,2,1,2,2026-12-12
+2023,8,Lumbini,Wind Storm,1,0,1,2026-12-12
+2023,8,Madhesh,Animal Incidents,1,1,1,2026-12-12
+2023,8,Madhesh,Fire,28,1,28,2026-12-12
+2023,8,Madhesh,Flood,5,1,5,2026-12-12
+2023,8,Madhesh,Heavy Rainfall,17,0,17,2026-12-12
+2023,8,Madhesh,Snake Bite,4,4,4,2026-12-12
+2023,8,Sudurpashchim,Animal Incidents,3,1,3,2026-12-12
+2023,8,Sudurpashchim,Fire,12,0,12,2026-12-12
+2023,8,Sudurpashchim,Flood,12,1,12,2026-12-12
+2023,8,Sudurpashchim,Heavy Rainfall,8,0,8,2026-12-12
+2023,8,Sudurpashchim,High Altitude,2,1,2,2026-12-12
+2023,8,Sudurpashchim,Landslide,10,0,10,2026-12-12
+2023,8,Sudurpashchim,Snake Bite,3,3,3,2026-12-12
+2023,8,Sudurpashchim,Thunderbolt,1,0,1,2026-12-12
+2023,9,Bagmati,Animal Incidents,1,1,1,2026-12-12
+2023,9,Bagmati,Fire,23,1,23,2026-12-12
+2023,9,Bagmati,Heavy Rainfall,2,0,2,2026-12-12
+2023,9,Bagmati,Others (Non-Natural),2,2,2,2026-12-12
+2023,9,Bagmati,Snake Bite,2,1,2,2026-12-12
+2023,9,Gandaki,Animal Incidents,3,0,3,2026-12-12
+2023,9,Gandaki,Fire,10,1,10,2026-12-12
+2023,9,Gandaki,Flood,1,2,1,2026-12-12
+2023,9,Gandaki,Heavy Rainfall,1,0,1,2026-12-12
+2023,9,Gandaki,High Altitude,5,1,5,2026-12-12
+2023,9,Gandaki,Landslide,4,1,4,2026-12-12
+2023,9,Gandaki,Thunderbolt,3,0,3,2026-12-12
+2023,9,Karnali,Fire,3,2,3,2026-12-12
+2023,9,Karnali,Flood,2,2,2,2026-12-12
+2023,9,Karnali,Heavy Rainfall,2,0,2,2026-12-12
+2023,9,Karnali,High Altitude,1,0,1,2026-12-12
+2023,9,Karnali,Snake Bite,1,1,1,2026-12-12
+2023,9,Karnali,Thunderbolt,12,3,12,2026-12-12
+2023,9,Koshi,Animal Incidents,11,3,11,2026-12-12
+2023,9,Koshi,Fire,27,1,27,2026-12-12
+2023,9,Koshi,High Altitude,2,0,2,2026-12-12
+2023,9,Koshi,Landslide,3,0,3,2026-12-12
+2023,9,Koshi,Thunderbolt,8,1,8,2026-12-12
+2023,9,Koshi,Wind Storm,3,1,3,2026-12-12
+2023,9,Lumbini,Animal Incidents,5,1,5,2026-12-12
+2023,9,Lumbini,Fire,29,0,29,2026-12-12
+2023,9,Lumbini,Heavy Rainfall,5,0,5,2026-12-12
+2023,9,Lumbini,Landslide,5,1,5,2026-12-12
+2023,9,Lumbini,Snake Bite,5,0,5,2026-12-12
+2023,9,Lumbini,Thunderbolt,9,3,9,2026-12-12
+2023,9,Lumbini,Wind Storm,2,0,2,2026-12-12
+2023,9,Madhesh,Fire,30,0,30,2026-12-12
+2023,9,Madhesh,Snake Bite,1,1,1,2026-12-12
+2023,9,Sudurpashchim,Animal Incidents,11,1,11,2026-12-12
+2023,9,Sudurpashchim,Fire,7,0,7,2026-12-12
+2023,9,Sudurpashchim,Heavy Rainfall,2,0,2,2026-12-12
+2023,9,Sudurpashchim,Snake Bite,2,1,2,2026-12-12
+2023,9,Sudurpashchim,Thunderbolt,6,1,6,2026-12-12
+2023,10,Bagmati,Animal Incidents,2,0,2,2026-12-12
+2023,10,Bagmati,Avalanche,3,0,3,2026-12-12
+2023,10,Bagmati,Earthquake,1,0,1,2026-12-12
+2023,10,Bagmati,Fire,11,0,11,2026-12-12
+2023,10,Bagmati,Heavy Rainfall,2,0,2,2026-12-12
+2023,10,Bagmati,High Altitude,1,0,1,2026-12-12
+2023,10,Bagmati,Others (Non-Natural),1,0,1,2026-12-12
+2023,10,Gandaki,Animal Incidents,4,0,4,2026-12-12
+2023,10,Gandaki,Earthquake,1,0,1,2026-12-12
+2023,10,Gandaki,Fire,23,2,23,2026-12-12
+2023,10,Gandaki,Heavy Rainfall,1,0,1,2026-12-12
+2023,10,Gandaki,High Altitude,13,4,13,2026-12-12
+2023,10,Gandaki,Others (Non-Natural),1,0,1,2026-12-12
+2023,10,Gandaki,Thunderbolt,2,0,2,2026-12-12
+2023,10,Karnali,Animal Incidents,1,0,1,2026-12-12
+2023,10,Karnali,Fire,1,0,1,2026-12-12
+2023,10,Karnali,High Altitude,1,0,1,2026-12-12
+2023,10,Karnali,Thunderbolt,1,0,1,2026-12-12
+2023,10,Koshi,Animal Incidents,7,1,7,2026-12-12
+2023,10,Koshi,Fire,52,1,52,2026-12-12
+2023,10,Koshi,Heavy Rainfall,1,0,1,2026-12-12
+2023,10,Koshi,High Altitude,1,0,1,2026-12-12
+2023,10,Koshi,Thunderbolt,1,0,1,2026-12-12
+2023,10,Lumbini,Animal Incidents,3,0,3,2026-12-12
+2023,10,Lumbini,Earthquake,1,0,1,2026-12-12
+2023,10,Lumbini,Fire,34,1,34,2026-12-12
+2023,10,Lumbini,Heavy Rainfall,4,0,4,2026-12-12
+2023,10,Lumbini,Landslide,2,0,2,2026-12-12
+2023,10,Lumbini,Others (Non-Natural),1,1,1,2026-12-12
+2023,10,Lumbini,Snake Bite,2,2,2,2026-12-12
+2023,10,Lumbini,Wind Storm,2,0,2,2026-12-12
+2023,10,Madhesh,Animal Incidents,2,2,2,2026-12-12
+2023,10,Madhesh,Fire,36,0,36,2026-12-12
+2023,10,Madhesh,Forest Fire,1,0,1,2026-12-12
+2023,10,Madhesh,Snake Bite,3,3,3,2026-12-12
+2023,10,Sudurpashchim,Animal Incidents,1,0,1,2026-12-12
+2023,10,Sudurpashchim,Earthquake,52,1,52,2026-12-12
+2023,10,Sudurpashchim,Fire,15,0,15,2026-12-12
+2023,10,Sudurpashchim,Thunderbolt,2,0,2,2026-12-12
+2023,11,Bagmati,Animal Incidents,3,1,3,2026-12-12
+2023,11,Bagmati,Fire,40,2,40,2026-12-12
+2023,11,Gandaki,Animal Incidents,4,0,4,2026-12-12
+2023,11,Gandaki,Fire,21,2,21,2026-12-12
+2023,11,Gandaki,High Altitude,5,0,5,2026-12-12
+2023,11,Karnali,Boat Capsize,1,1,1,2026-12-12
+2023,11,Karnali,Earthquake,42,154,42,2026-12-12
+2023,11,Karnali,Fire,12,0,12,2026-12-12
+2023,11,Karnali,Landslide,1,0,1,2026-12-12
+2023,11,Koshi,Animal Incidents,10,3,10,2026-12-12
+2023,11,Koshi,Fire,120,7,120,2026-12-12
+2023,11,Koshi,Landslide,2,0,2,2026-12-12
+2023,11,Lumbini,Animal Incidents,6,1,6,2026-12-12
+2023,11,Lumbini,Earthquake,4,0,4,2026-12-12
+2023,11,Lumbini,Fire,63,5,63,2026-12-12
+2023,11,Lumbini,Forest Fire,2,0,2,2026-12-12
+2023,11,Madhesh,Animal Incidents,3,0,3,2026-12-12
+2023,11,Madhesh,Fire,81,2,81,2026-12-12
+2023,11,Sudurpashchim,Animal Incidents,3,0,3,2026-12-12
+2023,11,Sudurpashchim,Earthquake,2,0,2,2026-12-12
+2023,11,Sudurpashchim,Fire,27,0,27,2026-12-12
+2023,11,Sudurpashchim,Forest Fire,1,0,1,2026-12-12
+2023,11,Sudurpashchim,Others (Non-Natural),1,0,1,2026-12-12
+2023,12,Bagmati,Animal Incidents,4,0,4,2026-12-12
+2023,12,Bagmati,Fire,49,0,49,2026-12-12
+2023,12,Bagmati,Landslide,2,1,2,2026-12-12
+2023,12,Gandaki,Animal Incidents,2,0,2,2026-12-12
+2023,12,Gandaki,Fire,28,1,28,2026-12-12
+2023,12,Gandaki,Forest Fire,2,0,2,2026-12-12
+2023,12,Gandaki,High Altitude,2,0,2,2026-12-12
+2023,12,Gandaki,Landslide,1,0,1,2026-12-12
+2023,12,Karnali,Animal Incidents,3,0,3,2026-12-12
+2023,12,Karnali,Fire,13,0,13,2026-12-12
+2023,12,Koshi,Animal Incidents,31,4,31,2026-12-12
+2023,12,Koshi,Fire,121,4,121,2026-12-12
+2023,12,Koshi,Forest Fire,1,0,1,2026-12-12
+2023,12,Koshi,High Altitude,1,1,1,2026-12-12
+2023,12,Koshi,Landslide,1,0,1,2026-12-12
+2023,12,Lumbini,Animal Incidents,6,1,6,2026-12-12
+2023,12,Lumbini,Fire,48,1,48,2026-12-12
+2023,12,Lumbini,Forest Fire,2,0,2,2026-12-12
+2023,12,Lumbini,Landslide,1,0,1,2026-12-12
+2023,12,Madhesh,Animal Incidents,6,1,6,2026-12-12
+2023,12,Madhesh,Fire,114,2,114,2026-12-12
+2023,12,Madhesh,Forest Fire,1,0,1,2026-12-12
+2023,12,Sudurpashchim,Animal Incidents,1,0,1,2026-12-12
+2023,12,Sudurpashchim,Fire,10,2,10,2026-12-12
+2024,1,Bagmati,Animal Incidents,4,0,4,2026-12-12
+2024,1,Bagmati,Fire,40,2,40,2026-12-12
+2024,1,Bagmati,Forest Fire,3,0,3,2026-12-12
+2024,1,Bagmati,Landslide,2,1,2,2026-12-12
+2024,1,Gandaki,Animal Incidents,3,0,3,2026-12-12
+2024,1,Gandaki,Fire,27,2,27,2026-12-12
+2024,1,Gandaki,Forest Fire,1,0,1,2026-12-12
+2024,1,Karnali,Animal Incidents,3,0,3,2026-12-12
+2024,1,Karnali,Fire,17,0,17,2026-12-12
+2024,1,Karnali,Forest Fire,3,0,3,2026-12-12
+2024,1,Karnali,Landslide,1,0,1,2026-12-12
+2024,1,Koshi,Animal Incidents,26,1,26,2026-12-12
+2024,1,Koshi,Fire,113,0,113,2026-12-12
+2024,1,Koshi,Forest Fire,4,0,4,2026-12-12
+2024,1,Lumbini,Animal Incidents,11,0,11,2026-12-12
+2024,1,Lumbini,Fire,59,4,59,2026-12-12
+2024,1,Lumbini,Forest Fire,4,0,4,2026-12-12
+2024,1,Lumbini,Landslide,2,0,2,2026-12-12
+2024,1,Madhesh,Animal Incidents,5,0,5,2026-12-12
+2024,1,Madhesh,Fire,101,1,101,2026-12-12
+2024,1,Sudurpashchim,Animal Incidents,10,1,10,2026-12-12
+2024,1,Sudurpashchim,Fire,30,1,30,2026-12-12
+2024,1,Sudurpashchim,Thunderbolt,1,1,1,2026-12-12
+2024,2,Bagmati,Animal Incidents,2,0,2,2026-12-12
+2024,2,Bagmati,Fire,57,2,57,2026-12-12
+2024,2,Bagmati,Forest Fire,9,0,9,2026-12-12
+2024,2,Gandaki,Animal Incidents,4,0,4,2026-12-12
+2024,2,Gandaki,Fire,34,1,34,2026-12-12
+2024,2,Gandaki,Forest Fire,9,0,9,2026-12-12
+2024,2,Gandaki,High Altitude,1,1,1,2026-12-12
+2024,2,Gandaki,Wind Storm,1,0,1,2026-12-12
+2024,2,Karnali,Animal Incidents,2,1,2,2026-12-12
+2024,2,Karnali,Fire,20,4,20,2026-12-12
+2024,2,Karnali,Forest Fire,1,0,1,2026-12-12
+2024,2,Karnali,Thunderbolt,1,0,1,2026-12-12
+2024,2,Koshi,Animal Incidents,14,0,14,2026-12-12
+2024,2,Koshi,Fire,123,3,123,2026-12-12
+2024,2,Koshi,Forest Fire,15,0,15,2026-12-12
+2024,2,Koshi,Landslide,2,0,2,2026-12-12
+2024,2,Koshi,Thunderbolt,1,0,1,2026-12-12
+2024,2,Lumbini,Animal Incidents,2,0,2,2026-12-12
+2024,2,Lumbini,Fire,54,7,54,2026-12-12
+2024,2,Lumbini,Forest Fire,8,0,8,2026-12-12
+2024,2,Lumbini,Landslide,1,0,1,2026-12-12
+2024,2,Lumbini,Others (Non-Natural),1,0,1,2026-12-12
+2024,2,Madhesh,Animal Incidents,3,1,3,2026-12-12
+2024,2,Madhesh,Fire,109,2,109,2026-12-12
+2024,2,Madhesh,Forest Fire,1,0,1,2026-12-12
+2024,2,Sudurpashchim,Animal Incidents,5,0,5,2026-12-12
+2024,2,Sudurpashchim,Fire,18,3,18,2026-12-12
+2024,2,Sudurpashchim,Landslide,1,0,1,2026-12-12
+2024,3,Bagmati,Animal Incidents,3,0,3,2026-12-12
+2024,3,Bagmati,Fire,65,3,65,2026-12-12
+2024,3,Bagmati,Forest Fire,14,1,14,2026-12-12
+2024,3,Bagmati,Landslide,2,0,2,2026-12-12
+2024,3,Bagmati,Thunderbolt,2,0,2,2026-12-12
+2024,3,Bagmati,Wind Storm,3,1,3,2026-12-12
+2024,3,Gandaki,Animal Incidents,3,0,3,2026-12-12
+2024,3,Gandaki,Fire,32,1,32,2026-12-12
+2024,3,Gandaki,Flood,1,0,1,2026-12-12
+2024,3,Gandaki,Forest Fire,22,0,22,2026-12-12
+2024,3,Gandaki,High Altitude,2,1,2,2026-12-12
+2024,3,Gandaki,Landslide,1,0,1,2026-12-12
+2024,3,Gandaki,Thunderbolt,4,0,4,2026-12-12
+2024,3,Gandaki,Wind Storm,2,0,2,2026-12-12
+2024,3,Karnali,Fire,20,0,20,2026-12-12
+2024,3,Karnali,Forest Fire,9,3,9,2026-12-12
+2024,3,Karnali,Landslide,2,0,2,2026-12-12
+2024,3,Karnali,Thunderbolt,6,1,6,2026-12-12
+2024,3,Karnali,Wind Storm,11,1,11,2026-12-12
+2024,3,Koshi,Animal Incidents,16,3,16,2026-12-12
+2024,3,Koshi,Fire,188,6,188,2026-12-12
+2024,3,Koshi,Forest Fire,84,0,84,2026-12-12
+2024,3,Koshi,Landslide,1,0,1,2026-12-12
+2024,3,Koshi,Snake Bite,2,0,2,2026-12-12
+2024,3,Koshi,Thunderbolt,4,1,4,2026-12-12
+2024,3,Koshi,Wind Storm,1,0,1,2026-12-12
+2024,3,Lumbini,Animal Incidents,6,0,6,2026-12-12
+2024,3,Lumbini,Fire,81,2,81,2026-12-12
+2024,3,Lumbini,Flood,1,0,1,2026-12-12
+2024,3,Lumbini,Forest Fire,10,0,10,2026-12-12
+2024,3,Lumbini,Landslide,1,0,1,2026-12-12
+2024,3,Lumbini,Wind Storm,10,1,10,2026-12-12
+2024,3,Madhesh,Animal Incidents,3,1,3,2026-12-12
+2024,3,Madhesh,Fire,127,2,127,2026-12-12
+2024,3,Madhesh,Forest Fire,8,0,8,2026-12-12
+2024,3,Madhesh,Thunderbolt,1,0,1,2026-12-12
+2024,3,Sudurpashchim,Animal Incidents,3,0,3,2026-12-12
+2024,3,Sudurpashchim,Fire,22,1,22,2026-12-12
+2024,3,Sudurpashchim,Landslide,2,0,2,2026-12-12
+2024,3,Sudurpashchim,Thunderbolt,6,1,6,2026-12-12
+2024,3,Sudurpashchim,Wind Storm,1,0,1,2026-12-12
+2024,4,Bagmati,Animal Incidents,4,1,4,2026-12-12
+2024,4,Bagmati,Fire,83,6,83,2026-12-12
+2024,4,Bagmati,Forest Fire,65,2,65,2026-12-12
+2024,4,Bagmati,Thunderbolt,4,0,4,2026-12-12
+2024,4,Gandaki,Animal Incidents,2,1,2,2026-12-12
+2024,4,Gandaki,Fire,51,3,51,2026-12-12
+2024,4,Gandaki,Forest Fire,45,1,45,2026-12-12
+2024,4,Gandaki,High Altitude,7,1,7,2026-12-12
+2024,4,Gandaki,Thunderbolt,7,2,7,2026-12-12
+2024,4,Gandaki,Wind Storm,2,0,2,2026-12-12
+2024,4,Karnali,Animal Incidents,1,0,1,2026-12-12
+2024,4,Karnali,Fire,49,1,49,2026-12-12
+2024,4,Karnali,Forest Fire,59,7,59,2026-12-12
+2024,4,Karnali,Landslide,1,1,1,2026-12-12
+2024,4,Karnali,Wind Storm,2,0,2,2026-12-12
+2024,4,Koshi,Animal Incidents,10,0,10,2026-12-12
+2024,4,Koshi,Fire,212,2,212,2026-12-12
+2024,4,Koshi,Forest Fire,141,1,141,2026-12-12
+2024,4,Koshi,Landslide,2,0,2,2026-12-12
+2024,4,Koshi,Snake Bite,2,0,2,2026-12-12
+2024,4,Koshi,Thunderbolt,6,1,6,2026-12-12
+2024,4,Koshi,Wind Storm,14,0,14,2026-12-12
+2024,4,Lumbini,Animal Incidents,5,0,5,2026-12-12
+2024,4,Lumbini,Fire,231,5,231,2026-12-12
+2024,4,Lumbini,Forest Fire,181,0,181,2026-12-12
+2024,4,Lumbini,Thunderbolt,1,0,1,2026-12-12
+2024,4,Lumbini,Wind Storm,3,0,3,2026-12-12
+2024,4,Madhesh,Animal Incidents,1,0,1,2026-12-12
+2024,4,Madhesh,Fire,280,2,280,2026-12-12
+2024,4,Madhesh,Forest Fire,12,0,12,2026-12-12
+2024,4,Madhesh,Snake Bite,1,0,1,2026-12-12
+2024,4,Madhesh,Thunderbolt,1,0,1,2026-12-12
+2024,4,Sudurpashchim,Fire,58,3,58,2026-12-12
+2024,4,Sudurpashchim,Forest Fire,16,0,16,2026-12-12
+2024,4,Sudurpashchim,Thunderbolt,3,0,3,2026-12-12
+2024,4,Sudurpashchim,Wind Storm,3,0,3,2026-12-12
+2024,5,Bagmati,Animal Incidents,6,1,6,2026-12-12
+2024,5,Bagmati,Fire,44,7,44,2026-12-12
+2024,5,Bagmati,Flood,1,0,1,2026-12-12
+2024,5,Bagmati,Forest Fire,31,1,31,2026-12-12
+2024,5,Bagmati,High Altitude,1,0,1,2026-12-12
+2024,5,Bagmati,Landslide,8,0,8,2026-12-12
+2024,5,Bagmati,Thunderbolt,1,0,1,2026-12-12
+2024,5,Bagmati,Wind Storm,8,0,8,2026-12-12
+2024,5,Gandaki,Animal Incidents,3,0,3,2026-12-12
+2024,5,Gandaki,Fire,26,1,26,2026-12-12
+2024,5,Gandaki,Flood,1,0,1,2026-12-12
+2024,5,Gandaki,Forest Fire,10,1,10,2026-12-12
+2024,5,Gandaki,Heavy Rainfall,5,0,5,2026-12-12
+2024,5,Gandaki,High Altitude,4,2,4,2026-12-12
+2024,5,Gandaki,Landslide,3,0,3,2026-12-12
+2024,5,Gandaki,Thunderbolt,7,1,7,2026-12-12
+2024,5,Gandaki,Wind Storm,5,0,5,2026-12-12
+2024,5,Karnali,Animal Incidents,2,0,2,2026-12-12
+2024,5,Karnali,Fire,22,0,22,2026-12-12
+2024,5,Karnali,Flood,2,0,2,2026-12-12
+2024,5,Karnali,Forest Fire,29,0,29,2026-12-12
+2024,5,Karnali,Heavy Rainfall,6,0,6,2026-12-12
+2024,5,Karnali,High Altitude,12,4,12,2026-12-12
+2024,5,Karnali,Landslide,5,0,5,2026-12-12
+2024,5,Karnali,Snake Bite,2,1,2,2026-12-12
+2024,5,Karnali,Thunderbolt,7,1,7,2026-12-12
+2024,5,Karnali,Wind Storm,14,0,14,2026-12-12
+2024,5,Koshi,Animal Incidents,6,0,6,2026-12-12
+2024,5,Koshi,Fire,100,1,100,2026-12-12
+2024,5,Koshi,Flood,5,0,5,2026-12-12
+2024,5,Koshi,Forest Fire,75,0,75,2026-12-12
+2024,5,Koshi,Heavy Rainfall,2,0,2,2026-12-12
+2024,5,Koshi,High Altitude,4,1,4,2026-12-12
+2024,5,Koshi,Landslide,2,0,2,2026-12-12
+2024,5,Koshi,Snake Bite,2,1,2,2026-12-12
+2024,5,Koshi,Thunderbolt,21,3,21,2026-12-12
+2024,5,Koshi,Wind Storm,21,0,21,2026-12-12
+2024,5,Lumbini,Animal Incidents,5,1,5,2026-12-12
+2024,5,Lumbini,Fire,68,0,68,2026-12-12
+2024,5,Lumbini,Flood,2,1,2,2026-12-12
+2024,5,Lumbini,Forest Fire,60,0,60,2026-12-12
+2024,5,Lumbini,Heavy Rainfall,5,0,5,2026-12-12
+2024,5,Lumbini,Landslide,3,0,3,2026-12-12
+2024,5,Lumbini,Snake Bite,1,1,1,2026-12-12
+2024,5,Lumbini,Thunderbolt,13,3,13,2026-12-12
+2024,5,Lumbini,Wind Storm,13,0,13,2026-12-12
+2024,5,Madhesh,Animal Incidents,1,0,1,2026-12-12
+2024,5,Madhesh,Fire,99,0,99,2026-12-12
+2024,5,Madhesh,Forest Fire,2,0,2,2026-12-12
+2024,5,Madhesh,Snake Bite,2,0,2,2026-12-12
+2024,5,Madhesh,Thunderbolt,3,2,3,2026-12-12
+2024,5,Madhesh,Wind Storm,16,0,16,2026-12-12
+2024,5,Sudurpashchim,Animal Incidents,3,0,3,2026-12-12
+2024,5,Sudurpashchim,Fire,33,1,33,2026-12-12
+2024,5,Sudurpashchim,Flood,1,2,1,2026-12-12
+2024,5,Sudurpashchim,Forest Fire,12,0,12,2026-12-12
+2024,5,Sudurpashchim,Heavy Rainfall,1,0,1,2026-12-12
+2024,5,Sudurpashchim,Landslide,1,0,1,2026-12-12
+2024,5,Sudurpashchim,Snake Bite,4,2,4,2026-12-12
+2024,5,Sudurpashchim,Thunderbolt,20,2,20,2026-12-12
+2024,5,Sudurpashchim,Wind Storm,8,1,8,2026-12-12
+2024,6,Bagmati,Animal Incidents,5,0,5,2026-12-12
+2024,6,Bagmati,Fire,31,1,31,2026-12-12
+2024,6,Bagmati,Flood,5,0,5,2026-12-12
+2024,6,Bagmati,Heavy Rainfall,4,0,4,2026-12-12
+2024,6,Bagmati,Landslide,11,0,11,2026-12-12
+2024,6,Bagmati,Thunderbolt,5,1,5,2026-12-12
+2024,6,Bagmati,Wind Storm,2,1,2,2026-12-12
+2024,6,Gandaki,Animal Incidents,1,0,1,2026-12-12
+2024,6,Gandaki,Fire,18,0,18,2026-12-12
+2024,6,Gandaki,Flood,3,0,3,2026-12-12
+2024,6,Gandaki,Forest Fire,1,0,1,2026-12-12
+2024,6,Gandaki,Heavy Rainfall,9,0,9,2026-12-12
+2024,6,Gandaki,High Altitude,4,2,4,2026-12-12
+2024,6,Gandaki,Landslide,29,11,29,2026-12-12
+2024,6,Gandaki,Thunderbolt,12,1,12,2026-12-12
+2024,6,Gandaki,Wind Storm,4,0,4,2026-12-12
+2024,6,Karnali,Animal Incidents,1,0,1,2026-12-12
+2024,6,Karnali,Fire,21,0,21,2026-12-12
+2024,6,Karnali,Flood,4,1,4,2026-12-12
+2024,6,Karnali,Forest Fire,3,0,3,2026-12-12
+2024,6,Karnali,Heavy Rainfall,2,0,2,2026-12-12
+2024,6,Karnali,High Altitude,12,1,12,2026-12-12
+2024,6,Karnali,Landslide,5,0,5,2026-12-12
+2024,6,Karnali,Others (Non-Natural),2,1,2,2026-12-12
+2024,6,Karnali,Thunderbolt,6,1,6,2026-12-12
+2024,6,Karnali,Wind Storm,8,0,8,2026-12-12
+2024,6,Koshi,Animal Incidents,14,1,14,2026-12-12
+2024,6,Koshi,Fire,49,0,49,2026-12-12
+2024,6,Koshi,Flood,33,4,33,2026-12-12
+2024,6,Koshi,Forest Fire,4,0,4,2026-12-12
+2024,6,Koshi,Heavy Rainfall,26,0,26,2026-12-12
+2024,6,Koshi,Landslide,93,8,93,2026-12-12
+2024,6,Koshi,Others (Non-Natural),1,1,1,2026-12-12
+2024,6,Koshi,Snake Bite,4,0,4,2026-12-12
+2024,6,Koshi,Thunderbolt,43,6,43,2026-12-12
+2024,6,Koshi,Wind Storm,20,0,20,2026-12-12
+2024,6,Lumbini,Animal Incidents,3,0,3,2026-12-12
+2024,6,Lumbini,Fire,49,1,49,2026-12-12
+2024,6,Lumbini,Flood,2,0,2,2026-12-12
+2024,6,Lumbini,Forest Fire,4,0,4,2026-12-12
+2024,6,Lumbini,Heavy Rainfall,1,0,1,2026-12-12
+2024,6,Lumbini,Landslide,10,5,10,2026-12-12
+2024,6,Lumbini,Snake Bite,1,0,1,2026-12-12
+2024,6,Lumbini,Thunderbolt,10,8,10,2026-12-12
+2024,6,Lumbini,Wind Storm,38,2,38,2026-12-12
+2024,6,Madhesh,Fire,37,0,37,2026-12-12
+2024,6,Madhesh,Flood,3,0,3,2026-12-12
+2024,6,Madhesh,Heavy Rainfall,6,0,6,2026-12-12
+2024,6,Madhesh,Others (Non-Natural),1,2,1,2026-12-12
+2024,6,Madhesh,Snake Bite,3,0,3,2026-12-12
+2024,6,Madhesh,Thunderbolt,6,1,6,2026-12-12
+2024,6,Madhesh,Wind Storm,31,0,31,2026-12-12
+2024,6,Sudurpashchim,Animal Incidents,6,1,6,2026-12-12
+2024,6,Sudurpashchim,Fire,28,0,28,2026-12-12
+2024,6,Sudurpashchim,Flood,4,0,4,2026-12-12
+2024,6,Sudurpashchim,Heavy Rainfall,2,0,2,2026-12-12
+2024,6,Sudurpashchim,High Altitude,1,0,1,2026-12-12
+2024,6,Sudurpashchim,Landslide,5,0,5,2026-12-12
+2024,6,Sudurpashchim,Snake Bite,6,2,6,2026-12-12
+2024,6,Sudurpashchim,Thunderbolt,14,2,14,2026-12-12
+2024,6,Sudurpashchim,Wind Storm,23,3,23,2026-12-12
+2024,7,Bagmati,Animal Incidents,5,0,5,2026-12-12
+2024,7,Bagmati,Fire,30,0,30,2026-12-12
+2024,7,Bagmati,Flood,34,7,34,2026-12-12
+2024,7,Bagmati,Heavy Rainfall,38,0,38,2026-12-12
+2024,7,Bagmati,High Altitude,1,0,1,2026-12-12
+2024,7,Bagmati,Landslide,56,30,56,2026-12-12
+2024,7,Bagmati,Others (Non-Natural),1,18,1,2026-12-12
+2024,7,Bagmati,Thunderbolt,2,0,2,2026-12-12
+2024,7,Gandaki,Animal Incidents,1,0,1,2026-12-12
+2024,7,Gandaki,Fire,13,0,13,2026-12-12
+2024,7,Gandaki,Flood,21,1,21,2026-12-12
+2024,7,Gandaki,Heavy Rainfall,40,0,40,2026-12-12
+2024,7,Gandaki,High Altitude,2,1,2,2026-12-12
+2024,7,Gandaki,Landslide,75,32,75,2026-12-12
+2024,7,Gandaki,Thunderbolt,6,0,6,2026-12-12
+2024,7,Karnali,Fire,5,0,5,2026-12-12
+2024,7,Karnali,Flood,14,4,14,2026-12-12
+2024,7,Karnali,Heavy Rainfall,36,0,36,2026-12-12
+2024,7,Karnali,Landslide,38,2,38,2026-12-12
+2024,7,Karnali,Thunderbolt,9,0,9,2026-12-12
+2024,7,Koshi,Animal Incidents,22,0,22,2026-12-12
+2024,7,Koshi,Fire,45,0,45,2026-12-12
+2024,7,Koshi,Flood,31,5,31,2026-12-12
+2024,7,Koshi,Heavy Rainfall,42,0,42,2026-12-12
+2024,7,Koshi,Landslide,99,3,99,2026-12-12
+2024,7,Koshi,Others (Non-Natural),1,0,1,2026-12-12
+2024,7,Koshi,Snake Bite,12,1,12,2026-12-12
+2024,7,Koshi,Thunderbolt,8,1,8,2026-12-12
+2024,7,Koshi,Wind Storm,2,0,2,2026-12-12
+2024,7,Lumbini,Animal Incidents,10,1,10,2026-12-12
+2024,7,Lumbini,Fire,22,0,22,2026-12-12
+2024,7,Lumbini,Flood,32,10,32,2026-12-12
+2024,7,Lumbini,Heavy Rainfall,37,0,37,2026-12-12
+2024,7,Lumbini,Landslide,36,1,36,2026-12-12
+2024,7,Lumbini,Snake Bite,8,2,8,2026-12-12
+2024,7,Lumbini,Thunderbolt,3,2,3,2026-12-12
+2024,7,Madhesh,Animal Incidents,2,0,2,2026-12-12
+2024,7,Madhesh,Fire,45,0,45,2026-12-12
+2024,7,Madhesh,Flood,6,1,6,2026-12-12
+2024,7,Madhesh,Heavy Rainfall,31,0,31,2026-12-12
+2024,7,Madhesh,Landslide,3,0,3,2026-12-12
+2024,7,Madhesh,Snake Bite,6,1,6,2026-12-12
+2024,7,Madhesh,Thunderbolt,4,1,4,2026-12-12
+2024,7,Sudurpashchim,Animal Incidents,2,0,2,2026-12-12
+2024,7,Sudurpashchim,Fire,8,0,8,2026-12-12
+2024,7,Sudurpashchim,Flood,11,6,11,2026-12-12
+2024,7,Sudurpashchim,Heavy Rainfall,33,1,33,2026-12-12
+2024,7,Sudurpashchim,Landslide,43,1,43,2026-12-12
+2024,7,Sudurpashchim,Snake Bite,2,0,2,2026-12-12
+2024,7,Sudurpashchim,Thunderbolt,2,0,2,2026-12-12
+2024,7,Sudurpashchim,Wind Storm,1,0,1,2026-12-12
+2024,8,Bagmati,Animal Incidents,3,0,3,2026-12-12
+2024,8,Bagmati,Fire,34,0,34,2026-12-12
+2024,8,Bagmati,Flood,15,4,15,2026-12-12
+2024,8,Bagmati,Heavy Rainfall,11,0,11,2026-12-12
+2024,8,Bagmati,High Altitude,3,2,3,2026-12-12
+2024,8,Bagmati,Landslide,36,10,36,2026-12-12
+2024,8,Bagmati,Others (Non-Natural),1,5,1,2026-12-12
+2024,8,Bagmati,Thunderbolt,12,3,12,2026-12-12
+2024,8,Bagmati,Wind Storm,1,0,1,2026-12-12
+2024,8,Gandaki,Animal Incidents,5,0,5,2026-12-12
+2024,8,Gandaki,Avalanche,2,0,2,2026-12-12
+2024,8,Gandaki,Fire,9,0,9,2026-12-12
+2024,8,Gandaki,Flood,2,0,2,2026-12-12
+2024,8,Gandaki,Heavy Rainfall,7,0,7,2026-12-12
+2024,8,Gandaki,Landslide,13,11,13,2026-12-12
+2024,8,Gandaki,Snake Bite,2,1,2,2026-12-12
+2024,8,Gandaki,Thunderbolt,1,0,1,2026-12-12
+2024,8,Karnali,Animal Incidents,3,0,3,2026-12-12
+2024,8,Karnali,Fire,7,0,7,2026-12-12
+2024,8,Karnali,Flood,9,1,9,2026-12-12
+2024,8,Karnali,Heavy Rainfall,16,0,16,2026-12-12
+2024,8,Karnali,High Altitude,2,0,2,2026-12-12
+2024,8,Karnali,Landslide,15,3,15,2026-12-12
+2024,8,Karnali,Thunderbolt,17,3,17,2026-12-12
+2024,8,Koshi,Animal Incidents,29,0,29,2026-12-12
+2024,8,Koshi,Fire,43,0,43,2026-12-12
+2024,8,Koshi,Flood,17,2,17,2026-12-12
+2024,8,Koshi,Heavy Rainfall,17,0,17,2026-12-12
+2024,8,Koshi,Landslide,61,1,61,2026-12-12
+2024,8,Koshi,Snake Bite,4,1,4,2026-12-12
+2024,8,Koshi,Thunderbolt,12,3,12,2026-12-12
+2024,8,Koshi,Wind Storm,7,0,7,2026-12-12
+2024,8,Lumbini,Animal Incidents,5,0,5,2026-12-12
+2024,8,Lumbini,Fire,16,0,16,2026-12-12
+2024,8,Lumbini,Flood,17,3,17,2026-12-12
+2024,8,Lumbini,Heavy Rainfall,28,0,28,2026-12-12
+2024,8,Lumbini,Landslide,15,8,15,2026-12-12
+2024,8,Lumbini,Snake Bite,9,3,9,2026-12-12
+2024,8,Lumbini,Thunderbolt,7,1,7,2026-12-12
+2024,8,Lumbini,Wind Storm,1,0,1,2026-12-12
+2024,8,Madhesh,Animal Incidents,2,1,2,2026-12-12
+2024,8,Madhesh,Fire,30,0,30,2026-12-12
+2024,8,Madhesh,Flood,8,1,8,2026-12-12
+2024,8,Madhesh,Heavy Rainfall,10,0,10,2026-12-12
+2024,8,Madhesh,Snake Bite,6,1,6,2026-12-12
+2024,8,Madhesh,Thunderbolt,3,1,3,2026-12-12
+2024,8,Sudurpashchim,Animal Incidents,5,1,5,2026-12-12
+2024,8,Sudurpashchim,Earthquake,1,0,1,2026-12-12
+2024,8,Sudurpashchim,Fire,5,0,5,2026-12-12
+2024,8,Sudurpashchim,Flood,6,0,6,2026-12-12
+2024,8,Sudurpashchim,Heavy Rainfall,13,0,13,2026-12-12
+2024,8,Sudurpashchim,High Altitude,1,0,1,2026-12-12
+2024,8,Sudurpashchim,Landslide,16,5,16,2026-12-12
+2024,8,Sudurpashchim,Snake Bite,4,1,4,2026-12-12
+2024,8,Sudurpashchim,Thunderbolt,5,1,5,2026-12-12
+2024,8,Sudurpashchim,Wind Storm,1,0,1,2026-12-12
+2024,9,Bagmati,Animal Incidents,3,1,3,2026-12-12
+2024,9,Bagmati,Fire,29,0,29,2026-12-12
+2024,9,Bagmati,Flood,33,22,33,2026-12-12
+2024,9,Bagmati,Heavy Rainfall,23,6,23,2026-12-12
+2024,9,Bagmati,High Altitude,5,2,5,2026-12-12
+2024,9,Bagmati,Landslide,137,189,137,2026-12-12
+2024,9,Bagmati,Thunderbolt,5,1,5,2026-12-12
+2024,9,Bagmati,Wind Storm,1,0,1,2026-12-12
+2024,9,Gandaki,Animal Incidents,4,0,4,2026-12-12
+2024,9,Gandaki,Fire,11,0,11,2026-12-12
+2024,9,Gandaki,Flood,4,0,4,2026-12-12
+2024,9,Gandaki,Heavy Rainfall,3,0,3,2026-12-12
+2024,9,Gandaki,High Altitude,5,1,5,2026-12-12
+2024,9,Gandaki,Landslide,8,0,8,2026-12-12
+2024,9,Gandaki,Others (Non-Natural),1,3,1,2026-12-12
+2024,9,Gandaki,Thunderbolt,7,1,7,2026-12-12
+2024,9,Karnali,Animal Incidents,2,0,2,2026-12-12
+2024,9,Karnali,Fire,9,1,9,2026-12-12
+2024,9,Karnali,Flood,2,2,2,2026-12-12
+2024,9,Karnali,Heavy Rainfall,7,0,7,2026-12-12
+2024,9,Karnali,High Altitude,2,0,2,2026-12-12
+2024,9,Karnali,Landslide,6,3,6,2026-12-12
+2024,9,Karnali,Thunderbolt,16,2,16,2026-12-12
+2024,9,Koshi,Animal Incidents,7,0,7,2026-12-12
+2024,9,Koshi,Fire,37,0,37,2026-12-12
+2024,9,Koshi,Flood,46,5,46,2026-12-12
+2024,9,Koshi,Heavy Rainfall,33,0,33,2026-12-12
+2024,9,Koshi,High Altitude,2,0,2,2026-12-12
+2024,9,Koshi,Landslide,95,17,95,2026-12-12
+2024,9,Koshi,Snake Bite,2,1,2,2026-12-12
+2024,9,Koshi,Thunderbolt,11,3,11,2026-12-12
+2024,9,Lumbini,Animal Incidents,5,1,5,2026-12-12
+2024,9,Lumbini,Fire,21,0,21,2026-12-12
+2024,9,Lumbini,Flood,6,2,6,2026-12-12
+2024,9,Lumbini,Heavy Rainfall,24,0,24,2026-12-12
+2024,9,Lumbini,Landslide,8,0,8,2026-12-12
+2024,9,Lumbini,Thunderbolt,14,5,14,2026-12-12
+2024,9,Madhesh,Animal Incidents,2,0,2,2026-12-12
+2024,9,Madhesh,Fire,24,0,24,2026-12-12
+2024,9,Madhesh,Flood,16,8,16,2026-12-12
+2024,9,Madhesh,Heavy Rainfall,29,0,29,2026-12-12
+2024,9,Madhesh,Landslide,1,1,1,2026-12-12
+2024,9,Madhesh,Snake Bite,1,0,1,2026-12-12
+2024,9,Madhesh,Thunderbolt,1,0,1,2026-12-12
+2024,9,Sudurpashchim,Animal Incidents,1,0,1,2026-12-12
+2024,9,Sudurpashchim,Fire,6,1,6,2026-12-12
+2024,9,Sudurpashchim,Flood,11,2,11,2026-12-12
+2024,9,Sudurpashchim,Heavy Rainfall,6,0,6,2026-12-12
+2024,9,Sudurpashchim,Landslide,20,1,20,2026-12-12
+2024,9,Sudurpashchim,Thunderbolt,17,4,17,2026-12-12
+2024,10,Bagmati,Animal Incidents,3,2,3,2026-12-12
+2024,10,Bagmati,Fire,34,1,34,2026-12-12
+2024,10,Bagmati,Flood,1,1,1,2026-12-12
+2024,10,Bagmati,Heavy Rainfall,1,1,1,2026-12-12
+2024,10,Bagmati,Landslide,7,2,7,2026-12-12
+2024,10,Bagmati,Thunderbolt,1,0,1,2026-12-12
+2024,10,Bagmati,Wind Storm,1,0,1,2026-12-12
+2024,10,Gandaki,Animal Incidents,1,1,1,2026-12-12
+2024,10,Gandaki,Fire,17,1,17,2026-12-12
+2024,10,Gandaki,High Altitude,3,2,3,2026-12-12
+2024,10,Gandaki,Thunderbolt,1,0,1,2026-12-12
+2024,10,Karnali,Animal Incidents,1,0,1,2026-12-12
+2024,10,Karnali,Fire,9,0,9,2026-12-12
+2024,10,Koshi,Animal Incidents,13,1,13,2026-12-12
+2024,10,Koshi,Fire,52,0,52,2026-12-12
+2024,10,Koshi,Flood,2,0,2,2026-12-12
+2024,10,Koshi,Heavy Rainfall,3,0,3,2026-12-12
+2024,10,Koshi,High Altitude,4,0,4,2026-12-12
+2024,10,Koshi,Landslide,11,0,11,2026-12-12
+2024,10,Koshi,Thunderbolt,1,0,1,2026-12-12
+2024,10,Lumbini,Animal Incidents,1,0,1,2026-12-12
+2024,10,Lumbini,Fire,22,0,22,2026-12-12
+2024,10,Lumbini,Wind Storm,1,0,1,2026-12-12
+2024,10,Madhesh,Animal Incidents,5,1,5,2026-12-12
+2024,10,Madhesh,Fire,33,0,33,2026-12-12
+2024,10,Madhesh,Flood,2,2,2,2026-12-12
+2024,10,Madhesh,Heavy Rainfall,1,0,1,2026-12-12
+2024,10,Sudurpashchim,Animal Incidents,3,2,3,2026-12-12
+2024,10,Sudurpashchim,Fire,10,0,10,2026-12-12
+2024,10,Sudurpashchim,Thunderbolt,1,0,1,2026-12-12
+2024,11,Bagmati,Animal Incidents,5,1,5,2026-12-12
+2024,11,Bagmati,Fire,36,0,36,2026-12-12
+2024,11,Bagmati,Landslide,1,0,1,2026-12-12
+2024,11,Gandaki,Animal Incidents,4,2,4,2026-12-12
+2024,11,Gandaki,Fire,20,1,20,2026-12-12
+2024,11,Gandaki,High Altitude,5,2,5,2026-12-12
+2024,11,Karnali,Fire,11,0,11,2026-12-12
+2024,11,Karnali,Thunderbolt,2,0,2,2026-12-12
+2024,11,Koshi,Animal Incidents,8,1,8,2026-12-12
+2024,11,Koshi,Fire,93,0,93,2026-12-12
+2024,11,Lumbini,Animal Incidents,7,1,7,2026-12-12
+2024,11,Lumbini,Fire,21,1,21,2026-12-12
+2024,11,Lumbini,Thunderbolt,5,0,5,2026-12-12
+2024,11,Lumbini,Wind Storm,1,0,1,2026-12-12
+2024,11,Madhesh,Animal Incidents,7,1,7,2026-12-12
+2024,11,Madhesh,Fire,88,0,88,2026-12-12
+2024,11,Sudurpashchim,Fire,12,0,12,2026-12-12
+2024,12,Bagmati,Animal Incidents,12,2,12,2026-12-12
+2024,12,Bagmati,Fire,48,2,48,2026-12-12
+2024,12,Bagmati,High Altitude,2,0,2,2026-12-12
+2024,12,Bagmati,Landslide,1,0,1,2026-12-12
+2024,12,Gandaki,Fire,22,1,22,2026-12-12
+2024,12,Karnali,Animal Incidents,1,0,1,2026-12-12
+2024,12,Karnali,Earthquake,6,0,6,2026-12-12
+2024,12,Karnali,Fire,9,0,9,2026-12-12
+2024,12,Karnali,Forest Fire,1,0,1,2026-12-12
+2024,12,Karnali,Landslide,1,0,1,2026-12-12
+2024,12,Karnali,Others (Non-Natural),1,0,1,2026-12-12
+2024,12,Koshi,Animal Incidents,20,1,20,2026-12-12
+2024,12,Koshi,Fire,115,1,115,2026-12-12
+2024,12,Koshi,Forest Fire,2,0,2,2026-12-12
+2024,12,Koshi,Landslide,2,0,2,2026-12-12
+2024,12,Lumbini,Animal Incidents,3,0,3,2026-12-12
+2024,12,Lumbini,Fire,30,2,30,2026-12-12
+2024,12,Lumbini,Forest Fire,2,0,2,2026-12-12
+2024,12,Lumbini,High Altitude,1,0,1,2026-12-12
+2024,12,Lumbini,Landslide,1,5,1,2026-12-12
+2024,12,Madhesh,Animal Incidents,22,1,22,2026-12-12
+2024,12,Madhesh,Fire,128,1,128,2026-12-12
+2024,12,Sudurpashchim,Animal Incidents,8,0,8,2026-12-12
+2024,12,Sudurpashchim,Earthquake,1,0,1,2026-12-12
+2024,12,Sudurpashchim,Fire,25,0,25,2026-12-12
+2024,12,Sudurpashchim,Thunderbolt,4,0,4,2026-12-12
+2024,12,Sudurpashchim,Wind Storm,4,0,4,2026-12-12
+2025,1,Bagmati,Animal Incidents,7,2,7,2026-12-12
+2025,1,Bagmati,Earthquake,8,0,8,2026-12-12
+2025,1,Bagmati,Fire,43,3,43,2026-12-12
+2025,1,Bagmati,Forest Fire,11,0,11,2026-12-12
+2025,1,Bagmati,Landslide,2,0,2,2026-12-12
+2025,1,Gandaki,Animal Incidents,1,0,1,2026-12-12
+2025,1,Gandaki,Fire,31,3,31,2026-12-12
+2025,1,Gandaki,Forest Fire,2,0,2,2026-12-12
+2025,1,Gandaki,High Altitude,3,1,3,2026-12-12
+2025,1,Gandaki,Others (Non-Natural),1,0,1,2026-12-12
+2025,1,Gandaki,Wind Storm,4,0,4,2026-12-12
+2025,1,Karnali,Animal Incidents,2,0,2,2026-12-12
+2025,1,Karnali,Fire,17,1,17,2026-12-12
+2025,1,Karnali,Forest Fire,4,1,4,2026-12-12
+2025,1,Karnali,Landslide,1,0,1,2026-12-12
+2025,1,Karnali,Wind Storm,3,0,3,2026-12-12
+2025,1,Koshi,Animal Incidents,20,1,20,2026-12-12
+2025,1,Koshi,Earthquake,21,0,21,2026-12-12
+2025,1,Koshi,Fire,109,2,109,2026-12-12
+2025,1,Koshi,Forest Fire,5,0,5,2026-12-12
+2025,1,Koshi,High Altitude,2,0,2,2026-12-12
+2025,1,Koshi,Landslide,1,0,1,2026-12-12
+2025,1,Koshi,Wind Storm,5,0,5,2026-12-12
+2025,1,Lumbini,Animal Incidents,12,2,12,2026-12-12
+2025,1,Lumbini,Fire,43,3,43,2026-12-12
+2025,1,Lumbini,Forest Fire,3,0,3,2026-12-12
+2025,1,Lumbini,Thunderbolt,1,0,1,2026-12-12
+2025,1,Madhesh,Animal Incidents,15,0,15,2026-12-12
+2025,1,Madhesh,Fire,99,4,99,2026-12-12
+2025,1,Sudurpashchim,Animal Incidents,9,0,9,2026-12-12
+2025,1,Sudurpashchim,Fire,29,0,29,2026-12-12
+2025,1,Sudurpashchim,Landslide,2,0,2,2026-12-12
+2025,2,Bagmati,Animal Incidents,4,1,4,2026-12-12
+2025,2,Bagmati,Earthquake,12,0,12,2026-12-12
+2025,2,Bagmati,Fire,60,5,60,2026-12-12
+2025,2,Bagmati,Forest Fire,13,0,13,2026-12-12
+2025,2,Bagmati,Landslide,1,1,1,2026-12-12
+2025,2,Bagmati,Others (Non-Natural),1,0,1,2026-12-12
+2025,2,Gandaki,Animal Incidents,2,1,2,2026-12-12
+2025,2,Gandaki,Earthquake,3,0,3,2026-12-12
+2025,2,Gandaki,Fire,25,3,25,2026-12-12
+2025,2,Gandaki,Forest Fire,7,0,7,2026-12-12
+2025,2,Gandaki,High Altitude,1,0,1,2026-12-12
+2025,2,Gandaki,Thunderbolt,1,0,1,2026-12-12
+2025,2,Gandaki,Wind Storm,1,0,1,2026-12-12
+2025,2,Karnali,Animal Incidents,1,0,1,2026-12-12
+2025,2,Karnali,Fire,24,1,24,2026-12-12
+2025,2,Karnali,Forest Fire,15,0,15,2026-12-12
+2025,2,Karnali,Heavy Rainfall,2,0,2,2026-12-12
+2025,2,Karnali,Landslide,1,0,1,2026-12-12
+2025,2,Karnali,Others (Non-Natural),1,0,1,2026-12-12
+2025,2,Karnali,Wind Storm,2,0,2,2026-12-12
+2025,2,Koshi,Animal Incidents,16,1,16,2026-12-12
+2025,2,Koshi,Earthquake,6,0,6,2026-12-12
+2025,2,Koshi,Fire,98,1,98,2026-12-12
+2025,2,Koshi,Forest Fire,15,0,15,2026-12-12
+2025,2,Koshi,Heavy Rainfall,1,0,1,2026-12-12
+2025,2,Koshi,High Altitude,4,0,4,2026-12-12
+2025,2,Koshi,Landslide,2,0,2,2026-12-12
+2025,2,Koshi,Others (Non-Natural),1,0,1,2026-12-12
+2025,2,Koshi,Thunderbolt,4,0,4,2026-12-12
+2025,2,Koshi,Wind Storm,4,0,4,2026-12-12
+2025,2,Lumbini,Animal Incidents,4,1,4,2026-12-12
+2025,2,Lumbini,Fire,48,2,48,2026-12-12
+2025,2,Lumbini,Forest Fire,9,0,9,2026-12-12
+2025,2,Lumbini,Landslide,1,0,1,2026-12-12
+2025,2,Lumbini,Others (Non-Natural),1,0,1,2026-12-12
+2025,2,Lumbini,Thunderbolt,1,0,1,2026-12-12
+2025,2,Madhesh,Animal Incidents,7,0,7,2026-12-12
+2025,2,Madhesh,Fire,76,1,76,2026-12-12
+2025,2,Madhesh,Forest Fire,1,0,1,2026-12-12
+2025,2,Sudurpashchim,Animal Incidents,10,0,10,2026-12-12
+2025,2,Sudurpashchim,Fire,38,0,38,2026-12-12
+2025,2,Sudurpashchim,Forest Fire,6,0,6,2026-12-12
+2025,2,Sudurpashchim,Heavy Rainfall,1,0,1,2026-12-12
+2025,2,Sudurpashchim,Landslide,1,1,1,2026-12-12
+2025,2,Sudurpashchim,Wind Storm,1,0,1,2026-12-12
+2025,3,Bagmati,Animal Incidents,9,2,9,2026-12-12
+2025,3,Bagmati,Fire,90,0,90,2026-12-12
+2025,3,Bagmati,Forest Fire,69,0,69,2026-12-12
+2025,3,Bagmati,Thunderbolt,6,0,6,2026-12-12
+2025,3,Bagmati,Wind Storm,1,0,1,2026-12-12
+2025,3,Gandaki,Avalanche,1,0,1,2026-12-12
+2025,3,Gandaki,Earthquake,1,0,1,2026-12-12
+2025,3,Gandaki,Fire,33,0,33,2026-12-12
+2025,3,Gandaki,Forest Fire,24,0,24,2026-12-12
+2025,3,Gandaki,High Altitude,3,0,3,2026-12-12
+2025,3,Gandaki,Landslide,1,0,1,2026-12-12
+2025,3,Gandaki,Thunderbolt,6,0,6,2026-12-12
+2025,3,Gandaki,Wind Storm,2,0,2,2026-12-12
+2025,3,Karnali,Animal Incidents,3,0,3,2026-12-12
+2025,3,Karnali,Boat Capsize,1,1,1,2026-12-12
+2025,3,Karnali,Earthquake,1,0,1,2026-12-12
+2025,3,Karnali,Fire,23,2,23,2026-12-12
+2025,3,Karnali,Forest Fire,17,0,17,2026-12-12
+2025,3,Karnali,Heavy Rainfall,3,0,3,2026-12-12
+2025,3,Karnali,High Altitude,1,1,1,2026-12-12
+2025,3,Karnali,Landslide,2,0,2,2026-12-12
+2025,3,Karnali,Others (Non-Natural),1,0,1,2026-12-12
+2025,3,Karnali,Thunderbolt,3,1,3,2026-12-12
+2025,3,Karnali,Wind Storm,2,0,2,2026-12-12
+2025,3,Koshi,Animal Incidents,15,1,15,2026-12-12
+2025,3,Koshi,Fire,153,3,153,2026-12-12
+2025,3,Koshi,Forest Fire,116,1,116,2026-12-12
+2025,3,Koshi,High Altitude,8,0,8,2026-12-12
+2025,3,Koshi,Landslide,2,0,2,2026-12-12
+2025,3,Koshi,Thunderbolt,4,1,4,2026-12-12
+2025,3,Koshi,Wind Storm,14,0,14,2026-12-12
+2025,3,Lumbini,Animal Incidents,2,1,2,2026-12-12
+2025,3,Lumbini,Fire,102,1,102,2026-12-12
+2025,3,Lumbini,Forest Fire,33,0,33,2026-12-12
+2025,3,Lumbini,Landslide,1,0,1,2026-12-12
+2025,3,Lumbini,Thunderbolt,1,0,1,2026-12-12
+2025,3,Lumbini,Wind Storm,6,0,6,2026-12-12
+2025,3,Madhesh,Animal Incidents,2,0,2,2026-12-12
+2025,3,Madhesh,Fire,113,1,113,2026-12-12
+2025,3,Madhesh,Forest Fire,6,0,6,2026-12-12
+2025,3,Madhesh,Thunderbolt,2,0,2,2026-12-12
+2025,3,Madhesh,Wind Storm,1,0,1,2026-12-12
+2025,3,Sudurpashchim,Animal Incidents,7,1,7,2026-12-12
+2025,3,Sudurpashchim,Avalanche,1,0,1,2026-12-12
+2025,3,Sudurpashchim,Earthquake,1,0,1,2026-12-12
+2025,3,Sudurpashchim,Fire,50,0,50,2026-12-12
+2025,3,Sudurpashchim,Forest Fire,7,0,7,2026-12-12
+2025,3,Sudurpashchim,Landslide,2,0,2,2026-12-12
+2025,3,Sudurpashchim,Thunderbolt,4,1,4,2026-12-12
+2025,3,Sudurpashchim,Wind Storm,3,0,3,2026-12-12
+2025,4,Bagmati,Animal Incidents,5,1,5,2026-12-12
+2025,4,Bagmati,Fire,83,1,83,2026-12-12
+2025,4,Bagmati,Flood,2,0,2,2026-12-12
+2025,4,Bagmati,Forest Fire,71,1,71,2026-12-12
+2025,4,Bagmati,Heavy Rainfall,2,0,2,2026-12-12
+2025,4,Bagmati,High Altitude,1,1,1,2026-12-12
+2025,4,Bagmati,Landslide,2,0,2,2026-12-12
+2025,4,Bagmati,Thunderbolt,9,1,9,2026-12-12
+2025,4,Bagmati,Wind Storm,3,1,3,2026-12-12
+2025,4,Gandaki,Animal Incidents,5,1,5,2026-12-12
+2025,4,Gandaki,Avalanche,2,0,2,2026-12-12
+2025,4,Gandaki,Fire,36,0,36,2026-12-12
+2025,4,Gandaki,Flood,1,0,1,2026-12-12
+2025,4,Gandaki,Forest Fire,30,0,30,2026-12-12
+2025,4,Gandaki,Heavy Rainfall,2,0,2,2026-12-12
+2025,4,Gandaki,High Altitude,10,4,10,2026-12-12
+2025,4,Gandaki,Landslide,1,0,1,2026-12-12
+2025,4,Gandaki,Thunderbolt,6,3,6,2026-12-12
+2025,4,Gandaki,Wind Storm,3,0,3,2026-12-12
+2025,4,Karnali,Animal Incidents,3,0,3,2026-12-12
+2025,4,Karnali,Earthquake,12,0,12,2026-12-12
+2025,4,Karnali,Fire,31,1,31,2026-12-12
+2025,4,Karnali,Flood,5,0,5,2026-12-12
+2025,4,Karnali,Forest Fire,26,0,26,2026-12-12
+2025,4,Karnali,Heavy Rainfall,6,0,6,2026-12-12
+2025,4,Karnali,Landslide,9,0,9,2026-12-12
+2025,4,Karnali,Others (Non-Natural),1,0,1,2026-12-12
+2025,4,Karnali,Thunderbolt,12,1,12,2026-12-12
+2025,4,Karnali,Wind Storm,20,0,20,2026-12-12
+2025,4,Koshi,Animal Incidents,7,0,7,2026-12-12
+2025,4,Koshi,Fire,147,4,147,2026-12-12
+2025,4,Koshi,Flood,1,0,1,2026-12-12
+2025,4,Koshi,Forest Fire,129,0,129,2026-12-12
+2025,4,Koshi,Heavy Rainfall,2,0,2,2026-12-12
+2025,4,Koshi,High Altitude,7,1,7,2026-12-12
+2025,4,Koshi,Landslide,3,0,3,2026-12-12
+2025,4,Koshi,Snake Bite,3,3,3,2026-12-12
+2025,4,Koshi,Thunderbolt,35,4,35,2026-12-12
+2025,4,Koshi,Wind Storm,10,0,10,2026-12-12
+2025,4,Lumbini,Animal Incidents,10,2,10,2026-12-12
+2025,4,Lumbini,Fire,115,1,115,2026-12-12
+2025,4,Lumbini,Forest Fire,54,1,54,2026-12-12
+2025,4,Lumbini,Thunderbolt,10,2,10,2026-12-12
+2025,4,Lumbini,Wind Storm,29,0,29,2026-12-12
+2025,4,Madhesh,Animal Incidents,2,0,2,2026-12-12
+2025,4,Madhesh,Fire,132,0,132,2026-12-12
+2025,4,Madhesh,Forest Fire,7,0,7,2026-12-12
+2025,4,Madhesh,Others (Non-Natural),1,0,1,2026-12-12
+2025,4,Madhesh,Thunderbolt,5,2,5,2026-12-12
+2025,4,Madhesh,Wind Storm,17,0,17,2026-12-12
+2025,4,Sudurpashchim,Animal Incidents,3,0,3,2026-12-12
+2025,4,Sudurpashchim,Earthquake,1,0,1,2026-12-12
+2025,4,Sudurpashchim,Fire,64,1,64,2026-12-12
+2025,4,Sudurpashchim,Forest Fire,16,0,16,2026-12-12
+2025,4,Sudurpashchim,Heavy Rainfall,3,0,3,2026-12-12
+2025,4,Sudurpashchim,Landslide,1,0,1,2026-12-12
+2025,4,Sudurpashchim,Thunderbolt,11,3,11,2026-12-12
+2025,4,Sudurpashchim,Wind Storm,33,0,33,2026-12-12
+2025,5,Bagmati,Animal Incidents,3,0,3,2026-12-12
+2025,5,Bagmati,Fire,57,1,57,2026-12-12
+2025,5,Bagmati,Flood,5,0,5,2026-12-12
+2025,5,Bagmati,Forest Fire,8,0,8,2026-12-12
+2025,5,Bagmati,Heavy Rainfall,8,0,8,2026-12-12
+2025,5,Bagmati,High Altitude,2,0,2,2026-12-12
+2025,5,Bagmati,Landslide,6,0,6,2026-12-12
+2025,5,Bagmati,Snake Bite,1,0,1,2026-12-12
+2025,5,Bagmati,Thunderbolt,9,1,9,2026-12-12
+2025,5,Bagmati,Wind Storm,17,0,17,2026-12-12
+2025,5,Gandaki,Animal Incidents,2,0,2,2026-12-12
+2025,5,Gandaki,Boat Capsize,2,0,2,2026-12-12
+2025,5,Gandaki,Earthquake,1,0,1,2026-12-12
+2025,5,Gandaki,Fire,26,1,26,2026-12-12
+2025,5,Gandaki,Flood,3,0,3,2026-12-12
+2025,5,Gandaki,Forest Fire,1,0,1,2026-12-12
+2025,5,Gandaki,Heavy Rainfall,1,0,1,2026-12-12
+2025,5,Gandaki,High Altitude,4,1,4,2026-12-12
+2025,5,Gandaki,Landslide,5,0,5,2026-12-12
+2025,5,Gandaki,Snake Bite,5,0,5,2026-12-12
+2025,5,Gandaki,Thunderbolt,3,0,3,2026-12-12
+2025,5,Gandaki,Wind Storm,6,0,6,2026-12-12
+2025,5,Karnali,Animal Incidents,3,0,3,2026-12-12
+2025,5,Karnali,Earthquake,1,0,1,2026-12-12
+2025,5,Karnali,Fire,11,0,11,2026-12-12
+2025,5,Karnali,Flood,8,0,8,2026-12-12
+2025,5,Karnali,Forest Fire,7,0,7,2026-12-12
+2025,5,Karnali,Heavy Rainfall,4,0,4,2026-12-12
+2025,5,Karnali,High Altitude,8,2,8,2026-12-12
+2025,5,Karnali,Landslide,7,0,7,2026-12-12
+2025,5,Karnali,Thunderbolt,17,3,17,2026-12-12
+2025,5,Karnali,Wind Storm,10,0,10,2026-12-12
+2025,5,Koshi,Animal Incidents,9,0,9,2026-12-12
+2025,5,Koshi,Fire,60,0,60,2026-12-12
+2025,5,Koshi,Flood,9,0,9,2026-12-12
+2025,5,Koshi,Forest Fire,5,0,5,2026-12-12
+2025,5,Koshi,Heavy Rainfall,4,0,4,2026-12-12
+2025,5,Koshi,High Altitude,2,2,2,2026-12-12
+2025,5,Koshi,Landslide,4,0,4,2026-12-12
+2025,5,Koshi,Snake Bite,2,2,2,2026-12-12
+2025,5,Koshi,Thunderbolt,13,2,13,2026-12-12
+2025,5,Koshi,Wind Storm,22,1,22,2026-12-12
+2025,5,Lumbini,Animal Incidents,5,1,5,2026-12-12
+2025,5,Lumbini,Fire,63,3,63,2026-12-12
+2025,5,Lumbini,Forest Fire,16,0,16,2026-12-12
+2025,5,Lumbini,Heavy Rainfall,2,0,2,2026-12-12
+2025,5,Lumbini,Landslide,4,0,4,2026-12-12
+2025,5,Lumbini,Snake Bite,11,6,11,2026-12-12
+2025,5,Lumbini,Thunderbolt,6,0,6,2026-12-12
+2025,5,Lumbini,Wind Storm,44,3,44,2026-12-12
+2025,5,Madhesh,Animal Incidents,6,0,6,2026-12-12
+2025,5,Madhesh,Fire,77,1,77,2026-12-12
+2025,5,Madhesh,Forest Fire,1,0,1,2026-12-12
+2025,5,Madhesh,Snake Bite,5,5,5,2026-12-12
+2025,5,Madhesh,Thunderbolt,2,2,2,2026-12-12
+2025,5,Madhesh,Wind Storm,23,1,23,2026-12-12
+2025,5,Sudurpashchim,Animal Incidents,8,0,8,2026-12-12
+2025,5,Sudurpashchim,Earthquake,1,0,1,2026-12-12
+2025,5,Sudurpashchim,Fire,37,0,37,2026-12-12
+2025,5,Sudurpashchim,Flood,1,0,1,2026-12-12
+2025,5,Sudurpashchim,Forest Fire,6,0,6,2026-12-12
+2025,5,Sudurpashchim,Snake Bite,1,0,1,2026-12-12
+2025,5,Sudurpashchim,Thunderbolt,11,1,11,2026-12-12
+2025,5,Sudurpashchim,Wind Storm,58,1,58,2026-12-12
+2025,6,Bagmati,Animal Incidents,6,2,6,2026-12-12
+2025,6,Bagmati,Fire,39,0,39,2026-12-12
+2025,6,Bagmati,Flood,25,2,25,2026-12-12
+2025,6,Bagmati,Forest Fire,1,0,1,2026-12-12
+2025,6,Bagmati,Heavy Rainfall,12,0,12,2026-12-12
+2025,6,Bagmati,High Altitude,3,1,3,2026-12-12
+2025,6,Bagmati,Landslide,20,0,20,2026-12-12
+2025,6,Bagmati,Snake Bite,5,0,5,2026-12-12
+2025,6,Bagmati,Thunderbolt,12,2,12,2026-12-12
+2025,6,Bagmati,Wind Storm,3,0,3,2026-12-12
+2025,6,Gandaki,Animal Incidents,2,1,2,2026-12-12
+2025,6,Gandaki,Fire,17,1,17,2026-12-12
+2025,6,Gandaki,Flood,7,0,7,2026-12-12
+2025,6,Gandaki,Heavy Rainfall,10,0,10,2026-12-12
+2025,6,Gandaki,High Altitude,3,1,3,2026-12-12
+2025,6,Gandaki,Landslide,15,0,15,2026-12-12
+2025,6,Gandaki,Snake Bite,8,1,8,2026-12-12
+2025,6,Gandaki,Thunderbolt,2,0,2,2026-12-12
+2025,6,Gandaki,Wind Storm,1,0,1,2026-12-12
+2025,6,Karnali,Animal Incidents,2,0,2,2026-12-12
+2025,6,Karnali,Earthquake,1,0,1,2026-12-12
+2025,6,Karnali,Fire,11,0,11,2026-12-12
+2025,6,Karnali,Flood,11,0,11,2026-12-12
+2025,6,Karnali,Forest Fire,1,0,1,2026-12-12
+2025,6,Karnali,Heavy Rainfall,7,0,7,2026-12-12
+2025,6,Karnali,High Altitude,5,0,5,2026-12-12
+2025,6,Karnali,Landslide,8,0,8,2026-12-12
+2025,6,Karnali,Snake Bite,2,2,2,2026-12-12
+2025,6,Karnali,Thunderbolt,11,1,11,2026-12-12
+2025,6,Karnali,Wind Storm,7,0,7,2026-12-12
+2025,6,Koshi,Animal Incidents,13,2,13,2026-12-12
+2025,6,Koshi,Fire,36,0,36,2026-12-12
+2025,6,Koshi,Flood,12,1,12,2026-12-12
+2025,6,Koshi,Forest Fire,4,0,4,2026-12-12
+2025,6,Koshi,Heavy Rainfall,8,0,8,2026-12-12
+2025,6,Koshi,High Altitude,1,1,1,2026-12-12
+2025,6,Koshi,Landslide,23,0,23,2026-12-12
+2025,6,Koshi,Snake Bite,11,6,11,2026-12-12
+2025,6,Koshi,Thunderbolt,23,1,23,2026-12-12
+2025,6,Koshi,Wind Storm,13,0,13,2026-12-12
+2025,6,Lumbini,Animal Incidents,2,0,2,2026-12-12
+2025,6,Lumbini,Fire,40,0,40,2026-12-12
+2025,6,Lumbini,Flood,7,1,7,2026-12-12
+2025,6,Lumbini,Heavy Rainfall,5,1,5,2026-12-12
+2025,6,Lumbini,Landslide,15,0,15,2026-12-12
+2025,6,Lumbini,Snake Bite,22,6,22,2026-12-12
+2025,6,Lumbini,Thunderbolt,19,3,19,2026-12-12
+2025,6,Madhesh,Animal Incidents,3,0,3,2026-12-12
+2025,6,Madhesh,Fire,73,0,73,2026-12-12
+2025,6,Madhesh,Flood,1,0,1,2026-12-12
+2025,6,Madhesh,Heavy Rainfall,2,0,2,2026-12-12
+2025,6,Madhesh,Snake Bite,11,8,11,2026-12-12
+2025,6,Madhesh,Thunderbolt,2,0,2,2026-12-12
+2025,6,Madhesh,Wind Storm,9,1,9,2026-12-12
+2025,6,Sudurpashchim,Animal Incidents,6,0,6,2026-12-12
+2025,6,Sudurpashchim,Fire,22,1,22,2026-12-12
+2025,6,Sudurpashchim,Flood,5,1,5,2026-12-12
+2025,6,Sudurpashchim,Heavy Rainfall,8,0,8,2026-12-12
+2025,6,Sudurpashchim,Landslide,9,0,9,2026-12-12
+2025,6,Sudurpashchim,Snake Bite,19,3,19,2026-12-12
+2025,6,Sudurpashchim,Thunderbolt,13,1,13,2026-12-12
+2025,6,Sudurpashchim,Wind Storm,8,0,8,2026-12-12
+2025,7,Bagmati,Animal Incidents,6,1,6,2026-12-12
+2025,7,Bagmati,Fire,39,2,39,2026-12-12
+2025,7,Bagmati,Flood,24,6,24,2026-12-12
+2025,7,Bagmati,Heavy Rainfall,7,0,7,2026-12-12
+2025,7,Bagmati,Landslide,36,1,36,2026-12-12
+2025,7,Bagmati,Snake Bite,3,0,3,2026-12-12
+2025,7,Bagmati,Thunderbolt,11,0,11,2026-12-12
+2025,7,Bagmati,Wind Storm,2,0,2,2026-12-12
+2025,7,Gandaki,Animal Incidents,3,0,3,2026-12-12
+2025,7,Gandaki,Fire,9,0,9,2026-12-12
+2025,7,Gandaki,Flood,6,0,6,2026-12-12
+2025,7,Gandaki,Heavy Rainfall,8,0,8,2026-12-12
+2025,7,Gandaki,High Altitude,2,0,2,2026-12-12
+2025,7,Gandaki,Landslide,21,5,21,2026-12-12
+2025,7,Gandaki,Snake Bite,15,0,15,2026-12-12
+2025,7,Gandaki,Thunderbolt,3,0,3,2026-12-12
+2025,7,Karnali,Animal Incidents,3,0,3,2026-12-12
+2025,7,Karnali,Fire,18,0,18,2026-12-12
+2025,7,Karnali,Flood,8,0,8,2026-12-12
+2025,7,Karnali,Heavy Rainfall,6,0,6,2026-12-12
+2025,7,Karnali,Landslide,19,3,19,2026-12-12
+2025,7,Karnali,Thunderbolt,15,1,15,2026-12-12
+2025,7,Karnali,Wind Storm,1,0,1,2026-12-12
+2025,7,Koshi,Animal Incidents,26,3,26,2026-12-12
+2025,7,Koshi,Fire,42,1,42,2026-12-12
+2025,7,Koshi,Flood,17,1,17,2026-12-12
+2025,7,Koshi,Heavy Rainfall,8,0,8,2026-12-12
+2025,7,Koshi,High Altitude,1,1,1,2026-12-12
+2025,7,Koshi,Landslide,30,0,30,2026-12-12
+2025,7,Koshi,Snake Bite,10,3,10,2026-12-12
+2025,7,Koshi,Thunderbolt,24,3,24,2026-12-12
+2025,7,Koshi,Wind Storm,2,0,2,2026-12-12
+2025,7,Lumbini,Animal Incidents,2,1,2,2026-12-12
+2025,7,Lumbini,Fire,27,1,27,2026-12-12
+2025,7,Lumbini,Flood,8,1,8,2026-12-12
+2025,7,Lumbini,Heavy Rainfall,5,1,5,2026-12-12
+2025,7,Lumbini,Landslide,10,3,10,2026-12-12
+2025,7,Lumbini,Snake Bite,23,5,23,2026-12-12
+2025,7,Lumbini,Thunderbolt,4,1,4,2026-12-12
+2025,7,Lumbini,Wind Storm,7,0,7,2026-12-12
+2025,7,Madhesh,Animal Incidents,1,0,1,2026-12-12
+2025,7,Madhesh,Fire,47,0,47,2026-12-12
+2025,7,Madhesh,Flood,2,0,2,2026-12-12
+2025,7,Madhesh,Heavy Rainfall,1,0,1,2026-12-12
+2025,7,Madhesh,Snake Bite,30,7,30,2026-12-12
+2025,7,Madhesh,Thunderbolt,1,1,1,2026-12-12
+2025,7,Sudurpashchim,Animal Incidents,10,0,10,2026-12-12
+2025,7,Sudurpashchim,Fire,11,0,11,2026-12-12
+2025,7,Sudurpashchim,Flood,12,2,12,2026-12-12
+2025,7,Sudurpashchim,Heavy Rainfall,11,0,11,2026-12-12
+2025,7,Sudurpashchim,Landslide,8,0,8,2026-12-12
+2025,7,Sudurpashchim,Snake Bite,18,3,18,2026-12-12
+2025,7,Sudurpashchim,Thunderbolt,1,0,1,2026-12-12
+2025,7,Sudurpashchim,Wind Storm,4,0,4,2026-12-12
+2025,8,Bagmati,Animal Incidents,4,1,4,2026-12-12
+2025,8,Bagmati,Fire,30,0,30,2026-12-12
+2025,8,Bagmati,Flood,17,5,17,2026-12-12
+2025,8,Bagmati,Heavy Rainfall,15,1,15,2026-12-12
+2025,8,Bagmati,High Altitude,5,0,5,2026-12-12
+2025,8,Bagmati,Landslide,23,0,23,2026-12-12
+2025,8,Bagmati,Thunderbolt,5,1,5,2026-12-12
+2025,8,Gandaki,Animal Incidents,3,0,3,2026-12-12
+2025,8,Gandaki,Earthquake,1,0,1,2026-12-12
+2025,8,Gandaki,Fire,9,0,9,2026-12-12
+2025,8,Gandaki,Flood,7,2,7,2026-12-12
+2025,8,Gandaki,Heavy Rainfall,9,0,9,2026-12-12
+2025,8,Gandaki,High Altitude,3,1,3,2026-12-12
+2025,8,Gandaki,Landslide,9,3,9,2026-12-12
+2025,8,Gandaki,Snake Bite,14,0,14,2026-12-12
+2025,8,Gandaki,Thunderbolt,1,0,1,2026-12-12
+2025,8,Gandaki,Wind Storm,2,0,2,2026-12-12
+2025,8,Karnali,Animal Incidents,1,0,1,2026-12-12
+2025,8,Karnali,Fire,13,0,13,2026-12-12
+2025,8,Karnali,Flood,16,1,16,2026-12-12
+2025,8,Karnali,Heavy Rainfall,38,0,38,2026-12-12
+2025,8,Karnali,High Altitude,3,2,3,2026-12-12
+2025,8,Karnali,Landslide,48,1,48,2026-12-12
+2025,8,Karnali,Snake Bite,3,1,3,2026-12-12
+2025,8,Karnali,Thunderbolt,5,0,5,2026-12-12
+2025,8,Koshi,Animal Incidents,27,0,27,2026-12-12
+2025,8,Koshi,Fire,48,0,48,2026-12-12
+2025,8,Koshi,Flood,18,1,18,2026-12-12
+2025,8,Koshi,Heavy Rainfall,20,0,20,2026-12-12
+2025,8,Koshi,High Altitude,1,1,1,2026-12-12
+2025,8,Koshi,Landslide,34,2,34,2026-12-12
+2025,8,Koshi,Snake Bite,8,1,8,2026-12-12
+2025,8,Koshi,Thunderbolt,2,1,2,2026-12-12
+2025,8,Koshi,Wind Storm,1,0,1,2026-12-12
+2025,8,Lumbini,Animal Incidents,4,2,4,2026-12-12
+2025,8,Lumbini,Fire,28,1,28,2026-12-12
+2025,8,Lumbini,Flood,7,1,7,2026-12-12
+2025,8,Lumbini,Heavy Rainfall,49,0,49,2026-12-12
+2025,8,Lumbini,Landslide,26,0,26,2026-12-12
+2025,8,Lumbini,Snake Bite,29,4,29,2026-12-12
+2025,8,Lumbini,Thunderbolt,3,1,3,2026-12-12
+2025,8,Lumbini,Wind Storm,1,0,1,2026-12-12
+2025,8,Madhesh,Animal Incidents,1,1,1,2026-12-12
+2025,8,Madhesh,Epidemic,1,0,1,2026-12-12
+2025,8,Madhesh,Fire,42,0,42,2026-12-12
+2025,8,Madhesh,Flood,5,0,5,2026-12-12
+2025,8,Madhesh,Heavy Rainfall,5,0,5,2026-12-12
+2025,8,Madhesh,Snake Bite,23,7,23,2026-12-12
+2025,8,Madhesh,Thunderbolt,1,0,1,2026-12-12
+2025,8,Sudurpashchim,Animal Incidents,16,0,16,2026-12-12
+2025,8,Sudurpashchim,Fire,13,1,13,2026-12-12
+2025,8,Sudurpashchim,Flood,7,2,7,2026-12-12
+2025,8,Sudurpashchim,Heavy Rainfall,21,1,21,2026-12-12
+2025,8,Sudurpashchim,High Altitude,2,0,2,2026-12-12
+2025,8,Sudurpashchim,Landslide,14,0,14,2026-12-12
+2025,8,Sudurpashchim,Snake Bite,11,4,11,2026-12-12
+2025,8,Sudurpashchim,Thunderbolt,2,0,2,2026-12-12
+2025,8,Sudurpashchim,Wind Storm,1,0,1,2026-12-12
+2025,9,Bagmati,Animal Incidents,2,0,2,2026-12-12
+2025,9,Bagmati,Fire,30,1,30,2026-12-12
+2025,9,Bagmati,Flood,2,2,2,2026-12-12
+2025,9,Bagmati,Heavy Rainfall,3,0,3,2026-12-12
+2025,9,Bagmati,High Altitude,1,0,1,2026-12-12
+2025,9,Bagmati,Landslide,19,1,19,2026-12-12
+2025,9,Bagmati,Snake Bite,5,1,5,2026-12-12
+2025,9,Bagmati,Thunderbolt,5,1,5,2026-12-12
+2025,9,Gandaki,Animal Incidents,3,0,3,2026-12-12
+2025,9,Gandaki,Fire,11,0,11,2026-12-12
+2025,9,Gandaki,Flood,2,0,2,2026-12-12
+2025,9,Gandaki,Heavy Rainfall,7,0,7,2026-12-12
+2025,9,Gandaki,High Altitude,4,1,4,2026-12-12
+2025,9,Gandaki,Landslide,8,0,8,2026-12-12
+2025,9,Gandaki,Snake Bite,9,0,9,2026-12-12
+2025,9,Gandaki,Thunderbolt,6,0,6,2026-12-12
+2025,9,Karnali,Animal Incidents,2,0,2,2026-12-12
+2025,9,Karnali,Fire,8,0,8,2026-12-12
+2025,9,Karnali,Flood,1,0,1,2026-12-12
+2025,9,Karnali,Heavy Rainfall,18,0,18,2026-12-12
+2025,9,Karnali,Landslide,19,1,19,2026-12-12
+2025,9,Karnali,Snake Bite,13,0,13,2026-12-12
+2025,9,Karnali,Thunderbolt,10,1,10,2026-12-12
+2025,9,Koshi,Animal Incidents,11,2,11,2026-12-12
+2025,9,Koshi,Fire,40,0,40,2026-12-12
+2025,9,Koshi,Flood,6,1,6,2026-12-12
+2025,9,Koshi,Heavy Rainfall,6,0,6,2026-12-12
+2025,9,Koshi,High Altitude,4,2,4,2026-12-12
+2025,9,Koshi,Landslide,24,1,24,2026-12-12
+2025,9,Koshi,Snake Bite,15,1,15,2026-12-12
+2025,9,Koshi,Thunderbolt,18,1,18,2026-12-12
+2025,9,Lumbini,Animal Incidents,7,3,7,2026-12-12
+2025,9,Lumbini,Earthquake,2,0,2,2026-12-12
+2025,9,Lumbini,Fire,13,0,13,2026-12-12
+2025,9,Lumbini,Flood,5,0,5,2026-12-12
+2025,9,Lumbini,Heavy Rainfall,30,0,30,2026-12-12
+2025,9,Lumbini,Landslide,12,0,12,2026-12-12
+2025,9,Lumbini,Snake Bite,39,1,39,2026-12-12
+2025,9,Lumbini,Thunderbolt,13,4,13,2026-12-12
+2025,9,Madhesh,Animal Incidents,1,1,1,2026-12-12
+2025,9,Madhesh,Fire,28,0,28,2026-12-12
+2025,9,Madhesh,Heavy Rainfall,2,0,2,2026-12-12
+2025,9,Madhesh,Snake Bite,7,3,7,2026-12-12
+2025,9,Madhesh,Thunderbolt,4,2,4,2026-12-12
+2025,9,Sudurpashchim,Animal Incidents,15,0,15,2026-12-12
+2025,9,Sudurpashchim,Fire,14,0,14,2026-12-12
+2025,9,Sudurpashchim,Flood,1,0,1,2026-12-12
+2025,9,Sudurpashchim,Heavy Rainfall,20,0,20,2026-12-12
+2025,9,Sudurpashchim,Landslide,6,0,6,2026-12-12
+2025,9,Sudurpashchim,Snake Bite,33,2,33,2026-12-12
+2025,9,Sudurpashchim,Thunderbolt,4,0,4,2026-12-12
+2025,10,Bagmati,Animal Incidents,3,1,3,2026-12-12
+2025,10,Bagmati,Fire,29,0,29,2026-12-12
+2025,10,Bagmati,Flood,6,0,6,2026-12-12
+2025,10,Bagmati,Heavy Rainfall,18,0,18,2026-12-12
+2025,10,Bagmati,Landslide,16,1,16,2026-12-12
+2025,10,Bagmati,Snake Bite,4,0,4,2026-12-12
+2025,10,Bagmati,Thunderbolt,3,0,3,2026-12-12
+2025,10,Gandaki,Animal Incidents,4,0,4,2026-12-12
+2025,10,Gandaki,Avalanche,2,3,2,2026-12-12
+2025,10,Gandaki,Fire,21,1,21,2026-12-12
+2025,10,Gandaki,Heavy Rainfall,2,0,2,2026-12-12
+2025,10,Gandaki,High Altitude,13,6,13,2026-12-12
+2025,10,Gandaki,Landslide,5,0,5,2026-12-12
+2025,10,Gandaki,Snake Bite,9,0,9,2026-12-12
+2025,10,Gandaki,Wind Storm,1,0,1,2026-12-12
+2025,10,Karnali,Animal Incidents,5,0,5,2026-12-12
+2025,10,Karnali,Fire,15,0,15,2026-12-12
+2025,10,Karnali,Heavy Rainfall,3,0,3,2026-12-12
+2025,10,Karnali,Landslide,2,0,2,2026-12-12
+2025,10,Karnali,Snake Bite,3,0,3,2026-12-12
+2025,10,Karnali,Thunderbolt,1,0,1,2026-12-12
+2025,10,Koshi,Animal Incidents,9,0,9,2026-12-12
+2025,10,Koshi,Fire,47,0,47,2026-12-12
+2025,10,Koshi,Flood,29,4,29,2026-12-12
+2025,10,Koshi,Heavy Rainfall,13,1,13,2026-12-12
+2025,10,Koshi,High Altitude,8,3,8,2026-12-12
+2025,10,Koshi,Landslide,37,31,37,2026-12-12
+2025,10,Koshi,Others (Non-Natural),1,0,1,2026-12-12
+2025,10,Koshi,Snake Bite,18,2,18,2026-12-12
+2025,10,Koshi,Thunderbolt,21,1,21,2026-12-12
+2025,10,Lumbini,Animal Incidents,5,2,5,2026-12-12
+2025,10,Lumbini,Fire,54,1,54,2026-12-12
+2025,10,Lumbini,Heavy Rainfall,3,0,3,2026-12-12
+2025,10,Lumbini,Landslide,2,0,2,2026-12-12
+2025,10,Lumbini,Snake Bite,35,0,35,2026-12-12
+2025,10,Lumbini,Thunderbolt,1,0,1,2026-12-12
+2025,10,Madhesh,Animal Incidents,1,0,1,2026-12-12
+2025,10,Madhesh,Fire,69,3,69,2026-12-12
+2025,10,Madhesh,Flood,13,3,13,2026-12-12
+2025,10,Madhesh,Heavy Rainfall,23,0,23,2026-12-12
+2025,10,Madhesh,Snake Bite,23,3,23,2026-12-12
+2025,10,Madhesh,Thunderbolt,2,1,2,2026-12-12
+2025,10,Sudurpashchim,Animal Incidents,10,1,10,2026-12-12
+2025,10,Sudurpashchim,Fire,20,1,20,2026-12-12
+2025,10,Sudurpashchim,Snake Bite,32,2,32,2026-12-12
+2025,10,Sudurpashchim,Thunderbolt,2,0,2,2026-12-12
+2025,10,Sudurpashchim,Wind Storm,1,0,1,2026-12-12
+2025,11,Bagmati,Animal Incidents,8,1,8,2026-12-12
+2025,11,Bagmati,Avalanche,1,7,1,2026-12-12
+2025,11,Bagmati,Fire,28,2,28,2026-12-12
+2025,11,Bagmati,Landslide,1,0,1,2026-12-12
+2025,11,Bagmati,Wind Storm,1,0,1,2026-12-12
+2025,11,Gandaki,Animal Incidents,5,0,5,2026-12-12
+2025,11,Gandaki,Fire,27,1,27,2026-12-12
+2025,11,Gandaki,High Altitude,9,3,9,2026-12-12
+2025,11,Gandaki,Landslide,3,0,3,2026-12-12
+2025,11,Gandaki,Snake Bite,6,0,6,2026-12-12
+2025,11,Karnali,Animal Incidents,3,0,3,2026-12-12
+2025,11,Karnali,Avalanche,1,0,1,2026-12-12
+2025,11,Karnali,Fire,19,1,19,2026-12-12
+2025,11,Karnali,Landslide,1,1,1,2026-12-12
+2025,11,Koshi,Animal Incidents,15,0,15,2026-12-12
+2025,11,Koshi,Fire,100,1,100,2026-12-12
+2025,11,Koshi,Forest Fire,2,0,2,2026-12-12
+2025,11,Koshi,High Altitude,5,1,5,2026-12-12
+2025,11,Koshi,Landslide,3,0,3,2026-12-12
+2025,11,Koshi,Others (Non-Natural),1,0,1,2026-12-12
+2025,11,Koshi,Snake Bite,6,1,6,2026-12-12
+2025,11,Koshi,Wind Storm,1,0,1,2026-12-12
+2025,11,Lumbini,Animal Incidents,6,1,6,2026-12-12
+2025,11,Lumbini,Fire,46,2,46,2026-12-12
+2025,11,Lumbini,Forest Fire,2,1,2,2026-12-12
+2025,11,Lumbini,Landslide,1,0,1,2026-12-12
+2025,11,Lumbini,Snake Bite,8,1,8,2026-12-12
+2025,11,Madhesh,Animal Incidents,6,1,6,2026-12-12
+2025,11,Madhesh,Fire,76,3,76,2026-12-12
+2025,11,Madhesh,Snake Bite,5,1,5,2026-12-12
+2025,11,Sudurpashchim,Animal Incidents,7,1,7,2026-12-12
+2025,11,Sudurpashchim,Fire,23,0,23,2026-12-12
+2025,11,Sudurpashchim,Forest Fire,1,0,1,2026-12-12
+2025,11,Sudurpashchim,Snake Bite,10,0,10,2026-12-12
+2025,12,Bagmati,Animal Incidents,2,0,2,2026-12-12
+2025,12,Bagmati,Fire,67,3,67,2026-12-12
+2025,12,Bagmati,Forest Fire,1,0,1,2026-12-12
+2025,12,Bagmati,High Altitude,1,0,1,2026-12-12
+2025,12,Gandaki,Animal Incidents,5,0,5,2026-12-12
+2025,12,Gandaki,Fire,34,5,34,2026-12-12
+2025,12,Gandaki,Forest Fire,1,0,1,2026-12-12
+2025,12,Gandaki,High Altitude,5,2,5,2026-12-12
+2025,12,Gandaki,Landslide,2,1,2,2026-12-12
+2025,12,Gandaki,Snake Bite,1,0,1,2026-12-12
+2025,12,Karnali,Animal Incidents,1,0,1,2026-12-12
+2025,12,Karnali,Fire,18,2,18,2026-12-12
+2025,12,Karnali,Forest Fire,4,1,4,2026-12-12
+2025,12,Karnali,Landslide,1,1,1,2026-12-12
+2025,12,Koshi,Animal Incidents,25,2,25,2026-12-12
+2025,12,Koshi,Fire,130,3,130,2026-12-12
+2025,12,Koshi,Forest Fire,1,0,1,2026-12-12
+2025,12,Koshi,High Altitude,1,0,1,2026-12-12
+2025,12,Koshi,Landslide,1,0,1,2026-12-12
+2025,12,Lumbini,Animal Incidents,6,4,6,2026-12-12
+2025,12,Lumbini,Cold Wave,1,0,1,2026-12-12
+2025,12,Lumbini,Fire,57,3,57,2026-12-12
+2025,12,Lumbini,Forest Fire,1,0,1,2026-12-12
+2025,12,Lumbini,Landslide,4,0,4,2026-12-12
+2025,12,Lumbini,Snake Bite,1,0,1,2026-12-12
+2025,12,Madhesh,Animal Incidents,4,1,4,2026-12-12
+2025,12,Madhesh,Fire,130,12,130,2026-12-12
+2025,12,Madhesh,Snake Bite,2,1,2,2026-12-12
+2025,12,Sudurpashchim,Animal Incidents,10,1,10,2026-12-12
+2025,12,Sudurpashchim,Fire,28,0,28,2026-12-12

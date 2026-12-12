@@ -453,7 +453,8 @@
   <main class="shell">
     <nav class="site-nav" aria-label="Primary">
       <a href="/">Video checker</a>
-      <a href="/map" aria-current="page">Disaster map</a>
+      <a href="/about">About &amp; research</a>
+      <a href="/map" aria-current="page">District archive</a>
     </nav>
     <header>
       <div class="eyebrow">Resurface · Verified video archive</div>
@@ -576,7 +577,7 @@
         <section class="card side-card" aria-labelledby="rank-heading">
           <h2 id="rank-heading">
             <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 12.5h10M3 8.5h7M3 4.5h4" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.5"/><circle cx="12" cy="4.5" r="1.2" fill="currentColor"/></svg>
-            <span id="rank-heading-label">Most affected districts</span>
+            <span id="rank-heading-label">Districts with the most archived events</span>
           </h2>
           <ol id="ranked-list" class="ranked-list"></ol>
         </section>
@@ -869,7 +870,7 @@
         $("type-legend-heading").textContent = viewMode === "type"
           ? "Main event type · fixed color, pattern and abbreviation"
           : "Event types in details · fixed color, pattern and abbreviation";
-        $("rank-heading-label").textContent = `Most affected ${level === "district" ? "districts" : "provinces"}`;
+        $("rank-heading-label").textContent = `${level === "district" ? "Districts" : "Provinces"} with the most archived events`;
         $("district-heading-label").textContent = level === "district" ? "District details" : "Province details";
       };
 
