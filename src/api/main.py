@@ -5,6 +5,7 @@ Then open http://localhost:8000 for the upload-and-verify web UI.
 """
 import os
 from pathlib import Path
+from typing import Literal
 
 # macOS: torch/faiss/OpenCV each bundle an OpenMP runtime. When the query pipeline runs in the API's
 # background worker thread, OpenMP worker threads crash the server with SIGSEGV in libomp
@@ -15,9 +16,10 @@ os.environ.setdefault("KMP_DUPLICATE_LIB_OK", "TRUE")
 
 from fastapi import FastAPI
 from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 
 from src.api.body_limit import LimitUploadBody
-from src.api.routes import disaster_map, health, query, social
+from src.api.routes import atlas, disaster_map, health, query, social
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 
@@ -29,6 +31,8 @@ app = FastAPI(
 
 app.add_middleware(LimitUploadBody)
 
+app.include_router(atlas.router)
+app.mount("/atlas-assets", StaticFiles(directory=STATIC_DIR / "atlas"), name="atlas-assets")
 app.include_router(health.router)
 app.include_router(query.router)
 app.include_router(social.router)
@@ -57,12 +61,12 @@ def disaster_map_data() -> FileResponse:
 
 
 @app.get("/disaster-map/boundaries", include_in_schema=False)
-def disaster_map_boundaries() -> FileResponse:
+def disaster_map_boundaries(detail: Literal["full", "display"] = "full") -> FileResponse:
     geojson_file = (
         Path(__file__).resolve().parents[2]
         / "data"
         / "disaster_map_data"
-        / "nepal_districts.geojson"
+        / ("nepal_districts_display.geojson" if detail == "display" else "nepal_districts.geojson")
     )
     return FileResponse(geojson_file, media_type="application/geo+json")
 

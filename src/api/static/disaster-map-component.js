@@ -31,7 +31,7 @@
     if (!assetsPromise) {
       assetsPromise = Promise.all([
         fetchJson("/disaster-map/data"),
-        fetchJson("/disaster-map/boundaries"),
+        fetchJson("/disaster-map/boundaries?detail=display"),
         fetchJson("/disaster-map/name-mappings")
       ]).then(([data, geojson, nameMappings]) => ({ data, geojson, nameMappings }))
         .catch((error) => {
@@ -305,6 +305,8 @@
         typeFor = () => null,
         countForProvince = () => 0,
         typeForProvince = () => null,
+        provinceFill,
+        provinceLabel = (name, count) => `${name} · ${count}`,
         selectedDistricts = [],
         selectedProvince = null,
         viewMode = "count",
@@ -552,7 +554,7 @@
             const hasSelection = Boolean(selectedProvince);
             const path = createSvg("path", {
               d: area.path,
-              fill: fillForRegion(count, type, viewMode, compact),
+              fill: provinceFill ? provinceFill(province, count) : fillForRegion(count, type, viewMode, compact),
               class: `province-shape${hasSelection && !isSelected ? " dimmed" : ""}`,
               "data-province": province
             });
@@ -645,7 +647,7 @@
             });
             label.style.fontSize = `${provinceLabelSize}px`;
             label.textContent = level === "province"
-              ? `${province} · ${Math.max(0, Number(countForProvince(province)) || 0)}`
+              ? provinceLabel(province, Math.max(0, Number(countForProvince(province)) || 0))
               : province;
             provinceLabelLayer.append(label);
           }
@@ -795,6 +797,7 @@
     return {
       render,
       createLocator,
+      project,
       zoomIn: () => zoomBy(1.5),
       zoomOut: () => zoomBy(1 / 1.5),
       resetZoom: () => updateView(baseView),

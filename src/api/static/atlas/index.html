@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Nepal disaster atlas · About Resurface</title>
+    <link rel="stylesheet" href="/atlas-assets/atlas.css">
+    <script defer src="/disaster-map/component.js"></script>
+    <script defer src="/atlas-assets/atlas.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#explorer">Skip to the map</a>
+    <header class="mast">
+      <div class="wide">
+        <a class="brand" href="/"><i aria-hidden="true"></i>Resurface</a>
+        <nav
+          aria-label="Primary"><a href="/">Video checker</a><a aria-current="page" href="/about">About &amp; research</a><a href="/map">District archive</a></nav>
+      </div>
+    </header>
+    <main class="wide">
+      <header class="intro">
+        <div>
+          <p class="kicker"><span class="signal"></span> About the project</p>
+          <h1>Nepal disaster atlas</h1>
+          <p
+            class="lede">When old footage resurfaces during a disaster, where and when it was filmed matter. Resurface checks social video against dated footage and published fact-checks.</p>
+        </div>
+        <div class="archive-size" aria-label="Project dataset size">
+          <div><strong id="video-total">…</strong><span>archive videos</span></div>
+          <div><strong id="event-total">…</strong><span>archived events</span></div>
+          <div><strong id="claim-total">…</strong><span>reviewed posts</span></div>
+        </div>
+      </header>
+      <section id="explorer" aria-labelledby="explore-heading">
+        <div
+          class="section-line"><h2 id="explore-heading">Explore the evidence</h2><a href="#methods">Sources &amp; methods ↓</a></div>
+        <div id="layers" class="layers" role="group" aria-label="Map dataset">
+        <button data-layer="impact" aria-pressed="true">Disaster impact</button><button data-layer="archive" aria-pressed="false">Video archive</button><button data-layer="claims" aria-pressed="false">Reviewed claims</button><button data-layer="climate" aria-pressed="false">Monsoon rainfall</button>
+      </div>
+        <p role="status" id="load-state">Loading Nepal’s atlas…</p>
+        <div id="workbench" hidden>
+          <div class="controls">
+          <label>Province<select id="province"></select></label><label><span id="year-label">Year</span><select id="year"></select></label>
+          <label id="metric-field"><span id="metric-label">Measure</span><select id="metric"></select></label>
+          <label id="hazard-field">Hazard<select id="hazard"></select></label>
+          <button type="button" class="text-button" id="reset">Reset filters</button>
+        </div>
+          <div class="map-row">
+            <div class="map-panel">
+              <div class="map-title">
+                <div><span class="overline" id="map-source"></span><h3 id="map-title"></h3></div>
+                <div class="zoom" role="group"
+                  aria-label="Map controls"><button id="zoom-in" aria-label="Zoom in">+</button><button id="zoom-out" aria-label="Zoom out">−</button><button id="pan" aria-pressed="false">Pan</button><button id="fit" aria-label="Reset map position and zoom">Fit</button></div>
+              </div>
+              <div class="map-wrap">
+                <div class="north" aria-hidden="true">N<span>↑</span></div>
+                <svg id="atlas-map" viewBox="0 0 860 620" role="group" aria-label="Nepal provinces"></svg>
+                <div class="map-tooltip" id="map-tip" role="tooltip" hidden></div>
+              </div>
+              <div class="legend" id="legend" aria-label="Map legend"></div>
+              <p class="map-foot" id="map-foot"></p>
+            </div>
+            <aside class="reading" aria-live="polite">
+              <p class="overline" id="scope"></p>
+              <h3 id="main-value"></h3>
+              <p id="unit"></p>
+              <div id="facts"></div>
+            </aside>
+          </div>
+          <div class="charts" id="charts"></div>
+          <section
+            class="records"><div class="section-line"><h3 id="records-title"></h3><a id="records-link" href="/map">District archive ↗</a></div>
+          <p id="records-note"></p><div id="records"></div><button id="more" hidden>Show more</button></section>
+        </div>
+      </section>
+      <section class="coverage" id="coverage" hidden aria-labelledby="coverage-heading">
+        <div class="section-line">
+          <h2 id="coverage-heading">Where is footage missing?</h2>
+          <label>Compare hazard <select id="coverage-hazard"><option value="flood">Flood</option><option value="landslide">Landslide</option><option value="earthquake">Earthquake</option></select></label>
+        </div>
+        <p id="coverage-finding" aria-live="polite"></p>
+        <table>
+          <caption>Provincial evidence coverage, 2023–2025</caption>
+          <thead>
+            <tr>
+              <th scope="col">Province</th>
+              <th scope="col">Reported incidents</th>
+              <th scope="col">Dated archive events</th>
+              <th scope="col">Posts reviewed</th>
+            </tr>
+          </thead>
+          <tbody id="coverage-body"></tbody>
+        </table>
+        <p
+          class="coverage-note">BIPAD uses incident dates, footage uses documented event dates, and posts use investigation dates and claimed locations. One incident can have many videos or none. These columns describe three independently collected datasets.</p>
+      </section>
+      <section class="monsoon">
+        <div>
+          <p class="kicker">Nepal · June–September</p>
+          <h2>Three monsoons</h2>
+          <p>Nepal’s Department of Hydrology and Meteorology (DHM) compares seasonal rainfall with normal rainfall at its reporting stations. A national average can hide sharp differences between places.</p>
+        </div>
+        <div class="seasons">
+          <a
+            href="https://dhm.gov.np/uploads/dhm/climateService/JJAS_2023-Preliminary_precipitation_and_temperature_summary2.pdf"><span>2023 ↗</span><strong>89.9%</strong><small>of normal rainfall</small></a>
+          <a
+            href="https://www.dhm.gov.np/uploads/dhm/climateService/JJAS_2024-Preliminary_precipitation_and_temperature_summary.pdf"><span>2024 ↗</span><strong>122.0%</strong><small>of normal rainfall</small></a>
+          <a
+            href="https://dhm.gov.np/uploads/dhm/climateService/Monsoon_seasonal_2025.pdf"><span>2025 ↗</span><strong>90.0%</strong><small>of normal rainfall</small></a>
+        </div>
+      </section>
+      <section class="methods" id="methods">
+        <h2>Sources &amp; methods</h2>
+        <details open>
+          <summary>How to read disaster impact</summary>
+          <p>We count verified and approved BIPAD incident IDs by local incident date for the complete calendar years 2023–2025. Deaths are the portal’s reported person-death counts. A province is assigned only when the listed wards resolve to one province. National totals include unallocated incidents. Reporting coverage and later revisions can affect comparisons. Three years of observations cannot establish a climate trend.</p>
+          <p><a href="https://bipadportal.gov.np/damage-and-loss/">BIPAD damage and loss ↗</a> · <a href="/about/impact.csv">Download the aggregate CSV</a></p>
+        </details>
+        <details>
+          <summary>How we count footage and check claims</summary>
+          <p>The video archive includes approved, verified candidate videos. Multiple videos can show one event. An event touching two provinces appears in each and counts once nationwide. Where an event date is missing, the archive uses a publication year if available.</p>
+          <p>The pilot benchmark collects posts selected through published investigations. Review year means the investigation’s publication year. The map places each post by the location it claims. Nationwide, ambiguous, cross-province and international claims remain in the full collection. Independent review of the benchmark labels is pending. The share labelled misleading describes this collection only.</p>
+          <p><a href="/map">Explore district footage</a> · <a href="/">Check a video</a></p>
+        </details>
+        <details>
+          <summary>Rain gauges and administrative boundaries</summary>
+          <p>The rainfall map uses station coordinates and June–September precipitation totals from Annex 1 of DHM’s 2023 and 2024 seasonal reports. Each dot is a reporting station. Observation gaps stay empty. Station maxima apply to the reporting sites in a province. DHM’s national percentages come directly from each seasonal report and use the stations available that year.</p>
+          <p>District boundaries come from Nepal’s Survey Department and the UN Resident Coordinator’s Office via OCHA. We simplified the geometry for web display and geographically joined the stations using the full-resolution boundaries.</p>
+          <p><a href="/about/rainfall.csv">Download station observations</a> · <a href="https://data.humdata.org/dataset/cod-ab-npl">OCHA boundaries ↗</a> · <a href="https://creativecommons.org/licenses/by/3.0/igo/">CC BY 3.0 IGO ↗</a></p>
+        </details>
+      </section>
+    </main>
+    <footer
+      class="wide"><span>Resurface · Nepal video evidence project</span><a href="#explorer">Back to the map ↑</a></footer>
+  </body>
+</html>
