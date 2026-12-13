@@ -9,11 +9,21 @@ from contextlib import closing
 from pathlib import Path
 
 from src.benchmark.catalog import connect, locate_post, observed_references
-from src.benchmark.consistency import compare
+from src.benchmark.consistency import claim_outcome, compare
 from src.benchmark.copy_search import suggestions
-from src.benchmark.matching import active_references, features, frame_uri, rank
-from src.ingestion.downloader import AcquisitionError, download_facebook_video
+from src.benchmark.matching import (
+    active_references,
+    coarse_subset,
+    dense_frames,
+    features,
+    frame_uri,
+    rank,
+)
+from src.ingestion.downloader import AcquisitionError, download_social_video
 from src.ingestion.social import identify, metadata
+
+# Back-compatible name: existing callers/tests patch ``download_facebook_video``.
+download_facebook_video = download_social_video
 
 MAX_BYTES = 100 * 1024 * 1024
 MAX_DURATION = 600
@@ -32,6 +42,75 @@ def _existing_copy(stored):
 
 def _frame_list(*candidates):
     return [uri for uri in candidates if uri]
+
+
+def _outcome_updates(checks, outcome, ref_date, ref_location, scope_text="", post_date=None):
+    """Translate per-assertion consistency into the three claim outcomes."""
+    updates = dict(checks)
+    suffix = f" {scope_text}" if scope_text else ""
+    if outcome["verdict"] == "misleading":
+        conflicts = outcome["conflicts"]
+        reasons = []
+        if "temporal" in conflicts and checks.get("claimed_period"):
+            reasons.append(
+                f"Matching footage was public by {ref_date}, before the claimed "
+                f"period starting {checks['claimed_period'][0]}."
+            )
+        if "geographical" in conflicts:
+            reasons.append(
+                f"The caption places this footage in {checks.get('claimed_location')}. "
+                f"The dated reference places it in {ref_location}."
+            )
+        updates.update(
+            verdict="misleading",
+            subtypes=conflicts + ["out_of_context"],
+            evidence_sufficiency="corroborated discrepancy",
+            claim_assessment="contradicted",
+            reason=" ".join(reasons) + suffix,
+        )
+    elif outcome["verdict"] == "supported":
+        bits = []
+        if "temporal" in outcome.get("corroborated", []) and checks.get("claimed_period"):
+            bits.append(
+                f"the claimed period {checks['claimed_period'][0]}"
+                + (f" to {checks['claimed_period'][1]}" if checks["claimed_period"][1] != checks["claimed_period"][0] else "")
+                + f" matches the reference date {ref_date}"
+            )
+        if "geographical" in outcome.get("corroborated", []):
+            bits.append(f"the claimed place matches the documented reference place {ref_location}")
+        updates.update(
+            verdict="supported",
+            subtypes=[],
+            evidence_sufficiency="corroborated by dated reference",
+            claim_assessment="supported",
+            reason=(
+                "Matching footage found, and " + "; ".join(bits) + ", so the caption is "
+                "supported for the assessed segment." + suffix
+            ),
+        )
+    else:
+        unresolved = list(checks.get("unresolved", []))
+        if not post_date and not any("missing post date" in u for u in unresolved):
+            unresolved.append(
+                "the post's publication date is not available, so the claim's timing cannot be checked"
+            )
+        detail = (
+            " Unresolved: " + "; ".join(unresolved) + "."
+            if unresolved
+            else " The available caption does not contradict the dated reference, "
+                 "so neither misleading reuse nor support is established."
+        )
+        updates.update(
+            verdict="insufficient_evidence",
+            subtypes=[],
+            evidence_sufficiency="insufficient",
+            claim_assessment="unknown",
+            reason=(
+                "Matching footage found in the dated repository, but claim accuracy "
+                "is not established." + detail + suffix
+            ),
+        )
+    return updates
 
 
 def assess(
@@ -111,28 +190,62 @@ def assess(
         downloaded_fields = {}
         acquisition_attempt = None
         acquisition_detail = None
+        acquisition_failure_category = None
+        media_tie = "unverified"
+        provider_metadata = {}
+
+        def _fill_from_platform_fields(fields):
+            """Caption/date from the platform, with field-level origins kept.
+
+            A generic title is metadata only — it never becomes the claim.
+            """
+            nonlocal claim, claim_source, post_date, post_date_source
+            if not post_date:
+                published = _value(fields.get("published"))
+                if published:
+                    post_date = published
+                    post_date_source = fields["published"]["source"]
+            if not claim:
+                description = _value(fields.get("description"))
+                if description:
+                    claim, claim_source = description, fields["description"]["source"]
 
         if uploaded:
-            # The explicitly authorized file wins over any network acquisition.
+            # The explicitly authorized file wins over any network acquisition,
+            # but its association with the URL is unverified: evaluate the
+            # supplied clip as such, and still record platform metadata.
             path = uploaded
             acquisition = "authorized_tab_clip" if tab_capture else "authorized_upload"
             acquisition_detail = {"origin": "authorized copy supplied with the request"}
+            media_tie = "unverified_supplied_clip"
+            if not tab_capture:
+                try:
+                    provider_metadata = metadata(submitted)
+                except Exception:  # noqa: BLE001 - metadata is optional evidence
+                    provider_metadata = {}
+                if provider_metadata.get("caption") and not caption.strip():
+                    if not claim:
+                        claim, claim_source = (
+                            provider_metadata["caption"],
+                            f"{platform} embed text",
+                        )
         else:
             local_copy = _existing_copy(stored)
             if local_copy:
                 path = local_copy
                 acquisition = "local_archive"
+                media_tie = "stored_archive_copy_of_located_url"
                 acquisition_detail = {
                     "origin": "existing playable copy already in the repository",
                     "reused_local_copy": True,
                 }
-            elif platform == "Facebook":
-                progress("Downloading a temporary playable copy with yt-dlp")
+            elif platform in ("Facebook", "TikTok"):
+                progress(f"Downloading a temporary playable copy with yt-dlp ({platform})")
                 if scratch:
                     Path(scratch).mkdir(parents=True, exist_ok=True)
-                temp_dir = tempfile.mkdtemp(prefix="resurface-facebook-", dir=scratch)
+                temp_dir = tempfile.mkdtemp(prefix="resurface-social-", dir=scratch)
                 try:
-                    downloaded = download_facebook_video(
+                    downloaded = download_social_video(
                         submitted,
                         Path(temp_dir),
                         max_bytes=MAX_BYTES,
@@ -141,25 +254,27 @@ def assess(
                     )
                 except AcquisitionError as exc:
                     acquisition_attempt = {
-                        "route": "yt-dlp Facebook extractor",
+                        "route": f"yt-dlp {platform} extractor",
                         "status": "failed",
                         "submitted_url": submitted,
                         "category": exc.category,
                     }
                     acquisition = exc.category
+                    acquisition_failure_category = exc.category
                 else:
                     path = downloaded.path
                     downloaded_fields = downloaded.fields
-                    acquisition = "facebook_download"
+                    acquisition = f"{platform.lower()}_download"
+                    media_tie = "downloaded_from_submitted_url"
                     acquisition_attempt = {
-                        "route": "yt-dlp Facebook extractor",
+                        "route": f"yt-dlp {platform} extractor",
                         "status": "succeeded",
                         "submitted_url": submitted,
                         "canonical_video_id": downloaded.canonical_id,
                         "resolved_url": downloaded.resolved_url,
                     }
                     acquisition_detail = {
-                        "origin": "temporary download from the submitted Facebook post",
+                        "origin": f"temporary download from the submitted {platform} post",
                         "bytes": downloaded.size_bytes,
                         "duration_seconds": round(downloaded.duration, 2),
                         "width": downloaded.width,
@@ -169,17 +284,7 @@ def assess(
                         "extractor": downloaded.extractor,
                         "format_id": downloaded.format_id,
                     }
-                    downloaded_date = _value(downloaded_fields.get("published"))
-                    if not post_date and downloaded_date:
-                        post_date = downloaded_date
-                        post_date_source = downloaded_fields["published"]["source"]
-                    if not claim:
-                        description = _value(downloaded_fields.get("description"))
-                        title = _value(downloaded_fields.get("title"))
-                        if description:
-                            claim, claim_source = description, "yt-dlp post description"
-                        elif title:
-                            claim, claim_source = title, "yt-dlp title"
+                    _fill_from_platform_fields(downloaded_fields)
 
         preview = {}
         if not path:
@@ -187,12 +292,12 @@ def assess(
             # supplies frames, so it cannot stand in for a visual comparison.
             progress("Checking the platform preview embed")
             preview = metadata(submitted)
+            provider_metadata = preview
             acquisition = preview.get("status") or acquisition or "unavailable"
             if not claim:
                 if preview.get("caption"):
-                    claim, claim_source = preview["caption"], "Facebook embed text"
-                elif preview.get("title"):
-                    claim, claim_source = preview["title"], "available metadata"
+                    claim, claim_source = preview["caption"], f"{platform} embed text"
+                # A bare metadata title stays metadata; it is not a claim.
 
         report = dict(
             platform=platform,
@@ -201,7 +306,11 @@ def assess(
             located_url=located,
             acquisition=acquisition,
             acquisition_attempt=acquisition_attempt,
+            acquisition_failure_category=acquisition_failure_category,
             acquisition_detail=acquisition_detail,
+            media_tie=media_tie,
+            provider_metadata=provider_metadata or None,
+            segments=[],
             post_metadata=downloaded_fields or None,
             viewing_notes=viewing_notes,
             claim=claim or None,
@@ -259,9 +368,15 @@ def assess(
                 claim_assessment="unknown",
             )
             if acquisition == "preview_only":
+                cause = (
+                    f" Download failed ({acquisition_failure_category})."
+                    if acquisition_failure_category
+                    else ""
+                )
                 report["reason"] = (
-                    "Video could not be retrieved; no frames were compared. "
-                    "Facebook supplied only a player embed for this link."
+                    "Video could not be retrieved; no frames were compared."
+                    + cause
+                    + f" {platform} supplied only a player embed for this link."
                 )
             else:
                 report["reason"] = (
@@ -321,22 +436,33 @@ def assess(
                     )
             except (OSError, ValueError, subprocess.SubprocessError):
                 continue
-        report["candidate_sources"] = suggestions(query, cache_key, indexed)
+        report["candidate_sources"] = suggestions(coarse_subset(query), cache_key, indexed)
         report["searched_references"] = len(indexed)
+
+        # Dense bounded coverage for the full-index search (the pilot below
+        # stays the explicitly identified 12-frame fallback).
+        try:
+            dense, dense_times = dense_frames(path)
+        except (OSError, ValueError, subprocess.SubprocessError):
+            dense, dense_times = list(query.frames), query.times.tolist()
+        report["decoded_frames"] = max(len(query.frames), len(dense))
 
         from src.benchmark.repository import search
 
-        archive = search(query)
+        archive = search(query, dense_frames=dense, dense_times=dense_times)
         report["repository_search"] = archive
         report["search_scope"] = {
             "pilot_references": len(indexed),
             "pilot_reference_frames": sum(len(feat.frames) for _, feat in indexed),
+            "pilot_fallback": True,
+            "dense_frames": len(dense),
             "repository_index": archive.get("index_name"),
             "repository_status": archive["status"],
             "repository_keyframes": archive.get("indexed_keyframes", 0),
+            "uncheckable_candidates": archive.get("uncheckable_candidates", 0),
         }
 
-        ranked = rank(query, indexed)
+        ranked = rank(coarse_subset(query), indexed)
         pilot_top = ranked[0] if ranked and ranked[0]["verified"] else None
         repository_matches = [hit for hit in archive["candidates"] if hit["verified"]]
         repository_top = repository_matches[0] if repository_matches else None
@@ -349,8 +475,25 @@ def assess(
                 "url": repository_top["url"],
                 "query_ts": repository_top.get("query_ts"),
                 "reference_ts": repository_top.get("reference_ts"),
+                "query_span": repository_top.get("query_span"),
+                "reference_span": repository_top.get("reference_span"),
+                "segment": repository_top.get("segment"),
                 "match_rule": repository_top.get("match_rule"),
+                "via_region": repository_top.get("via_region"),
+                "method": "copy-descriptor + geometric (SIFT, motion-required)",
             }
+            report["segments"] = [
+                {
+                    "url": hit["url"],
+                    "query_span": hit.get("query_span"),
+                    "reference_span": hit.get("reference_span"),
+                    "query_ts": hit.get("query_ts"),
+                    "reference_ts": hit.get("reference_ts"),
+                    "method": hit.get("match_rule"),
+                    "via_region": hit.get("via_region"),
+                }
+                for hit in repository_matches
+            ]
             report["frames"] = _frame_list(
                 repository_top.get("query_frame"), repository_top.get("reference_frame")
             )
@@ -361,61 +504,61 @@ def assess(
                 references=[repository_top["url"]],
                 reference_location=repository_top.get("location"),
                 reference_date=repository_top.get("published"),
+                reference_date_source=repository_top.get("published_provenance"),
+                reference_location_source=repository_top.get("location_source"),
             )
             checks = compare(
                 claim,
                 post_date,
                 dict(
                     published=repository_top.get("published"),
+                    published_provenance=repository_top.get("published_provenance"),
                     location=repository_top.get("location"),
+                    location_source=repository_top.get("location_source"),
+                    event_type=repository_top.get("event_type"),
                     source_dataset="existing_postgres",
                 ),
             )
-            report.update(checks)
-            conflicts = [
-                name
-                for name in ("temporal", "geographical")
-                if checks[name + "_consistency"] == "contradicted"
-            ]
-            if conflicts:
-                report.update(
-                    verdict="misleading",
-                    subtypes=conflicts + ["out_of_context"],
-                    evidence_sufficiency="corroborated discrepancy",
-                    claim_assessment="contradicted",
+            span_text = ""
+            if repository_top.get("query_span") and repository_top.get("reference_span"):
+                span_text = (
+                    f"Assessed segment only: submitted {repository_top['query_span'][0]}–"
+                    f"{repository_top['query_span'][1]} s matches reference "
+                    f"{repository_top['reference_span'][0]}–{repository_top['reference_span'][1]} s; "
+                    "other segments remain unassessed."
                 )
-                reasons = []
-                if "temporal" in conflicts:
-                    reasons.append(
-                        f"Matching footage was public by {repository_top['published']}, before the claimed period starting {checks['claimed_period'][0]}."
-                    )
-                if "geographical" in conflicts:
-                    reasons.append(
-                        f"The caption places this footage in {checks['claimed_location']}. The dated reference places it in {repository_top.get('location')}."
-                    )
-                report["reason"] = " ".join(reasons)
-            else:
-                report["claim_assessment"] = "unknown"
-                report["reason"] = (
-                    "Matching footage found in the dated repository. "
-                    + (
-                        "The post's publication date is not available, so the claim's timing cannot be checked."
-                        if not post_date
-                        else "The available caption does not contradict the dated reference, so misleading reuse is not established."
-                    )
+            report.update(
+                _outcome_updates(
+                    checks,
+                    claim_outcome(checks),
+                    repository_top.get("published"),
+                    repository_top.get("location"),
+                    scope_text=span_text,
+                    post_date=post_date,
                 )
+            )
             return report
 
         if pilot_top:
             progress("Comparing the claim with the dated pilot reference")
             ref = next(v for r, v in indexed if r["id"] == pilot_top["reference_id"])
             i, j = pilot_top["frame_indices"]
+            pilot_match = dict(pilot_top)
+            pilot_match.setdefault("method", "pilot SIFT + motion (fallback)")
             report.update(
                 visual_status="time-aligned match",
                 footage_identity="verified footage match",
-                match=pilot_top,
+                match=pilot_match,
                 frames=[frame_uri(query.frames[i]), frame_uri(ref.frames[j])],
             )
+            report["segments"] = [
+                {
+                    "url": pilot_top["url"],
+                    "query_span": pilot_top.get("query_span"),
+                    "reference_span": pilot_top.get("reference_span"),
+                    "method": "pilot SIFT + motion (fallback)",
+                }
+            ]
             if reviewed:
                 return report
             report.update(
@@ -425,39 +568,24 @@ def assess(
                 reference_date=pilot_top["published"],
             )
             checks = compare(claim, post_date, pilot_top)
-            report.update(checks)
-            conflicts = [
-                name
-                for name in ("temporal", "geographical")
-                if checks[name + "_consistency"] == "contradicted"
-            ]
-            if conflicts:
-                reason = []
-                if "temporal" in conflicts:
-                    reason.append(
-                        f"Matched footage was public by {pilot_top['published']}, before the claimed period starting {checks['claimed_period'][0]}."
-                    )
-                if "geographical" in conflicts:
-                    reason.append(
-                        f"The caption places this footage in {checks['claimed_location']}. The documented reference places it in {pilot_top['location']}."
-                    )
-                report.update(
-                    verdict="misleading",
-                    subtypes=conflicts + ["out_of_context"],
-                    evidence_sufficiency="corroborated discrepancy",
-                    claim_assessment="contradicted",
-                    reason=" ".join(reason),
+            span_text = ""
+            if pilot_top.get("query_span") and pilot_top.get("reference_span"):
+                span_text = (
+                    f"Assessed segment only: submitted {pilot_top['query_span'][0]}–"
+                    f"{pilot_top['query_span'][1]} s matches reference "
+                    f"{pilot_top['reference_span'][0]}–{pilot_top['reference_span'][1]} s; "
+                    "other segments remain unassessed."
                 )
-            else:
-                report["claim_assessment"] = "unknown"
-                report["reason"] = (
-                    "Matching footage found in the dated references. "
-                    + (
-                        "The post's publication date is not available, so the claim's timing cannot be checked."
-                        if not post_date
-                        else "The available caption does not contradict the dated reference, so misleading reuse is not established."
-                    )
+            report.update(
+                _outcome_updates(
+                    checks,
+                    claim_outcome(checks),
+                    pilot_top.get("published"),
+                    pilot_top.get("location"),
+                    scope_text=span_text,
+                    post_date=post_date,
                 )
+            )
             return report
 
         report.update(
@@ -469,15 +597,23 @@ def assess(
         if similar:
             report["similar_candidates"] = similar
         if archive["status"] == "searched":
+            uncheckable = archive.get("uncheckable_candidates", 0)
+            extra = (
+                f" {uncheckable} index candidate(s) could not be checked because their "
+                "local proof media is missing on this installation."
+                if uncheckable
+                else ""
+            )
             report["reason"] = (
                 f"Searched {len(indexed)} pilot references and the installed repository index "
-                f"({archive.get('index_name')}, {archive.get('indexed_keyframes', 0)} keyframes); "
-                "no time-aligned footage match passed the geometric checks."
+                f"({archive.get('index_name')}, {archive.get('indexed_keyframes', 0)} keyframes, "
+                f"{len(dense)} dense query frames); "
+                "no time-aligned footage match passed the geometric checks." + extra
             )
         else:
             report["reason"] = (
                 f"Searched {len(indexed)} pilot references. The full repository index was "
-                "unavailable, so no verified footage match was found."
+                "unavailable (index unavailable), so no verified footage match was found."
             )
         if reviewed:
             report["reason"] = (

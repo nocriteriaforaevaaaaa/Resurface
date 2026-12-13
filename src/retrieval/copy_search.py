@@ -112,7 +112,7 @@ def score_videos(frames: list, query_times: list[float] | None = None, *, index=
     if settings.copy_whole_frame_scoring == "tn":
         out = _aggregate_tn(best, times, settings.copy_identity_threshold)
     else:
-        out = _aggregate(best, settings.copy_identity_threshold)
+        out = _aggregate(best, settings.copy_identity_threshold, times)
 
     mode = settings.copy_search_regions
     found = any(ev.score >= settings.copy_identity_threshold for ev in out.values())
@@ -120,7 +120,7 @@ def score_videos(frames: list, query_times: list[float] | None = None, *, index=
     if calibrated and (mode == "always" or (mode == "fallback" and not found)):
         regions = [(i, c, True) for i, f in enumerate(frames) for c in cd.region_crops(f)]
         _search(index, by_vec_id, [(regions, False)], best)
-        out = _aggregate(best, settings.copy_region_threshold)
+        out = _aggregate(best, settings.copy_region_threshold, times)
         found = any(ev.score >= ev.threshold for ev in out.values())
 
     return out
@@ -143,7 +143,9 @@ def _search(index, by_vec_id, batches, best: list[dict], backend: str | None = N
                 if sc > best[owner].get(vid, (-9.0,))[0]:
                     best[owner][vid] = (sc, float(ts), is_region)
 
-def _aggregate(best: list[dict], thr: float) -> dict:
+def _aggregate(best: list[dict], thr: float, times: list[float] | None = None) -> dict:
+    from src.retrieval import temporal_network as tn
+
     per_video: dict = defaultdict(list)
     for fi, d in enumerate(best):
         for vid, (sc, ts, reg) in d.items():
@@ -151,12 +153,19 @@ def _aggregate(best: list[dict], thr: float) -> dict:
     out = {}
     for vid, lst in per_video.items():
         lst.sort(reverse=True)
+        # Recover an ordered, time-consistent segment even for region/PiP hits:
+        # scattered region hits must not be reported as a copied segment, but a
+        # consistent chain (the PiP case) must carry its span downstream so the
+        # geometric verifier and repository search do not discard it.
+        qtimes = times or [float(fi) for fi in range(len(best))]
+        al = tn.align([(qtimes[fi], ts, sc) for _, fi, ts, _ in lst], min_sim=0.0)
         out[vid] = CopyEvidence(
             score=float(np.mean([x[0] for x in lst[:3]])),
             frames_over=sum(x[0] >= thr for x in lst),
             pairs=[(fi, ts) for _, fi, ts, _ in lst[:8]],
             via_region=any(x[3] for x in lst[:3]),  # the score relies on a region crop
             threshold=thr,
+            segment=al.to_dict() if al.n >= 2 else None,
         )
     return out
 
@@ -168,16 +177,16 @@ def _aggregate_tn(best: list[dict], times: list[float], thr: float) -> dict:
     per_video: dict = defaultdict(list)
     for fi, d in enumerate(best):
         for vid, (sc, ts, reg) in d.items():
-            per_video[vid].append((fi, sc, ts))
+            per_video[vid].append((fi, sc, ts, reg))
     out = {}
     for vid, lst in per_video.items():
-        al = tn.align([(times[fi], ts, sc) for fi, sc, ts in lst], min_sim=0.0)
+        al = tn.align([(times[fi], ts, sc) for fi, sc, ts, _ in lst], min_sim=0.0)
         ranked = sorted(lst, key=lambda x: -x[1])
         out[vid] = CopyEvidence(
             score=tn.video_score(al),
-            frames_over=sum(sc >= thr for _, sc, _ in lst),
-            pairs=[(fi, ts) for fi, _, ts in ranked[:8]],
-            via_region=False,
+            frames_over=sum(sc >= thr for _, sc, _, _ in lst),
+            pairs=[(fi, ts) for fi, _, ts, _ in ranked[:8]],
+            via_region=any(reg for _, _, _, reg in ranked[:3]),
             threshold=thr,
             segment=al.to_dict() if al.n >= 2 else None,
         )

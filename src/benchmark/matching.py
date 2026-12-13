@@ -12,8 +12,47 @@ from src.benchmark.catalog import PRIVATE, probe
 from src.verification.geometric import MIN_INLIERS, MIN_INLIER_RATIO, RATIO, _fit
 
 W, H = 400, 240
-N_FRAMES = 12
+N_FRAMES = 12  # pilot fallback only (explicitly identified in reports)
+DENSE_MAX_FRAMES = 120
+DENSE_STEP_S = 2.0
 VERSION = "sift-motion-v1"
+
+
+def dense_sample_times(duration: float) -> list[float]:
+    """Bounded timestamped coverage for the full-index search.
+
+    At most ``DENSE_MAX_FRAMES`` samples at ~``DENSE_STEP_S`` spacing (1 s for
+    short clips), so a four-second insert cannot fall between every sample in a
+    long clip the way it can between the pilot's 12 equally spaced frames.
+    """
+    if duration <= 0:
+        return [0.0]
+    step = 1.0 if duration <= 30 else DENSE_STEP_S
+    end = max(0.0, duration - 0.7)
+    times = list(np.arange(0.0, end + 1e-9, step))
+    if len(times) > DENSE_MAX_FRAMES:
+        times = list(np.linspace(0.0, end, DENSE_MAX_FRAMES))
+    return [float(t) for t in times] or [0.0]
+
+
+def dense_frames(path, max_frames: int = DENSE_MAX_FRAMES):
+    """Color (BGR) frames + timestamps at :func:`dense_sample_times` cadence."""
+    duration, _w, _h, _codec = probe(path)
+    times = dense_sample_times(duration)[:max_frames]
+    cap = cv2.VideoCapture(str(path))
+    frames, used = [], []
+    try:
+        for t in times:
+            cap.set(cv2.CAP_PROP_POS_MSEC, t * 1000)
+            ok, frame = cap.read()
+            if ok and frame is not None:
+                frames.append(frame)
+                used.append(float(t))
+    finally:
+        cap.release()
+    if not frames:
+        raise ValueError("No decodable video frames")
+    return frames, used
 cv2.setNumThreads(1)
 
 
@@ -105,6 +144,19 @@ def features(path, cache_key=None):
             np.savez_compressed(out, **vars(result))
         os.replace(out.name, cache)
     return result
+
+
+def coarse_subset(feat, limit: int = N_FRAMES):
+    """Pilot-fallback view: at most ``limit`` evenly spaced frames of a dense set."""
+    n = len(feat.frames)
+    if n <= limit:
+        return feat
+    idx = np.linspace(0, n - 1, limit).round().astype(int)
+    idx = np.unique(idx)
+    return Features(
+        feat.times[idx], feat.frames[idx], feat.points[idx],
+        feat.descriptors[idx], feat.counts[idx], feat.hashes[idx],
+    )
 
 
 def rank(query, references):
