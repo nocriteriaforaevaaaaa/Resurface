@@ -330,3 +330,21 @@ Run `.venv/bin/python scripts/build_map_boundaries.py` after changing the
 full-resolution boundaries. It simplifies the 77 polygons together to preserve
 shared borders. The compact geometry powers all website maps. The original is
 available at `/disaster-map/boundaries` and retains the attribution above.
+
+### 3D terrain
+
+Choose **3D terrain** in the map header, or open
+`/about?layer=climate&view=terrain`. The Three.js viewer loads on demand.
+The checked-in mesh and viewer work with the existing FastAPI server and Docker image.
+
+The mesh combines the display boundaries above with
+[Mapzen Terrain Tiles on AWS](https://registry.opendata.aws/terrain-tiles/)
+accessed on 14 December 2026. Elevation was decoded from zoom-8 Terrarium tiles,
+sampled at roughly 2.5 km spacing, and clipped to each province. Height in the
+viewer uses 5× vertical exaggeration. The station inspector samples the mesh
+at the DHM coordinates to estimate elevation. Rainfall always comes from the
+DHM observation. Global SRTM and GMTED2010 data courtesy of the U.S. Geological
+Survey, and ETOPO1 courtesy of NOAA. [Source credits](https://github.com/tilezen/joerd/blob/master/docs/attribution.md).
+
+- To refresh the mesh, run `.venv/bin/python scripts/build_atlas_terrain.py --tile-cache /tmp/resurface-terrain-tiles` from the repository root. The builder uses Shapely 2.1 or newer with GEOS 3.10 or newer, NumPy, Pillow, and requests. The first build fetches public PNG tiles. Subsequent builds reuse the cache.
+- To rebuild the viewer, run `npm ci` and `npm run build` from `frontend/atlas-terrain`. This type-checks the TypeScript and writes the Vite bundle into `src/api/static/atlas/terrain`.

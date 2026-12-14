@@ -1,6 +1,7 @@
 """Bounded, CPU-only partial-copy baseline for the portable disaster benchmark."""
 
 import os
+import re
 import subprocess
 import tempfile
 from dataclasses import dataclass
@@ -12,8 +13,63 @@ from src.benchmark.catalog import PRIVATE, probe
 from src.verification.geometric import MIN_INLIERS, MIN_INLIER_RATIO, RATIO, _fit
 
 W, H = 400, 240
-N_FRAMES = 12
+N_FRAMES = 12  # pilot fallback only (explicitly identified in reports)
+DENSE_MAX_FRAMES = 120
+DENSE_STEP_S = 2.0
 VERSION = "sift-motion-v1"
+
+
+def dense_sample_times(duration: float) -> list[float]:
+    """Bounded timestamped coverage for the full-index search.
+
+    At most ``DENSE_MAX_FRAMES`` samples at ~``DENSE_STEP_S`` spacing (1 s for
+    short clips), so a four-second insert cannot fall between every sample in a
+    long clip the way it can between the pilot's 12 equally spaced frames.
+    """
+    if duration <= 0:
+        return [0.0]
+    step = 1.0 if duration <= 30 else DENSE_STEP_S
+    end = max(0.0, duration - 0.7)
+    times = list(np.arange(0.0, end + 1e-9, step))
+    if len(times) > DENSE_MAX_FRAMES:
+        times = list(np.linspace(0.0, end, DENSE_MAX_FRAMES))
+    return [float(t) for t in times] or [0.0]
+
+
+def dense_frames(path, max_frames: int = DENSE_MAX_FRAMES):
+    """Decode once with system FFmpeg, including AV1 reels, retaining actual frame times."""
+    duration, width, height, _codec = probe(path)
+    times = dense_sample_times(duration)[:max_frames]
+    if not times or min(width, height) <= 0:
+        raise ValueError("No samples requested or invalid video size")
+    step = times[1] - times[0] if len(times) > 1 else 1.0
+    filters = (
+        f"setpts=PTS-STARTPTS,select='isnan(prev_t)+gt(floor(t/{step}),floor(prev_t/{step}))',"
+        "scale='min(iw,480)':'min(ih,480)':force_original_aspect_ratio=decrease,showinfo=checksum=0"
+    )
+    decoded = subprocess.run(
+        ["ffmpeg", "-nostdin", "-hide_banner", "-nostats", "-loglevel", "info",
+         "-threads", "2", "-filter_threads", "1", "-protocol_whitelist", "file,pipe",
+         "-format_whitelist", "mov,matroska,webm", "-i", str(path), "-map", "0:v:0",
+         "-vf", filters, "-frames:v", str(len(times)), "-fps_mode", "passthrough",
+         "-pix_fmt", "bgr24", "-threads", "1", "-f", "rawvideo", "pipe:1"],
+        capture_output=True, timeout=45, check=True,
+    )
+    samples = re.findall(
+        rb"\bn:\s*\d+\s+pts:\s*-?\d+\s+pts_time:(\S+)[^\n]*?\bs:(\d+)x(\d+)\s",
+        decoded.stderr,
+    )
+    sizes = {(int(w), int(h)) for _, w, h in samples}
+    if len(sizes) != 1:
+        raise ValueError("Unable to establish a consistent decoded frame size")
+    w, h = sizes.pop()
+    timestamps = [float(t) for t, _, _ in samples]
+    frame_bytes = w * h * 3
+    count, remainder = divmod(len(decoded.stdout), frame_bytes)
+    if not count or remainder or len(timestamps) < count:
+        raise ValueError("Unable to associate decoded frames with video timestamps")
+    frames = np.frombuffer(decoded.stdout, dtype=np.uint8).reshape(count, h, w, 3)
+    return list(frames), timestamps[:count]
 cv2.setNumThreads(1)
 
 
@@ -105,6 +161,19 @@ def features(path, cache_key=None):
             np.savez_compressed(out, **vars(result))
         os.replace(out.name, cache)
     return result
+
+
+def coarse_subset(feat, limit: int = N_FRAMES):
+    """Pilot-fallback view: at most ``limit`` evenly spaced frames of a dense set."""
+    n = len(feat.frames)
+    if n <= limit:
+        return feat
+    idx = np.linspace(0, n - 1, limit).round().astype(int)
+    idx = np.unique(idx)
+    return Features(
+        feat.times[idx], feat.frames[idx], feat.points[idx],
+        feat.descriptors[idx], feat.counts[idx], feat.hashes[idx],
+    )
 
 
 def rank(query, references):

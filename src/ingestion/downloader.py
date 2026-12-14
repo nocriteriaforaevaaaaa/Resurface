@@ -226,7 +226,26 @@ def _error_category(exc: Exception) -> str:
     return "download_failed"
 
 
-def download_facebook_video(
+def _verify_decoded_frame(path: Path) -> None:
+    """Decode one frame; a probe-only success must not become a visual verdict."""
+    try:
+        data = subprocess.check_output(
+            [
+                "ffmpeg", "-v", "error", "-nostdin",
+                "-protocol_whitelist", "file",
+                "-format_whitelist", "mov,matroska,webm",
+                "-ss", "0.5", "-i", str(path), "-an", "-sn", "-dn",
+                "-frames:v", "1", "-f", "rawvideo", "pipe:1",
+            ],
+            timeout=12, stderr=subprocess.DEVNULL,
+        )
+    except (OSError, subprocess.SubprocessError) as exc:
+        raise AcquisitionError("not_decodable") from exc
+    if not data:
+        raise AcquisitionError("not_decodable")
+
+
+def download_social_video(
     url: str,
     dest_dir: Path,
     *,
@@ -234,17 +253,20 @@ def download_facebook_video(
     max_duration: float = 600,
     max_height: int = 720,
     deadline_seconds: float = 120,
+    allowed_platforms: tuple[str, ...] = ("Facebook", "TikTok"),
 ) -> DownloadedMedia:
-    """Download one public Facebook video with bounded, non-interactive yt-dlp options.
+    """Download one public Facebook/TikTok video with bounded yt-dlp options.
 
     The caller owns ``dest_dir`` and must remove it afterwards. No shell is used and the
     submitted URL is re-validated against the provider allowlist before any network I/O.
-    Signed media URLs are never logged or returned.
+    Signed media URLs are never logged or returned. Provider redirects (including TikTok
+    ``vm.tiktok.com``/``vt.tiktok.com`` share aliases) are resolved by yt-dlp itself; the
+    submitted and canonical IDs are recorded on the result.
     """
     import yt_dlp
 
     platform, submitted = identify(url)
-    if platform != "Facebook":
+    if platform not in allowed_platforms:
         raise AcquisitionError("unsupported_url")
 
     dest_dir = Path(dest_dir)
@@ -340,6 +362,7 @@ def download_facebook_video(
         raise AcquisitionError("too_large")
 
     duration, width, height, codec, has_audio = _probe_video(path)
+    _verify_decoded_frame(path)
     if duration > max_duration:
         path.unlink(missing_ok=True)
         raise AcquisitionError("too_long")
@@ -359,7 +382,7 @@ def download_facebook_video(
         width=width,
         height=height,
         codec=codec,
-        extractor=str(info.get("extractor_key") or info.get("extractor") or "Facebook"),
+        extractor=str(info.get("extractor_key") or info.get("extractor") or platform),
         format_id=info.get("format_id"),
         format_note=info.get("format_note"),
         has_audio=has_audio,
@@ -367,6 +390,11 @@ def download_facebook_video(
         canonical_id=canonical_id,
         fields=_metadata_fields(info),
     )
+
+
+def download_facebook_video(url: str, dest_dir: Path, **kwargs) -> DownloadedMedia:
+    """Backward-compatible Facebook-only entry point (existing callers/tests)."""
+    return download_social_video(url, dest_dir, allowed_platforms=("Facebook",), **kwargs)
 
 
 def _metadata_fields(info: dict) -> dict:
@@ -438,11 +466,20 @@ def _download_and_record(
         return None
 
     upload_date = info.get("upload_date")  # 'YYYYMMDD'
-    publication_ts = (
-        datetime.strptime(upload_date, "%Y%m%d").replace(tzinfo=timezone.utc)
-        if upload_date
-        else datetime.now(timezone.utc)
-    )
+    if upload_date:
+        publication_ts = datetime.strptime(upload_date, "%Y%m%d").replace(tzinfo=timezone.utc)
+    elif info.get("timestamp"):
+        try:
+            publication_ts = datetime.fromtimestamp(float(info["timestamp"]), tz=timezone.utc)
+        except (TypeError, ValueError, OSError):
+            publication_ts = None
+    else:
+        publication_ts = None
+    if publication_ts is None:
+        # Never substitute ingestion time for a missing provider publication date:
+        # downstream chronology checks would invent an "already public by" date.
+        logger.warning(f"No provider publication date for {video_url}; not recording undated video")
+        return None
 
     video = Video(
         source_id=source.source_id,

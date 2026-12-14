@@ -33,6 +33,9 @@ const config = {
 };
 const state = { layer: "impact", province: "", year: "", metric: "deaths", hazard: "", limit: 6 };
 let atlas, map, provinces, districtProvince, archive, events, videos, claims;
+let terrain, terrainLoad, terrainData;
+let wantsTerrain = false, pinnedGauge = "";
+const rainColor = (n) => rainColors[[500, 1000, 2000, 3000].filter((cut) => n >= cut).length];
 
 function node(tag, text, cls) {
   const el = document.createElement(tag);
@@ -123,6 +126,7 @@ function configure(raw = {}) {
 function syncUrl() {
   const q = new URLSearchParams();
   for (const k of ["layer", "province", "year", "metric", "hazard"]) if (state[k]) q.set(k, state[k]);
+  if (wantsTerrain) q.set("view", "terrain");
   history.replaceState(null, "", location.pathname + "?" + q + location.hash);
 }
 function selectProvince(name) {
@@ -184,18 +188,16 @@ function drawMap(filtered) {
     next?.focus({ preventScroll: true });
   }
   if (climate) {
-    const cuts = [500, 1000, 2000, 3000];
     const ns = "http://www.w3.org/2000/svg";
     const marks = document.createElementNS(ns, "g");
     marks.setAttribute("aria-hidden", "true");
     filtered.filter((r) => r.rain_mm !== null).forEach((r) => {
       const [x, y] = map.project([r.longitude, r.latitude]);
       const c = document.createElementNS(ns, "circle");
-      const index = cuts.filter((v) => r.rain_mm >= v).length;
       c.setAttribute("cx", x);
       c.setAttribute("cy", y);
       c.setAttribute("r", "4.1");
-      c.setAttribute("fill", rainColors[index]);
+      c.setAttribute("fill", rainColor(r.rain_mm));
       c.setAttribute("stroke", "#fff");
       c.setAttribute("stroke-width", ".8");
       c.setAttribute("opacity", belongs(r, state.province) ? ".95" : ".3");
@@ -219,6 +221,89 @@ function drawMap(filtered) {
       ? "Multi-province records count in every province they touch. National totals count each record once."
       : "Select a province for local figures. Colours show counts within the selected period and hazard.";
   }
+  terrainData = {
+    selected: state.province,
+    climate,
+    noun,
+    counts: Object.fromEntries(counts),
+    colors: Object.fromEntries([...counts].map(([name, count]) => [name, color(count)])),
+    stations: climate
+      ? filtered.filter((s) => s.rain_mm !== null).map((s) => ({ ...s, color: rainColor(s.rain_mm) }))
+      : [],
+  };
+  if (terrain && wantsTerrain) updateTerrain();
+}
+function inspectGauge(name) {
+  pinnedGauge = name;
+  $("terrain-gauge").value = name;
+  terrain.locate(name);
+  const station = terrainData.stations.find((s) => s.station === name);
+  const height = terrain.stationElevation();
+  $("gauge-reading").textContent = station
+    ? station.station + " · " + fmt(station.rain_mm) + " mm rainfall in " + state.year +
+      (Number.isFinite(height) ? " · approximately " + fmt(Math.round(height)) + " m elevation" : "")
+    : "";
+}
+function updateTerrain() {
+  terrain.update(terrainData);
+  const available = terrainData.stations.filter((s) => belongs(s, state.province)).sort((a, b) =>
+    a.station.localeCompare(b.station)
+  );
+  $("gauge-field").hidden = !terrainData.climate;
+  if (!available.some((s) => s.station === pinnedGauge)) pinnedGauge = "";
+  options(
+    "terrain-gauge",
+    [["", "Inspect a station"], ...available.map((s) => [s.station, s.station])],
+    pinnedGauge,
+  );
+  inspectGauge(pinnedGauge);
+}
+function displayView(active) {
+  $("terrain-stage").hidden = !active;
+  $("flat-stage").hidden = active;
+  $("terrain-tools").hidden = !active;
+  $("pan").hidden = active;
+  $("turn-left").hidden = !active;
+  $("turn-right").hidden = !active;
+  $("terrain-view").setAttribute("aria-pressed", String(wantsTerrain));
+  $("flat-view").setAttribute("aria-pressed", String(!wantsTerrain));
+}
+function terrainFallback() {
+  wantsTerrain = false;
+  terrain?.dispose();
+  terrain = null;
+  terrainLoad = null;
+  displayView(false);
+  $("terrain-status").hidden = false;
+  $("terrain-status").textContent =
+    "3D terrain is unavailable in this browser session. The 2D map and evidence filters are available.";
+  syncUrl();
+}
+async function switchView(on) {
+  wantsTerrain = on;
+  syncUrl();
+  displayView(on && Boolean(terrain));
+  $("terrain-status").hidden = true;
+  if (!on) return;
+  if (!terrain) {
+    $("terrain-status").hidden = false;
+    $("terrain-status").textContent = "Loading Nepal’s terrain…";
+    terrainLoad ??= import("/atlas-assets/terrain/viewer.js")
+      .then((module) =>
+        module.createTerrain($("terrain-stage"), selectProvince, inspectGauge, terrainFallback)
+      );
+    try {
+      terrain = await terrainLoad;
+    } catch {
+      terrainLoad = null;
+      if (wantsTerrain) terrainFallback();
+      return;
+    }
+  }
+  if (!wantsTerrain) return;
+  $("terrain-status").hidden = true;
+  displayView(true);
+  updateTerrain();
 }
 function fact(value, description) {
   const f = node("div", undefined, "fact");
@@ -562,20 +647,31 @@ async function init() {
   $("workbench").hidden = false;
   $("load-state").hidden = true;
   map = window.DisasterMap.createMap($("atlas-map"), assets);
-  $("zoom-in").addEventListener("click", map.zoomIn);
-  $("zoom-out").addEventListener("click", map.zoomOut);
+  $("terrain-view").addEventListener("click", () => switchView(true));
+  $("flat-view").addEventListener("click", () => switchView(false));
+  $("terrain-gauge").addEventListener("change", (e) => inspectGauge(e.target.value));
+  $("turn-left").addEventListener("click", () => terrain.rotate(-Math.PI / 8));
+  $("turn-right").addEventListener("click", () => terrain.rotate(Math.PI / 8));
+  $("zoom-in").addEventListener("click", () => terrain && wantsTerrain ? terrain.zoom(1.25) : map.zoomIn());
+  $("zoom-out").addEventListener("click", () => terrain && wantsTerrain ? terrain.zoom(.8) : map.zoomOut());
   $("pan").addEventListener("click", () => {
     const enabled = $("pan").getAttribute("aria-pressed") !== "true";
     $("pan").setAttribute("aria-pressed", String(enabled));
     map.setPanMode(enabled);
   });
   $("fit").addEventListener("click", () => {
+    if (terrain && wantsTerrain) {
+      terrain.fit();
+      return;
+    }
     map.resetZoom();
     map.setPanMode(false);
     $("pan").setAttribute("aria-pressed", "false");
   });
-  configure(Object.fromEntries(new URLSearchParams(location.search)));
+  const initial = Object.fromEntries(new URLSearchParams(location.search));
+  configure(initial);
   render();
+  if (initial.view === "terrain") switchView(true);
   $("coverage").hidden = false;
   renderCoverage();
   $("coverage-hazard").addEventListener("change", renderCoverage);

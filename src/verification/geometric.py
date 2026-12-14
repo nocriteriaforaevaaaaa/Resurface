@@ -68,6 +68,7 @@ class GeoResult:
     scale: float | None = None      # similarity scale query->candidate (shows crops/zoom)
     note: str = ""
     best_pair: dict = field(default_factory=dict)
+    passed_pairs: list[dict] = field(default_factory=list)  # all geometrically passing (query_frame, candidate_ts)
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -360,6 +361,10 @@ def verify_candidate(
             if inl >= MIN_INLIERS and ratio >= MIN_INLIER_RATIO:
                 qt = query_times[qi] if query_times and qi < len(query_times) else float(qi)
                 passed.append((qt, ts, mirrored, qi))
+                res.passed_pairs.append(
+                    {"query_frame": qi, "query_ts": round(float(qt), 2),
+                     "candidate_ts": round(float(ts), 2), "mirrored": bool(mirrored)}
+                )
                 if not res.verified and _time_consistent(passed, query_frames, require_motion, cand_thumbs):
                     res.verified, res.rule = True, "time_consistent_pairs"
             if res.verified:

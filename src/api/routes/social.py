@@ -14,7 +14,7 @@ from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 
 from src.benchmark.catalog import PRIVATE, ensure_catalog
 from src.config import PROJECT_ROOT
-from src.ingestion.social import identify
+from src.ingestion.social import SOCIAL_DOWNLOAD_DEADLINE_SECONDS, identify
 
 router = APIRouter(prefix="/social", tags=["social verification"])
 JOBS = PRIVATE / "jobs"
@@ -22,6 +22,7 @@ MAX_BYTES = 100 * 1024 * 1024
 active = set()
 workers = set()
 TTL = 86400
+ANALYSIS_DEADLINE_SECONDS = 180
 
 
 def save(folder, payload):
@@ -49,7 +50,10 @@ async def run(folder, payload):
         proc.stdin.write(json.dumps(payload).encode())
         await proc.stdin.drain()
         proc.stdin.close()
-        async with asyncio.timeout(180):
+        deadline = ANALYSIS_DEADLINE_SECONDS
+        if not payload.get("uploaded"):
+            deadline += SOCIAL_DOWNLOAD_DEADLINE_SECONDS
+        async with asyncio.timeout(deadline):
             async for line in proc.stdout:
                 msg = json.loads(line)
                 if "report" in msg:

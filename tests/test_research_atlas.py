@@ -62,3 +62,26 @@ def test_atlas_navigation_and_display_boundaries():
     assert names(display) == names(full)
     assert len(names(display)) == 77
     assert len(display.content) < len(full.content) // 20
+
+
+def test_terrain_mesh_matches_provinces_and_preserves_height_units():
+    import gzip
+    import json
+
+    client = TestClient(app)
+    response = client.get("/atlas-assets/terrain/nepal.json.gz")
+    assert response.is_success
+    mesh = json.loads(gzip.decompress(response.content))
+    districts = client.get("/disaster-map/data").json()["districts"]
+    assert set(mesh["provinces"]) == {d["province"] for d in districts}
+    for region in mesh["provinces"].values():
+        v = region["vertices"]
+        scale = mesh["coordinateScale"]
+        assert len(v) % 3 == 0
+        assert all(80 <= x / scale <= 89 for x in v[::3])
+        assert all(26 <= y / scale <= 31 for y in v[1::3])
+        assert 0 <= min(v[2::3]) < max(v[2::3]) < 8900
+        assert region["faces"] and len(region["faces"]) % 3 == 0
+        assert region["outline"] and len(region["outline"]) % 2 == 0
+        assert all(0 <= i < len(v) // 3 for i in region["faces"] + region["outline"])
+    assert max(mesh["provinces"]["Koshi"]["vertices"][2::3]) > 8000

@@ -49,13 +49,25 @@
             <div class="map-panel">
               <div class="map-title">
                 <div><span class="overline" id="map-source"></span><h3 id="map-title"></h3></div>
+                <div class="view-switch" role="group" aria-label="Map view">
+                  <button id="flat-view" aria-pressed="true">2D map</button>
+                  <button id="terrain-view" aria-pressed="false">3D terrain</button>
+                </div>
                 <div class="zoom" role="group"
-                  aria-label="Map controls"><button id="zoom-in" aria-label="Zoom in">+</button><button id="zoom-out" aria-label="Zoom out">−</button><button id="pan" aria-pressed="false">Pan</button><button id="fit" aria-label="Reset map position and zoom">Fit</button></div>
+                  aria-label="Map controls"><button id="zoom-in" aria-label="Zoom in">+</button><button id="zoom-out" aria-label="Zoom out">−</button><button id="pan" aria-pressed="false">Pan</button><button id="turn-left" aria-label="Rotate terrain left" hidden>↶</button><button id="turn-right" aria-label="Rotate terrain right" hidden>↷</button><button id="fit" aria-label="Reset map position and zoom">Fit</button></div>
               </div>
-              <div class="map-wrap">
+              <div class="map-wrap" id="flat-stage">
                 <div class="north" aria-hidden="true">N<span>↑</span></div>
                 <svg id="atlas-map" viewBox="0 0 860 620" role="group" aria-label="Nepal provinces"></svg>
                 <div class="map-tooltip" id="map-tip" role="tooltip" hidden></div>
+              </div>
+              <div id="terrain-stage" hidden></div>
+              <p id="terrain-status" role="status" hidden></p>
+              <div id="terrain-tools" hidden>
+                <p>Drag to orbit. Scroll or pinch to zoom. Heights shown at 5× scale.</p>
+                <label id="gauge-field" hidden>Weather station <select id="terrain-gauge"></select></label>
+                <output id="gauge-reading" aria-live="polite"></output>
+                <a href="https://registry.opendata.aws/terrain-tiles/">Elevation · Mapzen / USGS ↗</a>
               </div>
               <div class="legend" id="legend" aria-label="Map legend"></div>
               <p class="map-foot" id="map-foot"></p>
@@ -125,6 +137,7 @@
         <details>
           <summary>Rain gauges and administrative boundaries</summary>
           <p>The rainfall map uses station coordinates and June–September precipitation totals from Annex 1 of DHM’s 2023 and 2024 seasonal reports. Each dot is a reporting station. Observation gaps stay empty. Station maxima apply to the reporting sites in a province. DHM’s national percentages come directly from each seasonal report and use the stations available that year.</p>
+          <p>The 3D view uses Mapzen Terrain Tiles from AWS, sampled on a 0.025-degree grid and clipped to the province boundaries. Vertical relief is exaggerated fivefold. Station elevations are estimates from this regional surface. Terrain height is independent of the selected disaster, footage or claim count. Global GMTED2010 and SRTM terrain data courtesy of the U.S. Geological Survey. Global ETOPO1 data courtesy of NOAA. <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Terrain source credits ↗</a></p>
           <p>District boundaries come from Nepal’s Survey Department and the UN Resident Coordinator’s Office via OCHA. We simplified the geometry for web display and geographically joined the stations using the full-resolution boundaries.</p>
           <p><a href="/about/rainfall.csv">Download station observations</a> · <a href="https://data.humdata.org/dataset/cod-ab-npl">OCHA boundaries ↗</a> · <a href="https://creativecommons.org/licenses/by/3.0/igo/">CC BY 3.0 IGO ↗</a></p>
         </details>
