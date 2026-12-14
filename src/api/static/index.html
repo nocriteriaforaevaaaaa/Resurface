@@ -1122,12 +1122,23 @@
     #social-status:empty { display: none; }
     #social-status { margin: 12px 0 0; color: #3f564e; }
     #social-result { margin-top: 18px; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; background: #fff; }
-    .finding { border-left: 5px solid #ab792f; background: #fcf6e8; padding: clamp(16px, 3vw, 28px); }
+    .finding { border-left: 5px solid #ab792f; background: #fcf6e8; padding: clamp(16px, 3vw, 28px); display: flex; gap: 14px; align-items: flex-start; }
     #social-result[data-verdict="misleading"] .finding { border-color: #a34435; background: #fcf0ec; }
     #social-result[data-verdict="supported"] .finding { border-color: #47795f; background: #eff7ef; }
     .finding-label { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #554f44; }
-    .finding h2 { margin: 6px 0 8px; font: 500 clamp(25px, 4vw, 37px)/1.15 Georgia, serif; color: #292e2b; }
-    .finding p { max-width: 78ch; line-height: 1.55; margin: 5px 0 0; }
+    .finding h2 { margin: 2px 0 6px; font: 500 clamp(24px, 4vw, 34px)/1.2 Georgia, serif; color: #292e2b; }
+    .finding p { max-width: 60ch; line-height: 1.5; margin: 0; font-size: 16px; }
+    .verdict-mark { flex: 0 0 auto; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font-size: 24px; font-weight: 700; color: #fff; background: #ab792f; margin-top: 2px; }
+    #social-result[data-verdict="misleading"] .verdict-mark { background: #a34435; }
+    #social-result[data-verdict="supported"] .verdict-mark { background: #47795f; }
+    .claim-quote { background: #f7f6f2; border-left: 3px solid #bccbc3; padding: 10px 14px; margin: 14px 0 4px; font-size: 15px; line-height: 1.5; }
+    .claim-quote .claim-label { display: block; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #58625e; margin-bottom: 4px; }
+    .dates-box { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 18px; background: #f7f6f2; border-radius: 6px; padding: 12px 16px; margin: 14px 0 4px; }
+    .dates-box dt { font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: #58625e; }
+    .dates-box dd { margin: 2px 0 0; font-size: 16px; font-weight: 600; }
+    .btn-link { display: inline-block !important; background: #275d53; color: #fff !important; font-weight: 650; text-decoration: none !important; padding: 10px 16px; border-radius: 6px; margin: 12px 0 4px; }
+    .proof-grid figure { position: relative; }
+    .proof-grid figcaption { position: absolute; left: 8px; bottom: 8px; background: rgba(20, 26, 24, .82); color: #fff; font-size: 13px; font-weight: 650; padding: 4px 10px; border-radius: 999px; }
     .check-body { padding: 4px clamp(16px, 3vw, 28px) 12px; overflow-wrap: anywhere; }
     .check-body h3 { font-size: 17px; margin: 16px 0 8px; }
     .check-body p { line-height: 1.55; margin: 6px 0; }
@@ -1138,7 +1149,7 @@
     .check-body blockquote { margin: 8px 0; padding-left: 12px; border-left: 2px solid #bccbc3; line-height: 1.6; }
     .proof-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
     .check-body figure { margin: 8px 0; }
-    .check-body figure img { width: 100%; height: auto; max-height: 260px; object-fit: contain; display: block; background: #eef0ed; border-radius: 5px; }
+    .check-body figure img { width: 100%; height: auto; max-height: 340px; object-fit: contain; display: block; background: #eef0ed; border-radius: 5px; }
     .check-body figcaption, .source-note { font-size: 13px; line-height: 1.5; color: #58625e; }
     .reference-list { margin: 0; padding-left: 20px; }
     .reference-list li { padding: 5px 0; }
@@ -1149,8 +1160,10 @@
       body { padding: 0 14px 32px; }
       .site-nav { gap: 8px 14px; }
       .site-nav .brand { flex-basis: 100%; }
-      .link-row, .proof-grid { grid-template-columns: minmax(0, 1fr); }
+      .link-row, .proof-grid, .dates-box { grid-template-columns: minmax(0, 1fr); }
       .link-row button { justify-self: stretch; }
+      .finding { gap: 10px; }
+      .verdict-mark { width: 36px; height: 36px; font-size: 19px; }
     }
   </style>
 </head>
@@ -1888,9 +1901,9 @@
         node(el, "summary", label);
         return el;
       };
-      const link = (parent, label, url) => {
+      const link = (parent, label, url, className = "") => {
         if (typeof url !== "string" || !url.startsWith("https://")) return;
-        const a = node(parent, "a", label);
+        const a = node(parent, "a", label, className);
         a.href = url;
         a.target = "_blank";
         a.rel = "noopener noreferrer";
@@ -1909,6 +1922,12 @@
         img.alt = label;
         node(figure, "figcaption", label);
       };
+      const niceDate = (value) => {
+        if (!value) return "";
+        const d = new Date(value);
+        return Number.isNaN(d.getTime()) ? String(value)
+          : d.toLocaleDateString("en-GB", {day: "numeric", month: "short", year: "numeric"});
+      };
 
       const verdict = report.verdict || "insufficient_evidence";
       const matched = report.footage_identity === "verified footage match";
@@ -1922,163 +1941,164 @@
       const partial = !matched && unavailable > 0;
       const offline = !matched && archive && archive.status !== "searched";
       const reason = report.reason || "";
-      const claimLabel = {misleading: "Misleading as captioned", supported: "Supported as captioned"}[verdict];
-      const head = node(host, "div", "", "finding");
-      const downloaded = report.acquisition_attempt?.status === "succeeded" || /_download$/.test(report.acquisition || "");
-      const origin = reviewed ? "Published fact-check" : downloaded
-        ? (report.platform || "Social post") + " · Video downloaded" : "Video check result";
-      node(head, "div", origin, "finding-label");
-      let title, explanation;
+      const m = report.match || {};
+
+      // --- One clear answer, in plain words ---
+      let title, sentence, mark;
       if (reviewed) {
-        title = claimLabel;
-        explanation = matched
-          ? "A published investigation assessed this post. Resurface also found matching footage in the archive."
-          : "This finding comes from the linked investigation. Resurface could not independently confirm a footage match.";
+        mark = verdict === "supported" ? "✓" : "!";
+        title = verdict === "supported" ? "Fact-check says: caption is correct" : "Fact-check says: caption is wrong";
+        sentence = matched
+          ? "A fact-check already checked this post. We also found the same clip in our archive."
+          : "A fact-check already checked this post. We could not confirm it ourselves.";
+      } else if (matched && verdict === "misleading") {
+        mark = "!"; title = "Caption is wrong";
+        sentence = "This clip is old. The caption gives the wrong date or place.";
+      } else if (matched && verdict === "supported") {
+        mark = "✓"; title = "Caption looks right";
+        sentence = "This clip is in our archive, and its date and place match the caption.";
       } else if (matched) {
-        title = claimLabel || "Matching footage found";
-        explanation = claimLabel ? reason : "The archive contains the same footage. The available evidence is insufficient to verify the post’s claim.";
+        mark = "?"; title = "We found this clip before";
+        sentence = "But we cannot yet prove the caption is right or wrong.";
       } else if (noFrames) {
-        title = "Couldn’t compare the video";
+        mark = "−"; title = "We could not play this video";
         const failure = report.acquisition_failure_category || report.acquisition_attempt?.category;
         const issue = {
-          timeout: "The video download timed out. You can try the link again.",
-          login_required: "The platform requires a login to play this video.",
-          private_video: "The platform marked this video as private.",
-          too_large: "This video exceeds the checker’s file size limit.",
-          too_long: "This video exceeds the checker’s duration limit.",
-          not_decodable: "The video file could not be decoded.",
-        }[failure] || "We couldn’t read playable footage for this check.";
-        explanation = issue + " You can also attach a video copy you have permission to use.";
+          timeout: "The download took too long.",
+          login_required: "The site asks for a login.",
+          private_video: "This video is private.",
+          too_large: "This video is too big for us to check.",
+          too_long: "This video is too long for us to check.",
+          not_decodable: "We could not read this video file.",
+        }[failure] || "We could not load the video.";
+        sentence = issue + " Try again, or upload a copy if you have one.";
       } else if (partial) {
-        title = "Archive comparison incomplete";
-        const total = candidates.length;
-        const checked = candidates.filter(c => c.proof_status === "checked").length;
-        const missing = unavailable + (unavailable === 1 ? " reference video was" : " reference videos were");
-        explanation = (total ? "The search found " + total + (total === 1 ? " possible source. " : " possible sources. ") : "")
-          + (checked ? "We compared " + checked + " and found no matching sequence. " : "")
-          + missing + " unavailable for comparison.";
+        mark = "?"; title = "We could not check everything";
+        sentence = "Some archive videos are missing here, so this answer is not final.";
       } else if (offline) {
-        title = "Full archive unavailable";
-        explanation = "The main archive could not be searched. The available comparisons did not establish whether this footage appeared before.";
+        mark = "−"; title = "Our archive is not working";
+        sentence = "Please try again later.";
       } else {
-        title = "No verified footage match";
-        explanation = "We could not confirm the same sequence in the footage we searched. The video’s origin and the accuracy of the caption remain open.";
+        mark = "?"; title = "We did not find this clip";
+        sentence = "It is not in our archive. That does not prove the caption is true.";
       }
-      node(head, "h2", title);
-      node(head, "p", explanation);
-      if (partial && !reviewed) node(head, "p", "The post’s claim remains unverified.");
+
+      const head = node(host, "div", "", "finding");
+      node(head, "span", mark, "verdict-mark");
+      const headText = node(head, "div");
+      if (reviewed) node(headText, "div", "Fact-check", "finding-label");
+      node(headText, "h2", title);
+      node(headText, "p", sentence);
       if (report.media_tie === "unverified_supplied_clip") {
-        node(head, "p", "This check covers the clip you supplied. Its connection to the linked post is unverified.");
+        node(headText, "p", "Note: we checked the clip you sent, not the linked post.");
       }
+
       const body = node(host, "div", "", "check-body");
-      if (reviewed) link(node(body, "p"), "Read the investigation", report.review_url);
-      const m = report.match || {};
-      if (matched) {
-        node(body, "h3", "Matching footage");
-        if (report.frames?.length >= 2 && report.frames[0] && report.frames[1]) {
-          const row = node(body, "div", "", "proof-grid");
-          image(row, report.frames[0], "Submitted footage" + (clock(m.query_ts) ? " at " + clock(m.query_ts) : ""));
-          image(row, report.frames[1], "Archive footage" + (clock(m.reference_ts) ? " at " + clock(m.reference_ts) : ""));
-        }
-        for (const segment of report.segments?.length ? report.segments : [m]) {
-          const q = span(segment.query_span) || clock(segment.query_ts);
-          const r = span(segment.reference_span) || clock(segment.reference_ts);
-          if (q && r) node(body, "p", "Post " + q + " matches archive " + r + ".", "source-note");
-        }
-        link(node(body, "p"), "Open the matched archive source", m.url || report.references?.[0]);
-        if (!claimLabel && reason) {
-          const why = disclosure(body, "Why the claim is still unverified");
-          node(why, "p", reason);
+
+      // --- The proof: your video next to the earlier video ---
+      if (matched && report.frames?.length >= 2 && report.frames[0] && report.frames[1]) {
+        const row = node(body, "div", "", "proof-grid");
+        const seg = (report.segments || [])[0] || m;
+        const qTime = span(seg.query_span) || clock(m.query_ts);
+        const rTime = span(seg.reference_span) || clock(m.reference_ts);
+        image(row, report.frames[0], "Your video" + (qTime ? " · " + qTime : ""));
+        image(row, report.frames[1], "Earlier video" + (rTime ? " · " + rTime : ""));
+        link(body, "Watch the earlier video ↗", m.url || report.references?.[0], "btn-link");
+      } else if (!matched && report.preview_frame) {
+        image(body, report.preview_frame, "Your video (preview only)");
+        node(body, "p", "Preview only — we did not compare this picture.", "source-note");
+      }
+      if (reviewed) link(body, "Read the fact-check ↗", report.review_url, "btn-link");
+
+      // --- What the post says ---
+      if (report.claim) {
+        const quote = node(body, "div", "", "claim-quote");
+        const label = report.claim_source === "user" ? "What the post says (typed by you)" : "What the post says";
+        node(quote, "span", label, "claim-label");
+        node(quote, "span", "“" + report.claim + "”");
+      }
+
+      // --- Dates, simply ---
+      const dateRows = [];
+      if (report.post_date) dateRows.push(["Your post", niceDate(report.post_date)]);
+      if ((matched || reviewed) && report.reference_date) dateRows.push(["Earlier video", niceDate(report.reference_date)]);
+      if ((matched || reviewed) && report.reference_location) dateRows.push(["Earlier video place", report.reference_location]);
+      if (dateRows.length) {
+        const box = node(body, "dl", "", "dates-box");
+        for (const [label, value] of dateRows) {
+          const cell = node(box, "div");
+          node(cell, "dt", label);
+          node(cell, "dd", value);
         }
       }
-      if (report.claim || report.canonical_url || report.preview_frame) {
-        const post = disclosure(body, report.claim ? "Caption and submitted post" : "Submitted post");
-        if (report.claim) {
-          const source = report.claim_source;
-          const origin = source === "user" ? "Claim you supplied" : source === "investigation paraphrase"
-            ? "Claim summarized by the investigation" : /description|caption/i.test(source || "")
-            ? "Post caption" : source || "Claim text";
-          node(post, "p", origin, "source-note");
-          node(post, "blockquote", report.claim);
-        }
-        const publisher = report.post_metadata?.publisher?.value;
-        const metadata = [publisher, report.post_date && "Posted " + report.post_date].filter(Boolean);
-        if (metadata.length) node(post, "p", metadata.join(" · "), "source-note");
-        link(node(post, "p"), "Open submitted post", report.canonical_url);
-        if (!matched && report.preview_frame) image(post, report.preview_frame, "Submitted video preview");
-        if (report.platform === "Facebook" && report.canonical_url) {
-          const embedDetails = disclosure(post, "Play Facebook preview");
-          embedDetails.addEventListener("toggle", () => {
-            if (!embedDetails.open || embedDetails.querySelector("iframe")) return;
-            const embed = new URL("https://www.facebook.com/plugins/video.php");
-            embed.searchParams.set("href", report.canonical_url);
-            const player = node(embedDetails, "iframe");
-            player.title = "Facebook post preview";
-            player.allowFullscreen = true;
-            player.referrerPolicy = "strict-origin-when-cross-origin";
-            player.src = embed.href;
-          });
-        }
-      }
+
+      // --- Everything else, folded away ---
+      const more = disclosure(body, "More details");
+      if (reason && !reviewed) node(more, "p", reason);
       const leads = candidates.filter(c => !c.verified && c.url);
-      const extraUrls = (report.candidate_sources || []).filter(url =>
-        url !== m.url && !candidates.some(c => c.url === url));
       if (leads.length) {
-        const refs = disclosure(body, "Possible archive sources (" + leads.length + ")");
-        node(refs, "p", "These links are leads from the visual search. Each needs matching frames to confirm the source.");
-        const list = node(refs, "ul", "", "reference-list");
+        node(more, "h3", "Other possible matches");
+        const list = node(more, "ul", "", "reference-list");
         for (const c of leads) {
           const item = node(list, "li");
           link(item, c.title || c.url, c.url);
-          const label = c.proof_issue === "missing_reference_video" ? "Archive video file missing"
-            : c.proof_status === "uncheckable_index_only" ? "Footage unavailable for comparison"
-            : c.proof_status === "checked" ? "Compared · no confirmed match" : "Unconfirmed source";
+          const label = c.proof_status === "uncheckable_index_only"
+            ? "We could not open this archive video"
+            : c.proof_status === "checked" ? "Checked — no match" : "Not confirmed";
           node(item, "small", label);
         }
       }
       if (report.viewing_notes?.length) {
-        const notes = disclosure(body, "Human viewing notes");
+        node(more, "h3", "Notes from a person who watched it");
         for (const note of report.viewing_notes) {
-          node(notes, "p", [note.publisher, note.observed_on, note.method].filter(Boolean).join(" · "), "source-note");
-          node(notes, "p", note.comparison_note);
-          link(notes, "Viewing-note reference", note.reference_url);
+          node(more, "p", note.comparison_note);
+          node(more, "p", [note.publisher, note.observed_on].filter(Boolean).join(" · "), "source-note");
+          link(more, "See the video they watched ↗", note.reference_url);
         }
       }
-      if (reviewed || matched) {
-        const dates = [
-          ["Archive source published", report.reference_date], ["Documented event start", report.event_start],
-          ["Claimed period", report.claimed_period?.join(" to ")], ["Claimed location", report.claimed_location],
-          ["Reference location", report.reference_location], ["Fact-check published", report.review_date],
-        ].filter(([, value]) => value);
-        const otherLinks = (report.references || []).filter(url => url !== m.url);
-        if (dates.length || report.event_source || otherLinks.length) {
-          const context = disclosure(body, "Source dates and locations");
-          for (const [label, value] of dates) node(context, "p", label + " · " + value);
-          link(context, "Event documentation", report.event_source);
-          for (const url of otherLinks) link(node(context, "p"), "Reference publication", url);
+      const extraDates = [
+        ["Event date", report.event_start], ["Caption claims", report.claimed_period?.join(" to ")],
+        ["Caption place", report.claimed_location], ["Fact-check date", report.review_date],
+        ["Posted by", report.post_metadata?.publisher?.value],
+      ].filter(([, value]) => value);
+      if (extraDates.length || report.event_source) {
+        node(more, "h3", "Dates and places");
+        for (const [label, value] of extraDates) node(more, "p", label + ": " + value);
+        link(more, "Event information ↗", report.event_source);
+      }
+      link(more, "Open your post ↗", report.canonical_url);
+      if (report.platform === "Facebook" && report.canonical_url) {
+        const embedDetails = disclosure(more, "Play your post (Facebook preview)");
+        embedDetails.addEventListener("toggle", () => {
+          if (!embedDetails.open || embedDetails.querySelector("iframe")) return;
+          const embed = new URL("https://www.facebook.com/plugins/video.php");
+          embed.searchParams.set("href", report.canonical_url);
+          const player = node(embedDetails, "iframe");
+          player.title = "Facebook post preview";
+          player.allowFullscreen = true;
+          player.referrerPolicy = "strict-origin-when-cross-origin";
+          player.src = embed.href;
+        });
+      }
+      const techFacts = [
+        ["How we got your video", report.acquisition_detail?.origin || report.acquisition],
+        ["Archive video date source", report.reference_date_source],
+        ["Archive videos searched", scope.pilot_references],
+        ["Frames checked", scope.dense_frames ?? report.decoded_frames],
+      ].filter(([, value]) => value != null && value !== "");
+      if (techFacts.length) {
+        node(more, "h3", "How we checked");
+        for (const [label, value] of techFacts) {
+          node(more, "p", label + ": " + String(value).replaceAll("_", " "));
         }
       }
-      const details = disclosure(body, "Technical details");
-      const facts = [
-        ["Media acquisition", report.acquisition], ["Download outcome", report.acquisition_attempt?.status],
-        ["Extractor", report.acquisition_attempt?.route], ["Download issue", report.acquisition_failure_category || report.acquisition_attempt?.category],
-        ["File size (MiB)", report.acquisition_detail?.bytes && (report.acquisition_detail.bytes / 1048576).toFixed(1)],
-        ["Codec", report.acquisition_detail?.codec], ["Search index", scope.repository_index],
-        ["Indexed frames", scope.repository_keyframes], ["Pilot references", scope.pilot_references],
-        ["Sampled video frames", scope.dense_frames ?? report.decoded_frames], ["Sampling method", scope.sampling],
-        ["Comparison rule", m.match_rule || m.method], ["Post date source", report.post_date_source],
-        ["Reference date source", report.reference_date_source], ["Caption source", report.claim_source],
-        ["Text read from shared tab", report.tab_text],
-      ];
-      for (const [label, value] of facts) {
-        if (value != null && value !== "") node(details, "p", label + " · " + String(value).replaceAll("_", " "));
-      }
+      const extraUrls = (report.candidate_sources || []).filter(url =>
+        url !== m.url && !candidates.some(c => c.url === url));
       if (extraUrls.length) {
-        node(details, "h3", "Additional pilot search leads");
-        const list = node(details, "ul", "", "reference-list");
-        for (const url of extraUrls) link(node(list, "li"), url, url);
+        const list = node(more, "ul", "", "reference-list");
+        for (const url of extraUrls) link(node(list, "li"), "Possible match ↗", url);
       }
-      if (reason && !matched) node(details, "p", reason);
+
       const verified = candidates.find(c => c.verified);
       appendOriginalEventLocation(body, {
         allowed: (matched || reviewed) && verdict !== "insufficient_evidence",

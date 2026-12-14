@@ -28,8 +28,8 @@ async function main() {
       const verdict = await panel.locator("h2").textContent();
       const dataVerdict = await panel.getAttribute("data-verdict");
       const investigation = await panel.getByRole("link", {name: "Read the investigation"}).getAttribute("href");
-      const expectedHeading = record.verdict === "misleading" ? "Misleading as captioned"
-        : record.verdict === "supported" ? "Supported as captioned" : record.verdict;
+      const expectedHeading = record.verdict === "misleading" ? "caption is wrong"
+        : record.verdict === "supported" ? "caption looks right" : record.verdict;
       if (!(verdict.includes(expectedHeading) || dataVerdict === record.verdict) || investigation !== record.investigation) {
         throw new Error("Incorrect result or investigation for " + id + ": heading=" + verdict + " data-verdict=" + dataVerdict);
       }

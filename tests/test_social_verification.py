@@ -408,13 +408,15 @@ def test_frontend_shows_claim_verdicts_and_separates_evidence():
         __import__("pathlib").Path("src/api/static/index.html").read_text(encoding="utf-8")
     )
     for needle in [
-        "Misleading as captioned",
-        "Supported as captioned",
-        "Matching footage found",
-        "Claim you supplied",
-        "Submitted video preview",
-        "Published fact-check",
+        "Caption is wrong",
+        "Caption looks right",
+        "We found this clip before",
+        "typed by you",
+        "Your video (preview only)",
+        "Fact-check says",
         "dataset.verdict",
-        "Archive comparison incomplete",
+        "We could not check everything",
+        "Watch the earlier video",
+        "More details",
     ]:
         assert needle in html, needle

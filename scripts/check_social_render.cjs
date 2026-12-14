@@ -87,26 +87,28 @@ for (const [name, report] of cases) {
   const check = (cond, msg) => { if (!cond) { console.log("  FAIL", msg); fail++; } };
   check(h2 && h2._text.length > 0, "headline present");
   if (name === "misleading") {
-    check(h2._text.includes("Misleading as captioned"), "misleading headline");
-    check(imgs.length === 2 && imgs[0].startsWith("Submitted footage at"), "submitted frame role");
-    check(imgs[1].startsWith("Archive footage at"), "archive frame role");
-    check(text.includes("Claim you supplied"), "user claim attribution");
+    check(h2._text === "Caption is wrong", "plain misleading headline");
+    check(imgs.length === 2 && imgs[0].startsWith("Your video"), "your frame role");
+    check(imgs[1].startsWith("Earlier video"), "earlier frame role");
+    check(text.includes("typed by you"), "user claim attribution");
+    check(text.includes("Watch the earlier video"), "source button");
   }
-  if (name === "supported") check(h2._text.includes("Supported as captioned"), "supported headline");
+  if (name === "supported") check(h2._text === "Caption looks right", "plain supported headline");
   if (name === "matched-unresolved") {
-    check(h2._text.includes("Matching footage found"), "matched visible");
+    check(h2._text.includes("found this clip before"), "matched visible");
     check(imgs.length === 2, "paired frames visible despite unresolved claim");
   }
   if (name === "reviewed-only") {
-    check(text.includes("Published fact-check") && text.includes("linked investigation"), "publisher attribution");
-    check(imgs.length === 1 && imgs[0] === "Submitted video preview", "single thumbnail labeled as preview");
+    check(h2._text.includes("Fact-check says"), "fact-check headline");
+    check(text.includes("already checked this post"), "publisher attribution");
+    check(imgs.length === 1 && imgs[0].includes("preview only"), "single thumbnail labeled preview only");
   }
-  if (name === "no-frames") check(h2._text === "Couldn’t compare the video" && imgs.length === 0, "no frames state");
-  if (name === "no-match") check(h2._text.includes("No verified footage match"), "no-match state");
+  if (name === "no-frames") check(h2._text === "We could not play this video" && imgs.length === 0, "no frames state");
+  if (name === "no-match") check(h2._text === "We did not find this clip", "plain no-match headline");
   if (name === "partial") {
-    check(h2._text === "Archive comparison incomplete", "partial search is distinct from no match");
-    check(text.includes("Video downloaded") && text.includes("8 possible sources") && text.includes("7 reference videos"), "acquisition and search coverage");
+    check(h2._text === "We could not check everything", "partial search is distinct from no match");
     check(all.filter(e => e.tagName === "DETAILS").every(el => !el.open), "details start collapsed");
+    check(all.filter(e => e.tagName === "SUMMARY").length <= 2, "at most one extra folded section (Facebook preview)");
   }
 }
 console.log(fail ? `FAILURES=${fail}` : "ALL_RENDER_CHECKS_PASSED");
