@@ -22,7 +22,9 @@ from src.benchmark.matching import (
 from src.ingestion.downloader import AcquisitionError, download_social_video
 from src.ingestion.social import identify, metadata
 
-# Back-compatible name: existing callers/tests patch ``download_facebook_video``.
+# Back-compatible dispatch point: existing callers/tests patch
+# ``download_facebook_video``; assess() calls through this name for every
+# supported platform, so patching it intercepts Facebook and TikTok alike.
 download_facebook_video = download_social_video
 
 MAX_BYTES = 100 * 1024 * 1024
@@ -245,7 +247,7 @@ def assess(
                     Path(scratch).mkdir(parents=True, exist_ok=True)
                 temp_dir = tempfile.mkdtemp(prefix="resurface-social-", dir=scratch)
                 try:
-                    downloaded = download_social_video(
+                    downloaded = download_facebook_video(
                         submitted,
                         Path(temp_dir),
                         max_bytes=MAX_BYTES,
@@ -443,8 +445,10 @@ def assess(
         # stays the explicitly identified 12-frame fallback).
         try:
             dense, dense_times = dense_frames(path)
+            sampling = "dense"
         except (OSError, ValueError, subprocess.SubprocessError):
             dense, dense_times = list(query.frames), query.times.tolist()
+            sampling = "pilot_fallback"
         report["decoded_frames"] = max(len(query.frames), len(dense))
 
         from src.benchmark.repository import search
@@ -456,6 +460,7 @@ def assess(
             "pilot_reference_frames": sum(len(feat.frames) for _, feat in indexed),
             "pilot_fallback": True,
             "dense_frames": len(dense),
+            "sampling": sampling,
             "repository_index": archive.get("index_name"),
             "repository_status": archive["status"],
             "repository_keyframes": archive.get("indexed_keyframes", 0),
@@ -599,15 +604,14 @@ def assess(
         if archive["status"] == "searched":
             uncheckable = archive.get("uncheckable_candidates", 0)
             extra = (
-                f" {uncheckable} index candidate(s) could not be checked because their "
-                "local proof media is missing on this installation."
+                f" {uncheckable} archive candidate(s) were unavailable for frame comparison."
                 if uncheckable
                 else ""
             )
             report["reason"] = (
                 f"Searched {len(indexed)} pilot references and the installed repository index "
                 f"({archive.get('index_name')}, {archive.get('indexed_keyframes', 0)} keyframes, "
-                f"{len(dense)} dense query frames); "
+                f"{len(dense)} sampled query frames); "
                 "no time-aligned footage match passed the geometric checks." + extra
             )
         else:

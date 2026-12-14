@@ -1,6 +1,7 @@
 """Bounded, CPU-only partial-copy baseline for the portable disaster benchmark."""
 
 import os
+import re
 import subprocess
 import tempfile
 from dataclasses import dataclass
@@ -36,23 +37,39 @@ def dense_sample_times(duration: float) -> list[float]:
 
 
 def dense_frames(path, max_frames: int = DENSE_MAX_FRAMES):
-    """Color (BGR) frames + timestamps at :func:`dense_sample_times` cadence."""
-    duration, _w, _h, _codec = probe(path)
+    """Decode once with system FFmpeg, including AV1 reels, retaining actual frame times."""
+    duration, width, height, _codec = probe(path)
     times = dense_sample_times(duration)[:max_frames]
-    cap = cv2.VideoCapture(str(path))
-    frames, used = [], []
-    try:
-        for t in times:
-            cap.set(cv2.CAP_PROP_POS_MSEC, t * 1000)
-            ok, frame = cap.read()
-            if ok and frame is not None:
-                frames.append(frame)
-                used.append(float(t))
-    finally:
-        cap.release()
-    if not frames:
-        raise ValueError("No decodable video frames")
-    return frames, used
+    if not times or min(width, height) <= 0:
+        raise ValueError("No samples requested or invalid video size")
+    step = times[1] - times[0] if len(times) > 1 else 1.0
+    filters = (
+        f"setpts=PTS-STARTPTS,select='isnan(prev_t)+gt(floor(t/{step}),floor(prev_t/{step}))',"
+        "scale='min(iw,480)':'min(ih,480)':force_original_aspect_ratio=decrease,showinfo=checksum=0"
+    )
+    decoded = subprocess.run(
+        ["ffmpeg", "-nostdin", "-hide_banner", "-nostats", "-loglevel", "info",
+         "-threads", "2", "-filter_threads", "1", "-protocol_whitelist", "file,pipe",
+         "-format_whitelist", "mov,matroska,webm", "-i", str(path), "-map", "0:v:0",
+         "-vf", filters, "-frames:v", str(len(times)), "-fps_mode", "passthrough",
+         "-pix_fmt", "bgr24", "-threads", "1", "-f", "rawvideo", "pipe:1"],
+        capture_output=True, timeout=45, check=True,
+    )
+    samples = re.findall(
+        rb"\bn:\s*\d+\s+pts:\s*-?\d+\s+pts_time:(\S+)[^\n]*?\bs:(\d+)x(\d+)\s",
+        decoded.stderr,
+    )
+    sizes = {(int(w), int(h)) for _, w, h in samples}
+    if len(sizes) != 1:
+        raise ValueError("Unable to establish a consistent decoded frame size")
+    w, h = sizes.pop()
+    timestamps = [float(t) for t, _, _ in samples]
+    frame_bytes = w * h * 3
+    count, remainder = divmod(len(decoded.stdout), frame_bytes)
+    if not count or remainder or len(timestamps) < count:
+        raise ValueError("Unable to associate decoded frames with video timestamps")
+    frames = np.frombuffer(decoded.stdout, dtype=np.uint8).reshape(count, h, w, 3)
+    return list(frames), timestamps[:count]
 cv2.setNumThreads(1)
 
 

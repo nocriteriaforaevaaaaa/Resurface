@@ -26,12 +26,15 @@ async function main() {
       );
       const panel = page.locator("#social-result");
       const verdict = await panel.locator("h2").textContent();
+      const dataVerdict = await panel.getAttribute("data-verdict");
       const investigation = await panel.getByRole("link", {name: "Read the investigation"}).getAttribute("href");
-      if (verdict !== record.verdict || investigation !== record.investigation) {
-        throw new Error("Incorrect result or investigation for " + id);
+      const expectedHeading = record.verdict === "misleading" ? "Misleading as captioned"
+        : record.verdict === "supported" ? "Supported as captioned" : record.verdict;
+      if (!(verdict.includes(expectedHeading) || dataVerdict === record.verdict) || investigation !== record.investigation) {
+        throw new Error("Incorrect result or investigation for " + id + ": heading=" + verdict + " data-verdict=" + dataVerdict);
       }
       const frames = await panel.locator("img").evaluateAll(images => images.filter(img => img.naturalWidth > 0).length);
-      results.push({ sample: id, verdict, frames, source_links: await panel.locator("a").count() });
+      results.push({ sample: id, verdict, data_verdict: dataVerdict, frames, source_links: await panel.locator("a").count() });
     }
     if (errors.length) throw new Error(errors.join("\n"));
     fs.writeFileSync("research/experiments/browser_checks.json",

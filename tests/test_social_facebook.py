@@ -226,7 +226,9 @@ def test_live_reported_reel_downloads_decodes_searches_and_keeps_note_separate()
 
     stages = []
     report = assess(DW_REEL, progress=stages.append)
-    assert "Downloading a temporary playable copy with yt-dlp" in stages
+    assert any(
+        stage.startswith("Downloading a temporary playable copy with yt-dlp") for stage in stages
+    )
     assert report["acquisition"] == "facebook_download"
     assert report["acquisition_attempt"]["status"] == "succeeded"
     assert report["acquisition_detail"]["bytes"] > 0

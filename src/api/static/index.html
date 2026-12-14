@@ -1104,85 +1104,88 @@
 
     footer { color: var(--muted); }
 
-    @media (min-width: 900px) {
-      .shell {
-        display: grid;
-        grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
-        column-gap: 48px;
-        row-gap: 28px;
-        align-items: start;
-        align-content: center;
-        min-height: calc(100vh - 112px);
-      }
-
-      header {
-        grid-column: 1;
-        grid-row: 1;
-        margin: 20px 0 0;
-        padding: 8px 0 8px 24px;
-        border-bottom: 0;
-        border-left: 2px solid var(--accent);
-      }
-
-      .topline {
-        flex-direction: column;
-        align-items: flex-start;
-      }
-
-      .panel {
-        grid-column: 2;
-        grid-row: 1;
-        margin-top: 20px;
-      }
-
-      .result, .notes, footer { grid-column: 1 / -1; }
-      .notes { margin-top: 0; }
-    }
-
-    @media (max-width: 720px) {
-      body { padding: 30px 14px 42px; }
-      .panel { padding: 16px; border-radius: 6px; }
-      .dropzone { min-height: 140px; padding: 20px; }
+    body { padding: 0 24px 56px; }
+    .shell { width: min(960px, 100%); }
+    .site-nav { align-items: center; flex-wrap: wrap; gap: 10px 22px; padding: 17px 0; border-bottom: 1px solid var(--border); margin: 0; }
+    .site-nav .brand { margin-right: auto; font: 600 22px Georgia, serif; letter-spacing: -.04em; color: #253d35; }
+    .checker-intro { margin: 0; padding: clamp(20px, 4vw, 44px) 0 22px; border: 0; }
+    .checker-intro h1 { margin: 0 0 6px; font-size: clamp(32px, 5vw, 50px); max-width: none; }
+    .checker-intro .lede { max-width: none; }
+    .panel { padding: clamp(15px, 2.6vw, 26px); }
+    .link-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; }
+    #social-url { width: 100%; min-width: 0; border: 1px solid #aaa9a1; border-radius: 5px; padding: 12px; color: var(--text); font: inherit; }
+    :where(input, summary, button, a):focus-visible { outline: 3px solid #42736c; outline-offset: 3px; }
+    summary { cursor: pointer; }
+    #social-evidence > summary, .file-check > summary { color: #515a56; font-size: 14px; }
+    #social-evidence .field, .file-check form { margin-top: 12px; }
+    .file-check { border-top: 1px solid var(--border); margin-top: 14px; padding-top: 12px; }
+    #social-status:empty { display: none; }
+    #social-status { margin: 12px 0 0; color: #3f564e; }
+    #social-result { margin-top: 18px; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; background: #fff; }
+    .finding { border-left: 5px solid #ab792f; background: #fcf6e8; padding: clamp(16px, 3vw, 28px); }
+    #social-result[data-verdict="misleading"] .finding { border-color: #a34435; background: #fcf0ec; }
+    #social-result[data-verdict="supported"] .finding { border-color: #47795f; background: #eff7ef; }
+    .finding-label { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #554f44; }
+    .finding h2 { margin: 6px 0 8px; font: 500 clamp(25px, 4vw, 37px)/1.15 Georgia, serif; color: #292e2b; }
+    .finding p { max-width: 78ch; line-height: 1.55; margin: 5px 0 0; }
+    .check-body { padding: 4px clamp(16px, 3vw, 28px) 12px; overflow-wrap: anywhere; }
+    .check-body h3 { font-size: 17px; margin: 16px 0 8px; }
+    .check-body p { line-height: 1.55; margin: 6px 0; }
+    .check-body a { color: #275d53; text-underline-offset: .18em; }
+    .check-body details { padding: 12px 0; border-top: 1px solid var(--border); }
+    .check-body summary { font-weight: 650; }
+    .check-body details[open] > summary { margin-bottom: 10px; }
+    .check-body blockquote { margin: 8px 0; padding-left: 12px; border-left: 2px solid #bccbc3; line-height: 1.6; }
+    .proof-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .check-body figure { margin: 8px 0; }
+    .check-body figure img { width: 100%; height: auto; max-height: 260px; object-fit: contain; display: block; background: #eef0ed; border-radius: 5px; }
+    .check-body figcaption, .source-note { font-size: 13px; line-height: 1.5; color: #58625e; }
+    .reference-list { margin: 0; padding-left: 20px; }
+    .reference-list li { padding: 5px 0; }
+    .reference-list small { display: block; color: #58625e; }
+    .check-body iframe { width: min(100%, 420px); aspect-ratio: 3/4; border: 0; display: block; }
+    .archive-connection { font-size: 12px; margin: 14px 0; color: var(--muted); display: flex; align-items: center; gap: 7px; }
+    @media (max-width: 600px) {
+      body { padding: 0 14px 32px; }
+      .site-nav { gap: 8px 14px; }
+      .site-nav .brand { flex-basis: 100%; }
+      .link-row, .proof-grid { grid-template-columns: minmax(0, 1fr); }
+      .link-row button { justify-self: stretch; }
     }
   </style>
 </head>
 <body>
   <main class="shell">
     <nav class="site-nav" aria-label="Primary">
+      <a class="brand" href="/">Resurface</a>
       <a href="/" aria-current="page">Video checker</a>
       <a href="/about">About &amp; research</a>
       <a href="/map">District archive</a>
     </nav>
-    <header>
-      <div class="eyebrow">Resurface · Video archive check</div>
-      <h1>Has this video appeared before?</h1>
-      <p class="lede">
-        Paste a public Facebook, TikTok or YouTube link, or upload a video. We’ll check the claim about a disaster in Nepal against dated footage and published investigations.
-      </p>
-      <div class="topline">
-        <div class="pill"><span id="health-dot" class="dot"></span><span id="health-text">Checking archive…</span></div>
-        <div class="pill">Early version · double-check important findings</div>
-      </div>
+    <header class="checker-intro">
+      <h1>Check a disaster video</h1>
+      <p class="lede">Compare a social post with footage in Nepal’s disaster archive and check what its caption claims.</p>
     </header>
 
-    <section class="panel">
+    <section class="panel" aria-label="Submit a video">
       <form id="social-form">
-        <label class="field"><span>Social video link</span>
-          <input style="padding:12px;width:100%;box-sizing:border-box" id="social-url" type="url" required maxlength="2048" placeholder="Paste a Facebook, TikTok or YouTube URL">
-        </label>
-        <details id="social-evidence"><summary>Supply a claim or an authorized video copy</summary>
+        <div class="field"><label for="social-url"><strong>Social video link</strong></label>
+          <div class="link-row">
+            <input id="social-url" type="url" required maxlength="2048" placeholder="Paste a Facebook, TikTok or YouTube link">
+            <button id="social-submit" type="submit">Check link</button>
+          </div>
+        </div>
+        <details id="social-evidence"><summary>Add a caption or video copy (optional)</summary>
           <label class="field"><span>Claim to check</span><textarea maxlength="4000" id="social-caption" placeholder="Exact wording of the post"></textarea></label>
           <label class="field"><span>Authorized copy · up to 100 MiB</span><input id="social-file" type="file" accept="video/*"></label>
         </details>
-        <div class="actions"><button id="social-submit" type="submit">Check link</button></div>
       </form>
       <p id="social-status" role="status" aria-live="polite"></p>
-      <section id="social-result" aria-live="polite" hidden></section>
       <div id="social-capture" hidden>
         <p>Open the Reel in a separate browser tab and start playback. If you have permission to share the footage, select that tab to compare 12 seconds of video. Audio is excluded.</p>
         <button type="button" id="record-tab">Compare a playing tab</button>
       </div>
-      <details><summary>Check a file against the full research repository</summary>
+      <details class="file-check"><summary>Upload a video without a link</summary>
       <form id="form">
         <label class="dropzone" id="dropzone">
           <input id="video" type="file" accept="video/*" hidden>
@@ -1211,6 +1214,8 @@
         </div>
       </div>
     </section>
+
+    <section id="social-result" aria-label="Video check result" tabindex="-1" hidden></section>
 
     <section id="result" class="result hidden" aria-live="polite">
       <div class="result-head">
@@ -1276,9 +1281,7 @@
       </div>
     </section>
 
-    <section class="notes">
-      <div class="note">No match doesn’t mean the video is new.</div>
-    </section>
+    <p class="archive-connection"><span id="health-dot" class="dot"></span><span id="health-text">Checking archive connection…</span></p>
 
   </main>
 
@@ -1873,145 +1876,223 @@
     function displaySocial(report) {
       const host = $("social-result");
       host.replaceChildren();
-      host.hidden = false;
-      const add = (tag, value) => {
-        const element = document.createElement(tag);
-        element.textContent = value;
-        host.append(element);
-        return element;
+      const node = (parent, tag, text = "", className = "") => {
+        const el = document.createElement(tag);
+        if (text) el.textContent = text;
+        if (className) el.className = className;
+        parent.append(el);
+        return el;
       };
-      const link = (label, url) => {
-        if (!url || !url.startsWith("https://")) return;
-        const p = add("p", "");
-        const a = document.createElement("a");
-        a.textContent = label; a.href = url; a.target = "_blank"; a.rel = "noopener noreferrer";
-        p.append(a);
+      const disclosure = (parent, label) => {
+        const el = node(parent, "details");
+        node(el, "summary", label);
+        return el;
       };
-      const noFrames = report.visual_status === "not_compared" || report.visual_status === "unavailable";
-      const matched = report.footage_identity === "verified footage match" && (report.visual_status || "").startsWith("time-aligned");
-      const searchedNoMatch = report.footage_identity === "no verified match";
-      const noted = report.viewing_notes?.length > 0;
-      const misleading = report.verdict === "misleading";
-      add("h2", misleading ? "Footage match conflicts with the claim" : matched ? "Matching footage found" : noFrames ? "No footage compared" : searchedNoMatch ? "No verified footage match found" : report.verdict.replaceAll("_", " "));
-      if (matched || noFrames || searchedNoMatch) add("p", "Claim assessment · " + (report.claim_assessment === "contradicted" ? "contradicted by dated evidence" : "not established"));
-      add("p", report.reason);
-      add("p", [report.mode, (report.acquisition || "unknown").replaceAll("_"," "), report.visual_status].join(" · "));
-      if (report.footage_identity) add("p", "Footage identity · " + report.footage_identity + (report.visual_status ? " · " + report.visual_status.replaceAll("_"," ") : ""));
-      if (report.claim_assessment) add("p", "Claim accuracy · " + report.claim_assessment.replaceAll("_"," "));
-      if (report.claim) add("p", "Claim (" + report.claim_source + ") · " + report.claim);
-      const attempt = report.acquisition_attempt;
-      if (attempt) {
-        const outcome = attempt.status === "succeeded" ? "downloaded a playable copy" : "failed (" + (attempt.category || "unknown") + ")";
-        add("p", "Acquisition · " + attempt.route + " " + outcome + (attempt.canonical_video_id ? " · canonical video ID " + attempt.canonical_video_id : ""));
-      }
-      const detail = report.acquisition_detail;
-      if (detail?.origin) {
-        const media = [detail.bytes ? (detail.bytes / (1024 * 1024)).toFixed(1) + " MiB" : null, detail.duration_seconds ? detail.duration_seconds + " s" : null, detail.width && detail.height ? detail.width + "×" + detail.height : null, detail.codec, detail.has_audio === true ? "with audio" : detail.has_audio === false ? "video only" : null].filter(Boolean).join(" · ");
-        add("p", "Media origin · " + detail.origin + (media ? " · " + media : ""));
-      }
-      if (report.post_metadata) {
-        const field = (name) => {
-          const value = report.post_metadata[name];
-          if (!value?.value) return null;
-          return name.replace("_", " ") + ": " + value.value + " [" + value.source + "]";
-        };
-        for (const name of ["publisher", "published", "title"]) {
-          const line = field(name);
-          if (line) add("p", "Post metadata · " + line);
-        }
-      }
-      if (report.tab_text) add("p", "Visible text read from the shared tab (OCR) · " + report.tab_text);
-      if (report.subtypes.length) add("p", report.subtypes.join(" · ").replaceAll("_"," "));
-      if (report.claimed_location || report.reference_location) add("p", "Claimed location · " + (report.claimed_location || "Unknown") + " | Reference location · " + (report.reference_location || "Unknown"));
-      add("p","Original post · " + (report.post_date || "Unknown") + " | Reference publication · " + (report.reference_date || "Unknown"));
-      if (report.event_start) add("p","Documented event start · " + report.event_start);
-      if (report.claimed_period) add("p","Claimed period · " + report.claimed_period.join(" to "));
-      link("Event documentation",report.event_source);
-      if (report.review_date) add("p","Fact-check publication · " + report.review_date);
-      link("Submitted post", report.canonical_url);
-      if (report.platform === "Facebook") {
-        const embed = new URL("https://www.facebook.com/plugins/video.php");
-        embed.searchParams.set("href", report.canonical_url);
-        embed.searchParams.set("show_text", "true");
-        embed.searchParams.set("show_captions", "true");
-        const player = document.createElement("iframe");
-        player.title = "Facebook video and post text";
-        player.allow = "fullscreen; encrypted-media; picture-in-picture";
-        player.allowFullscreen = true;
-        player.referrerPolicy = "strict-origin-when-cross-origin";
-        player.src = embed.href;
-        player.style.cssText = "display:block;width:100%;max-width:440px;aspect-ratio:9/20;height:auto;border:0";
-        host.append(player);
-      }
-      if (noFrames || noted) {
-        $("social-evidence").open = true;
-        $("social-capture").hidden = !(report.platform === "Facebook" && navigator.mediaDevices?.getDisplayMedia && window.MediaRecorder);
-      }
-      const scope = report.search_scope;
-      if (scope) {
-        add("p", "Search scope · " + scope.pilot_references + " pilot references (" + scope.pilot_reference_frames + " frames) · repository index " + (scope.repository_index || "unavailable") + " (" + Number(scope.repository_keyframes || 0).toLocaleString() + " keyframes) · " + scope.repository_status);
-      }
-      const archive = report.repository_search;
-      if (archive?.status === "searched") {
-        for (const hit of archive.candidates) {
-          const label = hit.verified ? "Verified repository footage" : "Visually similar candidate (not a verified match)";
-          link(label + " · " + (hit.title || hit.published || hit.url) + (hit.published ? " · published " + hit.published : ""), hit.url);
-          if (hit.verified && hit.query_ts != null && hit.reference_ts != null) {
-            add("p", "Corresponding frames · submitted clip " + Number(hit.query_ts).toFixed(1) + " s · repository " + Number(hit.reference_ts).toFixed(1) + " s");
-          }
-        }
-      } else if (archive) add("p", "Full repository search unavailable.");
-      if (noted) {
-        add("p", "Recorded viewing note · attributed to " + (report.viewing_notes[0].publisher || "an observer") + ", not an automated frame comparison");
-        for (const note of report.viewing_notes) {
-          add("p", note.method + " · observed " + note.observed_on + (note.reference_date ? " · reference publication " + note.reference_date : ""));
-          add("p", note.comparison_note);
-          link("Viewing-note reference", note.reference_url);
-        }
-      }
-      link("Read the investigation", report.review_url);
-      for (const url of report.references) link("Reference publication",url);
-      if (report.candidate_sources?.length) {
-        const leads=document.createElement("details"), label=document.createElement("summary");
-        label.textContent="Visual candidates for review"; leads.append(label);
-        for (const [i,url] of report.candidate_sources.entries()) {
-          if (!url.startsWith("https://")) continue;
-          const a=document.createElement("a"); a.href=url; a.rel="noopener noreferrer"; a.target="_blank";
-          a.textContent="Candidate "+(i+1); const p=document.createElement("p"); p.append(a); leads.append(p);
-        }
-        host.append(leads);
-      }
-      if (report.match) {
-        if (report.match.query_span && report.match.reference_span) {
-          add("p","Matched intervals · query " + report.match.query_span.join("–") + " s | reference " + report.match.reference_span.join("–") + " s");
-        } else if (report.match.query_ts != null && report.match.reference_ts != null) {
-          add("p","Matched frames · submitted clip " + Number(report.match.query_ts).toFixed(1) + " s | reference " + Number(report.match.reference_ts).toFixed(1) + " s");
-        }
-        link("Visually matched source", report.match.url);
-      }
-      const images = report.frames.length ? report.frames : (report.preview_frame ? [report.preview_frame] : []);
-      const row = document.createElement("div");
-      row.style.cssText = "display:flex;gap:8px;flex-wrap:wrap";
-      for (const [i, uri] of images.entries()) {
-        const figure = document.createElement("figure"); figure.style.cssText = "margin:0;flex:1 1 200px";
-        const img = document.createElement("img"); img.src = uri; img.style.width = "100%";
-        img.alt = i ? "Earlier reference frame" : "Submitted footage frame";
-        const legend=document.createElement("figcaption");legend.textContent=img.alt;
-        figure.append(img,legend);row.append(figure);
-      }
-      host.append(row);
-      const verifiedReference = report.repository_search?.candidates?.find((hit) => hit.verified);
-      const hasOriginalContext = report.footage_identity === "verified footage match"
-        || report.mode === "published investigation";
-      appendOriginalEventLocation(host, {
-        allowed: hasOriginalContext && report.verdict !== "insufficient_evidence",
-        locationText: report.reference_location,
-        title: report.event_title || report.match?.title || verifiedReference?.title,
-        date: report.event_start || report.reference_date || verifiedReference?.published,
-        replaceContents: false
-      });
-    }
+      const link = (parent, label, url) => {
+        if (typeof url !== "string" || !url.startsWith("https://")) return;
+        const a = node(parent, "a", label);
+        a.href = url;
+        a.target = "_blank";
+        a.rel = "noopener noreferrer";
+      };
+      const clock = (seconds) => {
+        if (seconds == null || !Number.isFinite(Number(seconds))) return "";
+        const t = Math.max(0, Math.floor(seconds));
+        return Math.floor(t / 60) + ":" + String(t % 60).padStart(2, "0");
+      };
+      const span = (times) => Array.isArray(times) && times.length === 2 && times.every(t => t != null)
+        ? times.map(clock).join("–") : "";
+      const image = (parent, uri, label) => {
+        const figure = node(parent, "figure");
+        const img = node(figure, "img");
+        img.src = uri;
+        img.alt = label;
+        node(figure, "figcaption", label);
+      };
 
+      const verdict = report.verdict || "insufficient_evidence";
+      const matched = report.footage_identity === "verified footage match";
+      const reviewed = Boolean(report.review_url && ["supported", "misleading"].includes(verdict));
+      const noFrames = ["not_compared", "unavailable"].includes(report.visual_status);
+      const archive = report.repository_search;
+      const candidates = archive?.candidates || [];
+      const scope = report.search_scope || {};
+      const unavailable = archive?.uncheckable_candidates ?? scope.uncheckable_candidates
+        ?? candidates.filter(c => c.proof_status === "uncheckable_index_only").length;
+      const partial = !matched && unavailable > 0;
+      const offline = !matched && archive && archive.status !== "searched";
+      const reason = report.reason || "";
+      const claimLabel = {misleading: "Misleading as captioned", supported: "Supported as captioned"}[verdict];
+      const head = node(host, "div", "", "finding");
+      const downloaded = report.acquisition_attempt?.status === "succeeded" || /_download$/.test(report.acquisition || "");
+      const origin = reviewed ? "Published fact-check" : downloaded
+        ? (report.platform || "Social post") + " · Video downloaded" : "Video check result";
+      node(head, "div", origin, "finding-label");
+      let title, explanation;
+      if (reviewed) {
+        title = claimLabel;
+        explanation = matched
+          ? "A published investigation assessed this post. Resurface also found matching footage in the archive."
+          : "This finding comes from the linked investigation. Resurface could not independently confirm a footage match.";
+      } else if (matched) {
+        title = claimLabel || "Matching footage found";
+        explanation = claimLabel ? reason : "The archive contains the same footage. The available evidence is insufficient to verify the post’s claim.";
+      } else if (noFrames) {
+        title = "Couldn’t compare the video";
+        const failure = report.acquisition_failure_category || report.acquisition_attempt?.category;
+        const issue = {
+          timeout: "The video download timed out. You can try the link again.",
+          login_required: "The platform requires a login to play this video.",
+          private_video: "The platform marked this video as private.",
+          too_large: "This video exceeds the checker’s file size limit.",
+          too_long: "This video exceeds the checker’s duration limit.",
+          not_decodable: "The video file could not be decoded.",
+        }[failure] || "We couldn’t read playable footage for this check.";
+        explanation = issue + " You can also attach a video copy you have permission to use.";
+      } else if (partial) {
+        title = "Archive comparison incomplete";
+        const total = candidates.length;
+        const checked = candidates.filter(c => c.proof_status === "checked").length;
+        const missing = unavailable + (unavailable === 1 ? " reference video was" : " reference videos were");
+        explanation = (total ? "The search found " + total + (total === 1 ? " possible source. " : " possible sources. ") : "")
+          + (checked ? "We compared " + checked + " and found no matching sequence. " : "")
+          + missing + " unavailable for comparison.";
+      } else if (offline) {
+        title = "Full archive unavailable";
+        explanation = "The main archive could not be searched. The available comparisons did not establish whether this footage appeared before.";
+      } else {
+        title = "No verified footage match";
+        explanation = "We could not confirm the same sequence in the footage we searched. The video’s origin and the accuracy of the caption remain open.";
+      }
+      node(head, "h2", title);
+      node(head, "p", explanation);
+      if (partial && !reviewed) node(head, "p", "The post’s claim remains unverified.");
+      if (report.media_tie === "unverified_supplied_clip") {
+        node(head, "p", "This check covers the clip you supplied. Its connection to the linked post is unverified.");
+      }
+      const body = node(host, "div", "", "check-body");
+      if (reviewed) link(node(body, "p"), "Read the investigation", report.review_url);
+      const m = report.match || {};
+      if (matched) {
+        node(body, "h3", "Matching footage");
+        if (report.frames?.length >= 2 && report.frames[0] && report.frames[1]) {
+          const row = node(body, "div", "", "proof-grid");
+          image(row, report.frames[0], "Submitted footage" + (clock(m.query_ts) ? " at " + clock(m.query_ts) : ""));
+          image(row, report.frames[1], "Archive footage" + (clock(m.reference_ts) ? " at " + clock(m.reference_ts) : ""));
+        }
+        for (const segment of report.segments?.length ? report.segments : [m]) {
+          const q = span(segment.query_span) || clock(segment.query_ts);
+          const r = span(segment.reference_span) || clock(segment.reference_ts);
+          if (q && r) node(body, "p", "Post " + q + " matches archive " + r + ".", "source-note");
+        }
+        link(node(body, "p"), "Open the matched archive source", m.url || report.references?.[0]);
+        if (!claimLabel && reason) {
+          const why = disclosure(body, "Why the claim is still unverified");
+          node(why, "p", reason);
+        }
+      }
+      if (report.claim || report.canonical_url || report.preview_frame) {
+        const post = disclosure(body, report.claim ? "Caption and submitted post" : "Submitted post");
+        if (report.claim) {
+          const source = report.claim_source;
+          const origin = source === "user" ? "Claim you supplied" : source === "investigation paraphrase"
+            ? "Claim summarized by the investigation" : /description|caption/i.test(source || "")
+            ? "Post caption" : source || "Claim text";
+          node(post, "p", origin, "source-note");
+          node(post, "blockquote", report.claim);
+        }
+        const publisher = report.post_metadata?.publisher?.value;
+        const metadata = [publisher, report.post_date && "Posted " + report.post_date].filter(Boolean);
+        if (metadata.length) node(post, "p", metadata.join(" · "), "source-note");
+        link(node(post, "p"), "Open submitted post", report.canonical_url);
+        if (!matched && report.preview_frame) image(post, report.preview_frame, "Submitted video preview");
+        if (report.platform === "Facebook" && report.canonical_url) {
+          const embedDetails = disclosure(post, "Play Facebook preview");
+          embedDetails.addEventListener("toggle", () => {
+            if (!embedDetails.open || embedDetails.querySelector("iframe")) return;
+            const embed = new URL("https://www.facebook.com/plugins/video.php");
+            embed.searchParams.set("href", report.canonical_url);
+            const player = node(embedDetails, "iframe");
+            player.title = "Facebook post preview";
+            player.allowFullscreen = true;
+            player.referrerPolicy = "strict-origin-when-cross-origin";
+            player.src = embed.href;
+          });
+        }
+      }
+      const leads = candidates.filter(c => !c.verified && c.url);
+      const extraUrls = (report.candidate_sources || []).filter(url =>
+        url !== m.url && !candidates.some(c => c.url === url));
+      if (leads.length) {
+        const refs = disclosure(body, "Possible archive sources (" + leads.length + ")");
+        node(refs, "p", "These links are leads from the visual search. Each needs matching frames to confirm the source.");
+        const list = node(refs, "ul", "", "reference-list");
+        for (const c of leads) {
+          const item = node(list, "li");
+          link(item, c.title || c.url, c.url);
+          const label = c.proof_issue === "missing_reference_video" ? "Archive video file missing"
+            : c.proof_status === "uncheckable_index_only" ? "Footage unavailable for comparison"
+            : c.proof_status === "checked" ? "Compared · no confirmed match" : "Unconfirmed source";
+          node(item, "small", label);
+        }
+      }
+      if (report.viewing_notes?.length) {
+        const notes = disclosure(body, "Human viewing notes");
+        for (const note of report.viewing_notes) {
+          node(notes, "p", [note.publisher, note.observed_on, note.method].filter(Boolean).join(" · "), "source-note");
+          node(notes, "p", note.comparison_note);
+          link(notes, "Viewing-note reference", note.reference_url);
+        }
+      }
+      if (reviewed || matched) {
+        const dates = [
+          ["Archive source published", report.reference_date], ["Documented event start", report.event_start],
+          ["Claimed period", report.claimed_period?.join(" to ")], ["Claimed location", report.claimed_location],
+          ["Reference location", report.reference_location], ["Fact-check published", report.review_date],
+        ].filter(([, value]) => value);
+        const otherLinks = (report.references || []).filter(url => url !== m.url);
+        if (dates.length || report.event_source || otherLinks.length) {
+          const context = disclosure(body, "Source dates and locations");
+          for (const [label, value] of dates) node(context, "p", label + " · " + value);
+          link(context, "Event documentation", report.event_source);
+          for (const url of otherLinks) link(node(context, "p"), "Reference publication", url);
+        }
+      }
+      const details = disclosure(body, "Technical details");
+      const facts = [
+        ["Media acquisition", report.acquisition], ["Download outcome", report.acquisition_attempt?.status],
+        ["Extractor", report.acquisition_attempt?.route], ["Download issue", report.acquisition_failure_category || report.acquisition_attempt?.category],
+        ["File size (MiB)", report.acquisition_detail?.bytes && (report.acquisition_detail.bytes / 1048576).toFixed(1)],
+        ["Codec", report.acquisition_detail?.codec], ["Search index", scope.repository_index],
+        ["Indexed frames", scope.repository_keyframes], ["Pilot references", scope.pilot_references],
+        ["Sampled video frames", scope.dense_frames ?? report.decoded_frames], ["Sampling method", scope.sampling],
+        ["Comparison rule", m.match_rule || m.method], ["Post date source", report.post_date_source],
+        ["Reference date source", report.reference_date_source], ["Caption source", report.claim_source],
+        ["Text read from shared tab", report.tab_text],
+      ];
+      for (const [label, value] of facts) {
+        if (value != null && value !== "") node(details, "p", label + " · " + String(value).replaceAll("_", " "));
+      }
+      if (extraUrls.length) {
+        node(details, "h3", "Additional pilot search leads");
+        const list = node(details, "ul", "", "reference-list");
+        for (const url of extraUrls) link(node(list, "li"), url, url);
+      }
+      if (reason && !matched) node(details, "p", reason);
+      const verified = candidates.find(c => c.verified);
+      appendOriginalEventLocation(body, {
+        allowed: (matched || reviewed) && verdict !== "insufficient_evidence",
+        locationText: report.reference_location,
+        title: report.event_title || m.title || verified?.title,
+        date: report.event_start || report.reference_date || verified?.published,
+        replaceContents: false,
+      });
+      $("social-capture").hidden = !(noFrames && report.platform === "Facebook"
+        && navigator.mediaDevices?.getDisplayMedia && window.MediaRecorder);
+      host.dataset.verdict = verdict;
+      host.dataset.footageIdentity = report.footage_identity || "";
+      host.hidden = false;
+    }
     let tabClip;
     $("record-tab").addEventListener("click", async () => {
       const button = $("record-tab"), submit = $("social-submit"), status = $("social-status");
@@ -2050,10 +2131,39 @@
       if (tabClip) $("social-form").requestSubmit();
     });
 
+    async function showSocialCheck(id, restoring = false) {
+      const status = $("social-status");
+      for (;;) {
+        const response = await fetch("/social/queries/" + encodeURIComponent(id), {cache: "no-store"});
+        if (!response.ok) throw Error("This check is unavailable or has expired. Submit the link to check it again.");
+        const state = await response.json();
+        if (state.status === "complete") {
+          if (restoring) $("social-url").value = state.report.submitted_url || state.report.canonical_url || "";
+          displaySocial(state.report);
+          status.textContent = "";
+          $("social-result").focus();
+          return;
+        }
+        if (state.status === "failed") throw Error(state.reason || "The video check could not finish.");
+        status.textContent = state.stage || "Checking your video…";
+        await new Promise(resolve => setTimeout(resolve, 900));
+      }
+    }
+
+    const savedCheck = /^#check=([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})$/i.exec(location.hash);
+    if (savedCheck) {
+      const button = $("social-submit");
+      button.disabled = true;
+      $("social-status").textContent = "Opening your check…";
+      showSocialCheck(savedCheck[1], true)
+        .catch(error => { $("social-status").textContent = error.message; })
+        .finally(() => { button.disabled = false; });
+    }
+
     $("social-form").addEventListener("submit", async event => {
       event.preventDefault();
       const button=$("social-submit"), status=$("social-status");
-      button.disabled=true; $("social-result").hidden=true; $("social-capture").hidden=true;
+      button.disabled=true; button.textContent="Checking…"; $("social-result").hidden=true; $("social-capture").hidden=true;
       try {
         const data=new FormData();
         data.set("url",$("social-url").value.trim());
@@ -2072,17 +2182,10 @@
         const response=await fetch("/social/queries",{method:"POST",body:data});
         const job=await response.json();
         if(!response.ok) throw Error(typeof job.detail==="string"?job.detail:"Invalid submission.");
-        for (;;) {
-          const answer=await fetch("/social/queries/"+job.query_id,{cache:"no-store"});
-          if(!answer.ok) throw Error("Check unavailable or expired.");
-          const state=await answer.json();
-          status.textContent=state.stage || state.status;
-          if(state.status==="complete"){displaySocial(state.report);break;}
-          if(state.status==="failed") throw Error(state.reason);
-          await new Promise(resolve=>setTimeout(resolve,900));
-        }
+        history.replaceState(null, "", "#check=" + encodeURIComponent(job.query_id));
+        await showSocialCheck(job.query_id);
       } catch(error){status.textContent=error.message;}
-      finally{button.disabled=false;}
+      finally{button.disabled=false; button.textContent="Check link";}
     });
 
     form.addEventListener("submit", async (event) => {
@@ -2130,7 +2233,7 @@
       try {
         const response = await fetch("/health");
         const data = await response.json();
-        $("health-text").textContent = data.database === "ok" ? "Archive ready" : "Archive unavailable";
+        $("health-text").textContent = data.database === "ok" ? "Archive database connected" : "Archive database unavailable";
         $("health-dot").classList.toggle("offline", data.database !== "ok");
       } catch {
         $("health-text").textContent = "Archive offline";

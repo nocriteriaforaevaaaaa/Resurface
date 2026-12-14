@@ -149,6 +149,7 @@ def search(query, dense_frames=None, dense_times=None):
                 if local is None or not hit.pairs:
                     # The index nominated this source but there is nothing to
                     # geometrically prove it with on this installation.
+                    candidate["proof_issue"] = "missing_reference_video" if local is None else "no_frame_pairs"
                     result["candidates"].append(candidate)
                     continue
                 proof = verify_candidate(
@@ -157,6 +158,8 @@ def search(query, dense_frames=None, dense_times=None):
                     allow_strong_single=False, local_only=True,
                 )
                 candidate["proof_status"] = "checked" if proof.pairs_tried else "uncheckable_index_only"
+                if not proof.pairs_tried:
+                    candidate["proof_issue"] = "no_comparable_frames"
                 candidate["geo_inliers"] = proof.inliers
                 candidate["geo_note"] = proof.note
                 if proof.verified:
