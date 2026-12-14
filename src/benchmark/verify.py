@@ -20,7 +20,7 @@ from src.benchmark.matching import (
     rank,
 )
 from src.ingestion.downloader import AcquisitionError, download_social_video
-from src.ingestion.social import identify, metadata
+from src.ingestion.social import SOCIAL_DOWNLOAD_DEADLINE_SECONDS, identify, metadata
 
 # Back-compatible dispatch point: existing callers/tests patch
 # ``download_facebook_video``; assess() calls through this name for every
@@ -29,7 +29,6 @@ download_facebook_video = download_social_video
 
 MAX_BYTES = 100 * 1024 * 1024
 MAX_DURATION = 600
-DOWNLOAD_DEADLINE = 90
 
 
 def _value(field):
@@ -252,7 +251,7 @@ def assess(
                         Path(temp_dir),
                         max_bytes=MAX_BYTES,
                         max_duration=MAX_DURATION,
-                        deadline_seconds=DOWNLOAD_DEADLINE,
+                        deadline_seconds=SOCIAL_DOWNLOAD_DEADLINE_SECONDS,
                     )
                 except AcquisitionError as exc:
                     acquisition_attempt = {
@@ -467,8 +466,6 @@ def assess(
             "uncheckable_candidates": archive.get("uncheckable_candidates", 0),
         }
 
-        ranked = rank(coarse_subset(query), indexed)
-        pilot_top = ranked[0] if ranked and ranked[0]["verified"] else None
         repository_matches = [hit for hit in archive["candidates"] if hit["verified"]]
         repository_top = repository_matches[0] if repository_matches else None
 
@@ -544,6 +541,8 @@ def assess(
             )
             return report
 
+        ranked = rank(coarse_subset(query), indexed)
+        pilot_top = ranked[0] if ranked and ranked[0]["verified"] else None
         if pilot_top:
             progress("Comparing the claim with the dated pilot reference")
             ref = next(v for r, v in indexed if r["id"] == pilot_top["reference_id"])

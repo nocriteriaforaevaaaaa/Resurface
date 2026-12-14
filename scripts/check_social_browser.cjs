@@ -22,7 +22,7 @@ async function main() {
       await page.click("#social-submit");
       await page.waitForFunction(
         () => !document.getElementById("social-result").hidden && !document.getElementById("social-submit").disabled,
-        undefined, { timeout: 210000 }
+        undefined, { timeout: 300000 }
       );
       const panel = page.locator("#social-result");
       const verdict = await panel.locator("h2").textContent();
