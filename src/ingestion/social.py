@@ -10,6 +10,7 @@ from urllib.parse import parse_qs, urljoin, urlsplit
 import requests
 
 SOCIAL_DOWNLOAD_DEADLINE_SECONDS = 90
+UPLOAD_DETECTION_SECONDS = 600
 PROVIDERS = {
     "Facebook": "https://graph.facebook.com/v27.0/oembed_video",
     "TikTok": "https://www.tiktok.com/oembed",

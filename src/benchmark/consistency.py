@@ -11,37 +11,12 @@ result. Source *dataset names* no longer gate geography: callers pass
 ``source_dataset`` is still honoured when no field-level value is given).
 """
 
-import re
-from datetime import date, datetime, timezone
+from datetime import date, datetime
 
-from src.verification.calendar_dates import claimed_period
-
-PLACES = {
-    "Nepal": ("nepal", "नेपाल", "kathmandu", "काठमाडौं", "rasuwa", "रसुवा"),
-    "India": ("india", "भारत", "uttarakhand", "उत्तराखण्ड", "chamoli", "चमोली"),
-    "USA": ("alaska", "अलास्का", "united states"),
-    "China": ("china", "चीन", "tibet", "तिब्बत"),
-    "Japan": ("japan", "जापान"),
-}
-QUALIFIED = re.compile(
-    r"\b(not|never|historic\w*|anniversary|remember\w*|ago|throwback|old|previous\w*|reported|compilation|compared|maybe|alleged|repost|shared|from .* to)\b|[?？]|पुरानो|होइन|होईन|थियो|सम्झना|वर्षअघि|हैन",
-    re.I,
-)
-# A debunk / quotation is not an assertion by the uploader.
-DEBUNK = re.compile(
-    r"\b(debunk\w*|viral claim|false claim|old footage|recycled footage|myth|but actually)\b"
-    r"|तर वास्तवमा|गलत दाबी|पुरानो भिडियो|भ्रम",
-    re.I,
-)
-ASSERTED = re.compile(
-    r"^(?:(?:this|the) (?:video|footage|clip) (?:shows|captures|was filmed|is from|depicts)|(?:flood(?:ing)?|earthquake|landslide|avalanche|wildfire) (?:in|at) )",
-    re.I,
-)
-NEPALI_EVENT = re.compile(r"(बाढी|पहिरो|भूकम्प|आगलागी)")
-RELATIVE = re.compile(r"(?<!\w)(आज|अहिले|हिजो|today|now|yesterday)(?!\w)", re.I)
+from src.verification.caption_context import countries, extract_canonical_locations, extract_caption_context
 
 # District -> province for the hierarchy checks (canonical names as used by
-# src.verification.claim_extraction.NEPAL_LOCATION_ALIASES).
+# src.verification.caption_context.NEPAL_LOCATION_ALIASES).
 DISTRICT_PROVINCE = {
     "Kathmandu": "Bagmati", "Lalitpur": "Bagmati", "Bhaktapur": "Bagmati",
     "Rasuwa": "Bagmati", "Nuwakot": "Bagmati", "Dhading": "Bagmati",
@@ -75,35 +50,6 @@ DISTRICT_PROVINCE = {
 PROVINCES = {"Bagmati", "Gandaki", "Karnali", "Sudurpaschim", "Lumbini", "Koshi", "Madhesh"}
 
 
-def countries(text):
-    return {
-        name
-        for name, terms in PLACES.items()
-        if any(
-            re.search(
-                r"(?<!\w)"
-                + re.escape(term)
-                + (r"(?:मा|को)?" if not term.isascii() else "")
-                + r"(?!\w)",
-                text,
-                re.I,
-            )
-            for term in terms
-        )
-    }
-
-
-def _nepal_places(text):
-    if not text:
-        return set()
-    try:
-        from src.verification.claim_extraction import extract_canonical_locations
-
-        return extract_canonical_locations(text)
-    except Exception:  # pragma: no cover - gazetteer import must never break a verdict
-        return set()
-
-
 def _provenance_ok(value, legacy):
     """Field-level provenance: explicit source wins; inference never counts."""
     if value:
@@ -128,18 +74,6 @@ def _parse_anchor(posted):
         return None
 
 
-def _year_period(text):
-    """A bare AD year (not part of a full date, not a BS साल year)."""
-    m = re.search(r"(?<!\d)((?:19\d{2}|20[0-5]\d))(?!\d)", text)
-    if not m:
-        return None
-    tail = text[m.end():m.end() + 12]
-    if "साल" in tail or re.match(r"\s*(?:BS|वि\.?सं)\b", tail, re.I):
-        return None
-    y = int(m[1])
-    return date(y, 1, 1), date(y, 12, 31)
-
-
 def _ref_date(reference):
     for key in ("event_start", "published"):
         value = reference.get(key)
@@ -154,11 +88,14 @@ def _ref_date(reference):
 def compare(claim, posted, reference):
     claim = claim or ""
     reference = reference or {}
-    places = countries(claim)
-    place = next(iter(places)) if len(places) == 1 else None
-    claimed_places = _nepal_places(claim)
+    anchor = _parse_anchor(posted)
+    context = extract_caption_context(claim, anchor)
+    claimed_places = extract_canonical_locations(context.location)
+    places = countries(context.location or "")
+    place = "Nepal" if claimed_places else next(iter(places), None)
     result = {
-        "claimed_location": place,
+        "claimed_location": context.location,
+        "claimed_date_text": context.date_text,
         "claimed_places": sorted(claimed_places),
         "temporal_consistency": "unknown",
         "geographical_consistency": "unknown",
@@ -166,25 +103,19 @@ def compare(claim, posted, reference):
         "affirmative": False,
         "unresolved": [],
     }
-    sentences = len(re.findall(r"[.!।](?:\s|$)", claim.strip()))
-    qualified = bool(QUALIFIED.search(claim) or DEBUNK.search(claim))
-    nepali_asserted = bool(
-        re.search(r"(?:आज|हिजो|अहिले)\s+[\u0900-\u097f ]+(?:बाढी|पहिरो|भूकम्प)[।.!]?", claim.strip())
-        or (NEPALI_EVENT.search(claim) and ("मा" in claim or claimed_places))
-    )
-    asserted = bool(ASSERTED.search(claim) or nepali_asserted)
-    if qualified or sentences > 1 or not asserted:
-        if qualified:
-            result["unresolved"].append(
-                "caption is qualified, quoted or a debunk, so it is not treated as the uploader's assertion"
-            )
-        elif not asserted:
+    if context.qualified:
+        result["unresolved"].append("caption is qualified, quoted or a debunk")
+        return result
+    if context.location_ambiguous:
+        result["unresolved"].append("multiple possible footage locations")
+    if context.date_ambiguous:
+        result["unresolved"].append("multiple possible footage dates")
+    if not (context.location or context.date_text):
+        if not result["unresolved"]:
             result["unresolved"].append("no specific affirmative date or place assertion to check")
         return result
     result["affirmative"] = True
-
-    anchor = _parse_anchor(posted)
-    period = claimed_period(claim, anchor) or _year_period(claim)
+    period = context.period
     ref_d, ref_d_key = _ref_date(reference)
     date_ok = _provenance_ok(
         reference.get("published_provenance") or reference.get("date_source"),
@@ -203,13 +134,15 @@ def compare(claim, posted, reference):
             )
         elif not ref_d:
             result["unresolved"].append("no documented reference publication or event date")
-    elif RELATIVE.search(claim) and anchor is None:
+    elif context.date_text and anchor is None:
         result["unresolved"].append(
             "missing post date to anchor the relative date claim"
         )
 
     known = countries(reference.get("location") or "")
-    ref_places = _nepal_places(reference.get("location") or "")
+    ref_places = extract_canonical_locations(reference.get("location"))
+    if ref_places and not known:
+        known = {"Nepal"}
     result["reference_places"] = sorted(ref_places)
     loc_ok = _provenance_ok(
         reference.get("location_source") or reference.get("location_provenance"),
@@ -222,15 +155,7 @@ def compare(claim, posted, reference):
                 "reference location has no documented provenance, so place cannot be checked"
             )
         elif place and known != {place}:
-            # Different country: contradicted only when the claim actually
-            # locates the footage there (preposition / मा / district name).
-            locative_claim = place in known or any(
-                re.search(r"\b(?:in|at|near)\s+" + re.escape(t) + r"\b", claim, re.I)
-                or t + "मा" in claim
-                for t in PLACES.get(place, ())
-            ) or bool(claimed_places)
-            if locative_claim:
-                result["geographical_consistency"] = "contradicted"
+            result["geographical_consistency"] = "contradicted"
         elif place == "Nepal" and claimed_places and ref_places:
             result["geographical_consistency"] = _nepal_geo(
                 claimed_places, ref_places, result
@@ -238,7 +163,7 @@ def compare(claim, posted, reference):
         elif place == "Nepal" and not claimed_places:
             # "in Nepal" (broader) vs any specific Nepali reference place.
             result["geographical_consistency"] = "consistent" if "Nepal" in known else "unknown"
-        elif place is not None and place in known:
+        elif place is not None and place in known and not claimed_places:
             result["geographical_consistency"] = "consistent"
     elif locative and not known:
         result["unresolved"].append("reference location is not documented")

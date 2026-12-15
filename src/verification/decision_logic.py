@@ -4,6 +4,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 
+from src.benchmark.consistency import _nepal_geo
 from src.config import settings
 from src.db.models import DecisionLabel, RetrievalCandidate, Video
 from src.verification.claim_extraction import StructuredClaim, extract_canonical_locations
@@ -35,6 +36,8 @@ class EvidenceReport:
     copy: dict | None = None         # copy-descriptor (same-footage) evidence for the matched candidate
     audio: dict | None = None        # audio-fingerprint confirmation for the matched candidate
     structure_hint: dict | None = None  # unproven restyled-copy lead for human review (never a label)
+    claim_assessment: dict | None = None  # per-facet claim-vs-archive assessment (separate from footage identity)
+    timing: dict | None = None       # already-computed submitted/archive timing evidence for an accepted match
 
     def to_dict(self) -> dict:
         payload = {
@@ -56,6 +59,10 @@ class EvidenceReport:
             payload["audio"] = self.audio
         if self.structure_hint is not None:
             payload["structure_hint"] = self.structure_hint
+        if self.claim_assessment is not None:
+            payload["claim_assessment"] = self.claim_assessment
+        if self.timing is not None:
+            payload["timing"] = self.timing
         return payload
 
 
@@ -163,64 +170,136 @@ def has_copy_identity_evidence(candidate: RetrievalCandidate | None) -> bool:
     return False
 
 
-def _locations_conflict(claimed_location: str | None, matched_video: Video) -> bool:
-    """Check whether an explicit specific location claim conflicts with the historical video's location."""
-    if not claimed_location:
-        return False
-    video_loc_parts = [
+def _reference_location(matched_video: Video) -> tuple[str, set[str], str]:
+    """Return (recorded location text, canonical places, provenance) for an archive video."""
+    explicit_parts = [
         matched_video.location_text or "",
         matched_video.district or "",
         matched_video.municipality or "",
         matched_video.province or "",
     ]
-    video_loc_str = " ".join(p for p in video_loc_parts if p).strip()
-    if not video_loc_str and matched_video.title:
-        # Fallback to canonical location extraction from the video title when explicit
-        # location metadata columns are blank.
+    explicit = " ".join(part for part in explicit_parts if part).strip()
+    if explicit:
+        return explicit, extract_canonical_locations(explicit), "archive_metadata"
+    if matched_video.title:
         title_locs = extract_canonical_locations(matched_video.title)
         if title_locs:
-            video_loc_str = " ".join(sorted(title_locs))
-    if not video_loc_str:
-        return False
+            return " ".join(sorted(title_locs)), title_locs, "archive_title"
+    return "", set(), "none"
 
-    # Broad country/nationwide scope does not conflict with a specific district unless
-    # both sides specify disjoint specific districts/places.
-    broad_terms = {"nepal", "nationwide"}
-    if claimed_location.strip().lower() in broad_terms or video_loc_str.lower() in broad_terms:
-        return False
+
+def _location_comparison(claimed_location: str | None, matched_video: Video) -> dict:
+    """Compare an extracted claimed place with the archive record's recorded place.
+
+    Returns a per-facet status instead of a boolean so that vague, absent, or
+    unparsable reference locations stay ``unknown`` rather than being promoted to
+    either a fabricated conflict or a claim of consistency.
+    """
+    reference_text, reference_canon, reference_source = _reference_location(matched_video)
+    result = {
+        "status": "unknown",
+        "claimed_location": claimed_location,
+        "reference_location": reference_text or None,
+        "reference_source": reference_source,
+        "claimed_canonical": [],
+        "reference_canonical": sorted(reference_canon),
+    }
+    if not claimed_location:
+        result["status"] = "not_claimed"
+        return result
 
     claimed_canon = extract_canonical_locations(claimed_location)
-    video_canon = extract_canonical_locations(video_loc_str)
-    if claimed_canon and video_canon:
-        return claimed_canon.isdisjoint(video_canon)
+    result["claimed_canonical"] = sorted(claimed_canon)
+    claimed_low = claimed_location.strip().lower()
+    reference_low = reference_text.strip().lower()
+    broad_terms = {"nepal", "nationwide"}
 
-    # Substring fallback for non-gazetteer place names
-    c_low = claimed_location.strip().lower()
-    v_low = video_loc_str.lower()
-    if c_low in v_low or v_low in c_low:
-        return False
-    return bool(claimed_canon and not video_canon and "nationwide" not in v_low)
+    if claimed_low in broad_terms:
+        result["status"] = "consistent" if (reference_canon or reference_low in broad_terms) else "unknown"
+        return result
+    if reference_low in broad_terms:
+        # A country-only reference cannot corroborate (or contradict) a specific district claim.
+        result["status"] = "unknown"
+        return result
+    if not claimed_canon or not reference_canon:
+        result["status"] = "unknown"
+        return result
+
+    # Reuse the benchmark district/province hierarchy: a broader province is
+    # compatible/unknown for a district claim, while disjoint specific districts conflict.
+    geo_status = _nepal_geo(claimed_canon, reference_canon, {"unresolved": []})
+    result["status"] = "conflict" if geo_status == "contradicted" else geo_status
+    return result
 
 
-def _contexts_conflict(claim: StructuredClaim, matched_video: Video) -> list[str]:
-    conflicts: list[str] = []
-    if (
-        claim.claimed_event_category
-        and matched_video.event_category
-        and claim.claimed_event_category != matched_video.event_category
-    ):
-        conflicts.append("event_category_mismatch")
+def _claim_context_assessment(claim: StructuredClaim, matched_video: Video) -> dict:
+    """Per-facet claim-vs-archive assessment, kept separate from footage identity."""
+    location = _location_comparison(claim.claimed_location, matched_video)
 
     claim_date = _as_utc(claim.claimed_date)
     publication_date = _as_utc(matched_video.publication_ts)
-    if claim_date and publication_date:
+    if claim.location_ambiguous:
+        location["status"] = "unknown"
+    if claim.period and claim.period[0] != claim.period[1]:
+        start, end = claim.period
+        date_status = "unknown"
+        if publication_date and publication_date.date() < start:
+            date_status = "conflict"
+        elif publication_date and start <= publication_date.date() <= end:
+            date_status = "consistent"
+    elif claim_date is None and (claim.date_text or claim.date_ambiguous):
+        date_status = "unknown"
+    elif claim_date is None:
+        date_status = "not_claimed"
+    elif publication_date is None:
+        date_status = "unknown"
+    else:
         delta = claim_date - publication_date
         if delta > SAME_EVENT_DATE_TOLERANCE:
-            conflicts.append("date_mismatch")
+            date_status = "conflict"
+        elif delta >= -SAME_EVENT_DATE_TOLERANCE:
+            date_status = "consistent"
+        else:
+            date_status = "unknown"
 
-    if _locations_conflict(claim.claimed_location, matched_video):
+    if claim.claimed_event_category is None or matched_video.event_category is None:
+        event_status = "not_claimed" if claim.claimed_event_category is None else "unknown"
+    elif claim.claimed_event_category == matched_video.event_category:
+        event_status = "consistent"
+    else:
+        event_status = "conflict"
+
+    return {
+        "location": location,
+        "date": {
+            "status": date_status,
+            "date_text": claim.date_text,
+            "claimed_period": [d.isoformat() for d in claim.period] if claim.period else None,
+            "claimed_date": claim_date.isoformat() if claim_date else None,
+            "reference_publication_date": publication_date.isoformat() if publication_date else None,
+        },
+        "event": {
+            "status": event_status,
+            "claimed_event_category": claim.claimed_event_category.value if claim.claimed_event_category else None,
+            "reference_event_category": matched_video.event_category.value if matched_video.event_category else None,
+        },
+    }
+
+
+def _locations_conflict(claimed_location: str | None, matched_video: Video) -> bool:
+    """Backward-compatible boolean wrapper around the per-facet location status."""
+    return _location_comparison(claimed_location, matched_video)["status"] == "conflict"
+
+
+def _contexts_conflict(claim: StructuredClaim, matched_video: Video) -> list[str]:
+    assessment = _claim_context_assessment(claim, matched_video)
+    conflicts: list[str] = []
+    if assessment["event"]["status"] == "conflict":
+        conflicts.append("event_category_mismatch")
+    if assessment["date"]["status"] == "conflict":
+        conflicts.append("date_mismatch")
+    if assessment["location"]["status"] == "conflict":
         conflicts.append("location_mismatch")
-
     return conflicts
 
 
@@ -287,7 +366,18 @@ def decide(
             "evidence_quality_score missing; used the verified-source fallback"
         )
 
+    claim_assessment = _claim_context_assessment(claim, matched_video)
     conflicts = _contexts_conflict(claim, matched_video)
+    facet_status = {
+        "date": claim_assessment["date"]["status"],
+        "location": claim_assessment["location"]["status"],
+        "event": claim_assessment["event"]["status"],
+    }
+    present_facets = [name for name, status in facet_status.items() if status != "not_claimed"]
+    unknown_facets = [name for name in present_facets if facet_status[name] == "unknown"]
+    for facet in unknown_facets:
+        warnings.append(f"{facet}_comparison_unknown: claimed {facet} could not be reliably compared with the archive record")
+
     if conflicts:
         published = (
             matched_video.publication_ts.date()
@@ -300,21 +390,47 @@ def decide(
             else "an unknown source"
         )
         conflict_desc = ", ".join(conflicts)
+        location = claim_assessment["location"]
+        facet_detail = (
+            f"Location: claimed {location['claimed_location'] or '—'} vs archive "
+            f"{location['reference_location'] or '—'} ({location['reference_source']}); "
+            f"date: {facet_status['date']}; event: {facet_status['event']}."
+        )
         return EvidenceReport(
             label=DecisionLabel.old_video_reposted_as_recent,
             confidence_score=float(best_candidate.final_score),
             matched_video_id=str(matched_video.video_id),
             explanation=(
                 f"Matched an earlier video published {published} by {source_name}, "
-                f"whose recorded context conflicts with the claim made in the new post ({conflict_desc})."
+                f"whose recorded context conflicts with the claim made in the new post ({conflict_desc}). {facet_detail}"
             ),
             warnings=warnings,
+            claim_assessment=claim_assessment,
+        )
+
+    if present_facets and not unknown_facets:
+        explanation = (
+            "Matched historical context is consistent with the extracted claim facets "
+            f"({', '.join(f'{name}: consistent' for name in present_facets)})."
+        )
+    elif unknown_facets:
+        facet_detail = ", ".join(f"{name}: {facet_status[name]}" for name in present_facets)
+        explanation = (
+            "Matched archive footage; no established contradiction was found in the compared "
+            f"facets, but the caption context is not fully established ({facet_detail}). "
+            "A same-footage match alone does not prove the new caption's date/place/context."
+        )
+    else:
+        explanation = (
+            "Matched archive footage; no caption claim facets were extracted, so caption "
+            "consistency was not established."
         )
 
     return EvidenceReport(
         label=DecisionLabel.recent_or_correctly_contextualised,
         confidence_score=float(best_candidate.final_score),
         matched_video_id=str(matched_video.video_id),
-        explanation="Matched historical context is consistent with the claim in the new post.",
+        explanation=explanation,
         warnings=warnings,
+        claim_assessment=claim_assessment,
     )

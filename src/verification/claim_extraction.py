@@ -9,12 +9,12 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from datetime import datetime, timezone
-
-import dateparser
-from dateparser.search import search_dates
+from datetime import date, datetime, timezone
 
 from src.db.models import EventCategory
+from src.verification.caption_context import (
+    NEPAL_LOCATION_ALIASES, extract_caption_context, extract_canonical_locations,
+)
 from src.verification.calendar_dates import claimed_period
 
 _RELATIVE_TERMS = {
@@ -65,69 +65,16 @@ _EVENT_KEYWORDS: dict[EventCategory, list[str]] = {
     ],
 }
 
-# Canonical Nepal location gazetteer: maps lowercase English, Romanized, or Devanagari
-# place tokens/phrases to their canonical English name for matching and conflict detection.
-NEPAL_LOCATION_ALIASES: dict[str, str] = {
-    # Major valleys, capitals, landmarks, rivers, and municipalities in the repository
-    "kathmandu": "Kathmandu", "काठमाडौँ": "Kathmandu", "काठमाडौं": "Kathmandu", "काठमाण्डौ": "Kathmandu",
-    "singha durbar": "Kathmandu", "singha darbar": "Kathmandu", "singhadurbar": "Kathmandu", "सिंहदरबार": "Kathmandu",
-    "new baneshwor": "Kathmandu", "baneshwor": "Kathmandu", "बानेश्वर": "Kathmandu",
-    "lalitpur": "Lalitpur", "ललितपुर": "Lalitpur", "patan": "Lalitpur",
-    "bhaktapur": "Bhaktapur", "भक्तपुर": "Bhaktapur",
-    "melamchi": "Melamchi", "मेलम्ची": "Melamchi", "मेलम्चीमा": "Melamchi",
-    "sindhupalchok": "Sindhupalchok", "sindhupalchowk": "Sindhupalchok", "सिन्धुपाल्चोक": "Sindhupalchok", "सिन्धुपाल्चोकमा": "Sindhupalchok",
-    "chumnubri": "Chumnubri", "dharche": "Dharche", "budhi gandaki": "Gorkha", "budhigandaki": "Gorkha",
-    "gorkha": "Gorkha", "गोर्खा": "Gorkha", "गोरखा": "Gorkha",
-    "doti": "Doti", "डोटी": "Doti", "डोटीमा": "Doti", "डोटीका": "Doti", "dipayal": "Doti", "दिपायल": "Doti",
-    "jajarkot": "Jajarkot", "जाजरकोट": "Jajarkot", "barekot": "Jajarkot", "ramidanda": "Jajarkot",
-    "rukum": "Rukum", "रुकुम": "Rukum",
-    "solukhumbu": "Solukhumbu", "solukhambu": "Solukhumbu", "सोलुखुम्बु": "Solukhumbu",
-    "thame": "Thame", "थामे": "Thame", "khumbu": "Solukhumbu",
-    "rasuwa": "Rasuwa", "रसुवा": "Rasuwa", "रसुवामा": "Rasuwa", "timure": "Rasuwa", "syabrubesi": "Rasuwa",
-    "nuwakot": "Nuwakot", "नुवाकोट": "Nuwakot", "devighat": "Nuwakot",
-    "dhading": "Dhading", "धादिङ": "Dhading", "jhyaple": "Dhading", "झ्याप्ले": "Dhading",
-    "chitwan": "Chitwan", "चितवन": "Chitwan", "simaltal": "Chitwan", "सिमलताल": "Chitwan",
-    "mugling": "Chitwan", "मुग्लिन": "Chitwan", "narayanghat": "Chitwan", "narayanghad": "Chitwan",
-    "trishuli": "Trishuli", "trisuli": "Trishuli", "त्रिशूली": "Trishuli", "त्रिशुली": "Trishuli",
-    "kalikot": "Kalikot", "कालीकोट": "Kalikot", "कालिकोट": "Kalikot",
-    "mustang": "Mustang", "मुस्ताङ": "Mustang", "kali gandaki": "Mustang", "lete": "Mustang",
-    "manang": "Manang", "मनाङ": "Manang", "marsyangdi": "Manang", "chame": "Manang",
-    "baglung": "Baglung", "बाग्लुङ": "Baglung", "balewa": "Baglung",
-    "myagdi": "Myagdi", "म्याग्दी": "Myagdi", "parbat": "Parbat", "पर्वत": "Parbat",
-    "banke": "Banke", "बाँके": "Banke", "bardiya": "Bardiya", "बर्दिया": "Bardiya",
-    "surkhet": "Surkhet", "सुर्खेत": "Surkhet", "makwanpur": "Makwanpur", "मकवानपुर": "Makwanpur",
-    "tanahu": "Tanahu", "tanahun": "Tanahu", "तनहुँ": "Tanahu",
-    "pokhara": "Pokhara", "पोखरा": "Pokhara", "kaski": "Kaski", "कास्की": "Kaski",
-    "biratnagar": "Biratnagar", "विराटनगर": "Biratnagar", "विराटनगरका": "Biratnagar", "morang": "Biratnagar", "मोरङ": "Biratnagar",
-    "sankhuwasabha": "Sankhuwasabha", "संखुवासभा": "Sankhuwasabha",
-    "koshi": "Koshi", "कोशी": "Koshi", "karnali": "Karnali", "कर्णाली": "Karnali",
-    "seti": "Seti", "सेती": "Seti", "bagmati": "Bagmati", "बागमती": "Bagmati",
-    "gandaki": "Gandaki", "गण्डकी": "Gandaki", "sudurpaschim": "Sudurpaschim", "सुदूरपश्चिम": "Sudurpaschim",
-    "lumbini": "Lumbini", "लुम्बिनी": "Lumbini", "madhesh": "Madhesh", "मधेश": "Madhesh",
-    "janakpur": "Janakpur", "जनकपुर": "Janakpur", "dhanusha": "Dhanusha",
-    "butwal": "Butwal", "बुटवल": "Butwal", "rupandehi": "Rupandehi",
-    "jhapa": "Jhapa", "झापा": "Jhapa", "sunsari": "Sunsari", "सुनसरी": "Sunsari",
-    "ilam": "Ilam", "इलाम": "Ilam", "taplejung": "Taplejung", "ताप्लेजुङ": "Taplejung",
-    "panchthar": "Panchthar", "bhojpur": "Bhojpur", "dhankuta": "Dhankuta", "terhathum": "Terhathum",
-    "okhaldhunga": "Okhaldhunga", "khotang": "Khotang", "udayapur": "Udayapur",
-    "saptari": "Saptari", "siraha": "Siraha", "mahottari": "Mahottari", "sarlahi": "Sarlahi",
-    "rautahat": "Rautahat", "bara": "Bara", "parsa": "Parsa", "birgunj": "Parsa",
-    "sindhuli": "Sindhuli", "ramechhap": "Ramechhap", "dolakha": "Dolakha", "kavrepalanchok": "Kavre", "kavre": "Kavre",
-    "lamjung": "Lamjung", "syangja": "Syangja", "nawalpur": "Nawalpur", "kapilvastu": "Kapilvastu",
-    "palpa": "Palpa", "gulmi": "Gulmi", "arghakhanchi": "Arghakhanchi", "pyuthan": "Pyuthan",
-    "rolpa": "Rolpa", "dang": "Dang", "dailekh": "Dailekh", "dolpa": "Dolpa",
-    "humla": "Humla", "jumla": "Jumla", "mugu": "Mugu", "salyan": "Salyan",
-    "bajura": "Bajura", "bajhang": "Bajhang", "achham": "Achham", "kailali": "Kailali",
-    "dhangadhi": "Kailali", "kanchanpur": "Kanchanpur", "dadeldhura": "Dadeldhura",
-    "baitadi": "Baitadi", "darchula": "Darchula",
-}
-
 
 @dataclass
 class StructuredClaim:
     claimed_date: datetime | None
     claimed_location: str | None
     claimed_event_category: EventCategory | None
+    date_text: str | None = None
+    period: tuple[date, date] | None = None
+    location_ambiguous: bool = False
+    date_ambiguous: bool = False
 
 
 def _as_utc(value: datetime | None) -> datetime | None:
@@ -163,6 +110,9 @@ def _extract_date(
     if not text or not text.strip():
         return None
 
+    import dateparser
+    from dateparser.search import search_dates
+
     lowered = text.lower()
     period = claimed_period(text,reference_ts)
     if period:
@@ -172,7 +122,9 @@ def _extract_date(
     for term in _RELATIVE_TERMS:
         # Word-boundary match so "know" does not accidentally match "now".
         if re.search(rf"(?<!\w){re.escape(term)}(?!\w)", lowered):
-            if reference_ts is None:
+            if reference_ts is None or (isinstance(reference_ts, datetime) and reference_ts.tzinfo is None):
+                # A relative phrase needs a trustworthy, timezone-aware post-time anchor.
+                # Never substitute the machine clock or an upload/ingestion time.
                 return None
             eng_term = _RELATIVE_TERM_MAP.get(term, term)
             parsed = dateparser.parse(eng_term, settings=_date_settings(reference_ts))
@@ -222,18 +174,6 @@ def _extract_event_category(*texts: str) -> EventCategory | None:
     return None
 
 
-def extract_canonical_locations(text: str | None) -> set[str]:
-    """Extract all recognized canonical Nepal locations from free text (English or Devanagari)."""
-    if not text:
-        return set()
-    lowered = text.lower()
-    found: set[str] = set()
-    for alias, canonical in NEPAL_LOCATION_ALIASES.items():
-        if re.search(rf"(?<!\w){re.escape(alias)}(?!\w)", lowered):
-            found.add(canonical)
-    return found
-
-
 def _extract_location(*texts: str) -> str | None:
     # 1. Explicit English preposition pattern ("in <Place>", "at <Place>")
     for text in texts:
@@ -260,15 +200,30 @@ def extract_claim(
     transcript_text: str,
     post_timestamp: datetime | None,
 ) -> StructuredClaim:
+    # A user-supplied caption is the claim being checked. When it is present, do not
+    # silently replace missing caption facets with OCR/ASR/VLM-derived text: those are
+    # separate observations, and an unextracted caption facet should remain unknown.
+    # OCR/ASR are only used as claim sources when no caption was supplied.
+    if (caption_text or "").strip():
+        context = extract_caption_context(caption_text, post_timestamp)
+        day = None
+        if context.period and context.period[0] == context.period[1]:
+            day = datetime.combine(context.period[0], datetime.min.time(), tzinfo=timezone.utc)
+        return StructuredClaim(
+            claimed_date=day,
+            claimed_location=context.location,
+            claimed_event_category=_extract_event_category(caption_text),
+            date_text=context.date_text,
+            period=context.period,
+            location_ambiguous=context.location_ambiguous,
+            date_ambiguous=context.date_ambiguous,
+        )
     claimed_date = (
-        _extract_date(caption_text, post_timestamp)
-        or _extract_date(ocr_text, post_timestamp)
+        _extract_date(ocr_text, post_timestamp)
         or _extract_date(transcript_text, post_timestamp, search_embedded=False)
     )
     return StructuredClaim(
         claimed_date=claimed_date,
-        claimed_location=_extract_location(caption_text, ocr_text, transcript_text),
-        claimed_event_category=_extract_event_category(
-            caption_text, ocr_text, transcript_text
-        ),
+        claimed_location=_extract_location(ocr_text, transcript_text),
+        claimed_event_category=_extract_event_category(ocr_text, transcript_text),
     )

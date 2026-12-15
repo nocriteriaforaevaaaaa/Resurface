@@ -253,9 +253,9 @@ def download_social_video(
     max_duration: float = 600,
     max_height: int = 720,
     deadline_seconds: float = 120,
-    allowed_platforms: tuple[str, ...] = ("Facebook", "TikTok"),
+    allowed_platforms: tuple[str, ...] = ("Facebook", "TikTok", "YouTube"),
 ) -> DownloadedMedia:
-    """Download one public Facebook/TikTok video with bounded yt-dlp options.
+    """Download one public Facebook/TikTok/YouTube video with bounded yt-dlp options.
 
     The caller owns ``dest_dir`` and must remove it afterwards. No shell is used and the
     submitted URL is re-validated against the provider allowlist before any network I/O.
@@ -434,6 +434,46 @@ def _metadata_fields(info: dict) -> dict:
     }
 
 
+
+
+def fetch_social_metadata(url: str) -> dict:
+    """Fetch public post metadata without downloading media (best effort)."""
+    platform, canonical = identify(url)
+    if platform not in {"Facebook", "TikTok", "YouTube"}:
+        raise AcquisitionError("unsupported_url")
+    import yt_dlp
+
+    opts = {
+        "ignoreconfig": True,
+        "quiet": True,
+        "no_warnings": True,
+        "skip_download": True,
+        "noplaylist": True,
+        "playlist_items": "1",
+        "socket_timeout": 10,
+        "logger": _QuietLogger(),
+        "extract_flat": False,
+    }
+    try:
+        with yt_dlp.YoutubeDL(opts) as ydl:
+            info = ydl.extract_info(canonical, download=False)
+    except Exception as exc:
+        return {"status": "metadata_unavailable", "platform": platform, "canonical_url": canonical, "error_type": type(exc).__name__}
+
+    if not info or info.get("_type") in {"playlist", "multi_video"}:
+        return {"status": "metadata_unavailable", "platform": platform, "canonical_url": canonical}
+
+    fields = _metadata_fields(info)
+    claim = (fields.get("description") or {}).get("value") or ""
+    return {
+        "status": "ok",
+        "platform": platform,
+        "canonical_url": canonical,
+        "claim_text": " ".join(str(claim).split())[:4000],
+        "post_date": (fields.get("published") or {}).get("value"),
+        "publisher": (fields.get("publisher") or {}).get("value"),
+        "title": (fields.get("title") or {}).get("value"),
+    }
 def _download_and_record(
     db: Session,
     source: Source,

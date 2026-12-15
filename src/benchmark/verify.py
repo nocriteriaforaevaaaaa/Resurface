@@ -1,11 +1,12 @@
 """Retrospective evidence lookup and independent partial-footage comparison."""
 
 import json
+import logging
 import shutil
 import subprocess
 import sys
 import tempfile
-from contextlib import closing
+from contextlib import closing, redirect_stdout
 from pathlib import Path
 
 from src.benchmark.catalog import connect, locate_post, observed_references
@@ -20,7 +21,7 @@ from src.benchmark.matching import (
     rank,
 )
 from src.ingestion.downloader import AcquisitionError, download_social_video
-from src.ingestion.social import SOCIAL_DOWNLOAD_DEADLINE_SECONDS, identify, metadata
+from src.ingestion.social import SOCIAL_DOWNLOAD_DEADLINE_SECONDS, UPLOAD_DETECTION_SECONDS, identify, metadata
 
 # Back-compatible dispatch point: existing callers/tests patch
 # ``download_facebook_video``; assess() calls through this name for every
@@ -29,6 +30,61 @@ download_facebook_video = download_social_video
 
 MAX_BYTES = 100 * 1024 * 1024
 MAX_DURATION = 600
+logger = logging.getLogger(__name__)
+
+
+def _run_clip_checks(path, claim, post_date, scratch):
+    if scratch:
+        Path(scratch).mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="upload-detection-", dir=scratch) as folder:
+        try:
+            subprocess.run(
+                [sys.executable, "-m", "src.query.social_clip", folder],
+                input=json.dumps(dict(path=str(path), caption=claim, post_date=post_date)).encode(),
+                stdout=sys.stderr, check=True, timeout=UPLOAD_DETECTION_SECONDS,
+            )
+        except (OSError, ValueError, subprocess.SubprocessError) as exc:
+            logger.warning("URL analysis worker did not finish: %s", exc)
+        # If the second pass failed or timed out, retain any completed upload
+        # detection and let the caller run the independent frame check.
+        def result(name, fallback):
+            try:
+                return json.loads((Path(folder) / name).read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                return fallback
+
+        return result("detection.json", {"status": "unavailable"}), result("archive.json", None)
+
+
+def _screen_caption(frames):
+    from src.features.ocr import read_frame
+
+    lines = []
+    for index in dict.fromkeys(round((len(frames) - 1) * i / 3) for i in range(4)):
+        try:
+            text, confidence = read_frame(frames[index])
+        except (ImportError, OSError, ValueError, RuntimeError) as exc:
+            logger.warning("Caption OCR unavailable: %s", exc)
+            break
+        if text and confidence >= 0.5 and text not in lines:
+            lines.append(text)
+    return " ".join(lines)[:4000]
+
+
+def _archive_check(path, query, detection, claim):
+    from src.benchmark.repository import search
+
+    try:
+        dense, times = dense_frames(path)
+        sampling = "dense"
+    except (OSError, ValueError, subprocess.SubprocessError):
+        if query is None:
+            raise  # The caller retains the original decoded pilot frames.
+        dense, times = list(query.frames), query.times.tolist()
+        sampling = "pilot_fallback"
+    ocr = None if claim else detection.get("ocr") or _screen_caption(dense)
+    archive = search(query, dense_frames=dense, dense_times=times, upload_detection=detection)
+    return dict(archive=archive, ocr=ocr, sampling=sampling, count=len(dense))
 
 
 def _value(field):
@@ -121,6 +177,7 @@ def assess(
     progress=lambda stage: None,
     tab_capture=False,
     scratch=None,
+    caption_autofilled=False,
 ):
     platform, submitted = identify(url)
     temp_dir = None
@@ -185,6 +242,8 @@ def assess(
             if manual and manual["caption"]
             else None
         )
+        if caption.strip() and caption_autofilled:
+            claim_source = "post description from link preview"
 
         path = None
         downloaded = None
@@ -207,7 +266,7 @@ def assess(
                     post_date = published
                     post_date_source = fields["published"]["source"]
             if not claim:
-                description = _value(fields.get("description"))
+                description = (_value(fields.get("description")) or "").strip()
                 if description:
                     claim, claim_source = description, fields["description"]["source"]
 
@@ -240,7 +299,7 @@ def assess(
                     "origin": "existing playable copy already in the repository",
                     "reused_local_copy": True,
                 }
-            elif platform in ("Facebook", "TikTok"):
+            elif platform in ("Facebook", "TikTok", "YouTube"):
                 progress(f"Downloading a temporary playable copy with yt-dlp ({platform})")
                 if scratch:
                     Path(scratch).mkdir(parents=True, exist_ok=True)
@@ -300,6 +359,30 @@ def assess(
                     claim, claim_source = preview["caption"], f"{platform} embed text"
                 # A bare metadata title stays metadata; it is not a claim.
 
+        if uploaded:
+            visual_access = "authorized_tab_capture" if tab_capture else "authorized_supplied_clip"
+            visual_access_note = (
+                "Visual comparison used a user-recorded tab clip; its tie to the linked post is unverified."
+                if tab_capture
+                else "Visual comparison used an authorized supplied clip; its tie to the linked post is unverified."
+            )
+        elif downloaded:
+            visual_access = "downloaded_from_url"
+            visual_access_note = f"Visual comparison used a temporary copy downloaded from the submitted {platform} post."
+        elif path:
+            visual_access = "stored_archive_copy"
+            visual_access_note = "Visual comparison used an existing stored archive copy for the located URL; no new media download was attempted."
+        elif platform == "YouTube":
+            visual_access = "metadata_only"
+            visual_access_note = (
+                "Automatic YouTube acquisition was attempted but no playable video was available, "
+                "so no frames were compared. Attach an authorized copy or use tab capture for a "
+                "visual comparison; a supplied clip's tie to this link remains unverified."
+            )
+        else:
+            visual_access = "metadata_only"
+            visual_access_note = "No playable media was available for visual comparison; only metadata/preview evidence was used."
+
         report = dict(
             platform=platform,
             submitted_url=url,
@@ -310,6 +393,8 @@ def assess(
             acquisition_failure_category=acquisition_failure_category,
             acquisition_detail=acquisition_detail,
             media_tie=media_tie,
+            visual_access=visual_access,
+            visual_access_note=visual_access_note,
             provider_metadata=provider_metadata or None,
             segments=[],
             post_metadata=downloaded_fields or None,
@@ -368,7 +453,14 @@ def assess(
                 footage_identity="not compared",
                 claim_assessment="unknown",
             )
-            if acquisition == "preview_only":
+            if platform == "YouTube":
+                report["reason"] = (
+                    "YouTube link accepted, but automatic acquisition did not provide a playable "
+                    f"video and no frames were compared ({acquisition_failure_category or acquisition}). "
+                    "Attach an authorized video copy or use tab capture for a visual comparison; "
+                    "a supplied clip's tie to this link remains unverified."
+                )
+            elif acquisition == "preview_only":
                 cause = (
                     f" Download failed ({acquisition_failure_category})."
                     if acquisition_failure_category
@@ -415,18 +507,6 @@ def assess(
             return report
         report["decoded_frames"] = len(query.frames)
         report["preview_frame"] = frame_uri(query.frames[0])
-        if tab_capture and not caption.strip():
-            progress("Reading visible text from the shared clip")
-            try:
-                import easyocr
-                from src.config import settings
-                from src.features.ocr import clean_text
-                reader = easyocr.Reader(settings.ocr_languages, gpu=False, download_enabled=False, verbose=False)
-                text = reader.readtext(query.frames[len(query.frames) // 2], detail=0, canvas_size=640)
-                report["tab_text"] = clean_text(" ".join(text))[:1500]
-            except (ImportError, OSError, ValueError, RuntimeError):
-                report["tab_text"] = None
-
         progress("Searching the pilot references and the installed repository index")
         indexed = []
         for reference in refs:
@@ -440,26 +520,29 @@ def assess(
         report["candidate_sources"] = suggestions(coarse_subset(query), cache_key, indexed)
         report["searched_references"] = len(indexed)
 
-        # Dense bounded coverage for the full-index search (the pilot below
-        # stays the explicitly identified 12-frame fallback).
-        try:
-            dense, dense_times = dense_frames(path)
-            sampling = "dense"
-        except (OSError, ValueError, subprocess.SubprocessError):
-            dense, dense_times = list(query.frames), query.times.tolist()
-            sampling = "pilot_fallback"
-        report["decoded_frames"] = max(len(query.frames), len(dense))
+        progress("Checking the clip and comparing time-aligned archive frames")
+        detection, checked = _run_clip_checks(path, claim, post_date, scratch)
+        report["upload_detection"] = detection
+        if checked is None:
+            progress("Checking time-aligned frames against the archive")
+            checked = _archive_check(path, query, detection, claim)
+        dense_count = checked["count"]
+        report["decoded_frames"] = max(len(query.frames), dense_count)
+        if not claim and checked["ocr"]:
+            claim = checked["ocr"]
+            report.update(claim=claim, claim_source="unreviewed on-screen OCR")
+            report.setdefault("machine_observations", {})["ocr"] = claim
+            if tab_capture:
+                report["tab_text"] = claim
 
-        from src.benchmark.repository import search
-
-        archive = search(query, dense_frames=dense, dense_times=dense_times)
+        archive = checked["archive"]
         report["repository_search"] = archive
         report["search_scope"] = {
             "pilot_references": len(indexed),
             "pilot_reference_frames": sum(len(feat.frames) for _, feat in indexed),
             "pilot_fallback": True,
-            "dense_frames": len(dense),
-            "sampling": sampling,
+            "dense_frames": dense_count,
+            "sampling": checked["sampling"],
             "repository_index": archive.get("index_name"),
             "repository_status": archive["status"],
             "repository_keyframes": archive.get("indexed_keyframes", 0),
@@ -482,7 +565,7 @@ def assess(
                 "segment": repository_top.get("segment"),
                 "match_rule": repository_top.get("match_rule"),
                 "via_region": repository_top.get("via_region"),
-                "method": "copy-descriptor + geometric (SIFT, motion-required)",
+                "method": repository_top.get("method", "copy-descriptor + geometric (SIFT, motion-required)"),
             }
             report["segments"] = [
                 {
@@ -610,7 +693,7 @@ def assess(
             report["reason"] = (
                 f"Searched {len(indexed)} pilot references and the installed repository index "
                 f"({archive.get('index_name')}, {archive.get('indexed_keyframes', 0)} keyframes, "
-                f"{len(dense)} sampled query frames); "
+                f"{dense_count} sampled query frames); "
                 "no time-aligned footage match passed the geometric checks." + extra
             )
         else:
@@ -629,15 +712,19 @@ def assess(
             shutil.rmtree(temp_dir, ignore_errors=True)
 
 
+def _encode_json_line(payload):
+    return json.dumps(payload, ensure_ascii=False).encode("utf-8") + b"\n"
+
+
 if __name__ == "__main__":
     payload = json.load(sys.stdin)
+    output = sys.stdout.buffer
 
     def progress(stage):
-        print(json.dumps({"stage": stage}), flush=True)
+        output.write(_encode_json_line({"stage": stage}))
+        output.flush()
 
-    print(
-        json.dumps(
-            {"report": assess(**payload, progress=progress)}, ensure_ascii=False
-        ),
-        flush=True,
-    )
+    with redirect_stdout(sys.stderr):
+        report = assess(**payload, progress=progress)
+    output.write(_encode_json_line({"report": report}))
+    output.flush()

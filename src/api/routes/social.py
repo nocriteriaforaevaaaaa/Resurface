@@ -2,7 +2,9 @@
 
 import asyncio
 import json
+import logging
 import os
+import re
 import shutil
 import signal
 import sys
@@ -14,19 +16,37 @@ from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 
 from src.benchmark.catalog import PRIVATE, ensure_catalog
 from src.config import PROJECT_ROOT
-from src.ingestion.social import SOCIAL_DOWNLOAD_DEADLINE_SECONDS, identify
+from src.ingestion.downloader import fetch_social_metadata
+from src.ingestion.social import SOCIAL_DOWNLOAD_DEADLINE_SECONDS, UPLOAD_DETECTION_SECONDS, identify
 
 router = APIRouter(prefix="/social", tags=["social verification"])
+logger = logging.getLogger(__name__)
 JOBS = PRIVATE / "jobs"
 MAX_BYTES = 100 * 1024 * 1024
+MAX_WORKER_STDERR_BYTES = 16 * 1024
 active = set()
 workers = set()
 TTL = 86400
 ANALYSIS_DEADLINE_SECONDS = 180
 
 
+async def _read_stderr_tail(stream):
+    tail = bytearray()
+    while chunk := await stream.read(4096):
+        tail.extend(chunk)
+        if len(tail) > MAX_WORKER_STDERR_BYTES:
+            del tail[:-MAX_WORKER_STDERR_BYTES]
+    return tail.decode("utf-8", errors="replace")
+
+
+def _redact_urls(text):
+    return re.sub(r"https?://\S+", "[URL redacted]", text)
+
+
 def save(folder, payload):
-    with tempfile.NamedTemporaryFile(mode="w", dir=folder, delete=False) as tmp:
+    with tempfile.NamedTemporaryFile(
+        mode="w", encoding="utf-8", dir=folder, delete=False
+    ) as tmp:
         json.dump(payload, tmp, ensure_ascii=False)
     os.replace(tmp.name, folder / "status.json")
 
@@ -34,6 +54,8 @@ def save(folder, payload):
 async def run(folder, payload):
     proc = None
     report = None
+    stderr_task = None
+    failure = None
     try:
         await asyncio.to_thread(ensure_catalog)
         proc = await asyncio.create_subprocess_exec(
@@ -43,14 +65,15 @@ async def run(folder, payload):
             cwd=PROJECT_ROOT,
             stdin=asyncio.subprocess.PIPE,
             stdout=asyncio.subprocess.PIPE,
-            stderr=asyncio.subprocess.DEVNULL,
+            stderr=asyncio.subprocess.PIPE,
             start_new_session=True,
             limit=1_000_000,
         )
+        stderr_task = asyncio.create_task(_read_stderr_tail(proc.stderr))
         proc.stdin.write(json.dumps(payload).encode())
         await proc.stdin.drain()
         proc.stdin.close()
-        deadline = ANALYSIS_DEADLINE_SECONDS
+        deadline = ANALYSIS_DEADLINE_SECONDS + UPLOAD_DETECTION_SECONDS
         if not payload.get("uploaded"):
             deadline += SOCIAL_DOWNLOAD_DEADLINE_SECONDS
         async with asyncio.timeout(deadline):
@@ -60,10 +83,12 @@ async def run(folder, payload):
                     report = msg["report"]
                 else:
                     save(folder, {"status": "processing", **msg})
-            if await proc.wait() != 0 or report is None:
+            exit_code = await proc.wait()
+            if exit_code != 0 or report is None:
                 raise ValueError("Unable to decode or process the submitted media")
             save(folder, {"status": "complete", "report": report})
     except (OSError, ValueError, TimeoutError, RuntimeError) as exc:
+        failure = exc
         save(
             folder,
             {
@@ -80,6 +105,16 @@ async def run(folder, payload):
             except ProcessLookupError:
                 pass
             await proc.wait()
+        stderr_tail = _redact_urls(await stderr_task) if stderr_task else "<empty>"
+        if failure:
+            logger.error(
+                "Social verification worker failed: query_id=%s error_type=%s "
+                "exit_code=%s stderr_tail=%s",
+                folder.name,
+                type(failure).__name__ if failure else "unknown",
+                proc.returncode if proc else None,
+                stderr_tail or "<empty>",
+            )
         (folder / "clip").unlink(missing_ok=True)
         (folder / "tab-clip.mkv").unlink(missing_ok=True)
         # The worker removes its own scratch folder. This is the backstop when the
@@ -91,6 +126,7 @@ async def run(folder, payload):
 async def submit(
     url: str = Form(..., max_length=2048),
     caption: str = Form("", max_length=4000),
+    caption_autofilled: bool = Form(False),
     video: UploadFile | None = File(None),
     tab_capture: bool = Form(False),
 ):
@@ -126,6 +162,7 @@ async def submit(
                 dict(
                     url=url,
                     caption=caption,
+                    caption_autofilled=caption_autofilled,
                     uploaded=str(folder / "clip") if video else None,
                     tab_capture=tab_capture,
                     scratch=str(folder / "scratch"),
@@ -142,12 +179,21 @@ async def submit(
     return {"query_id": str(key), "status": "queued"}
 
 
+@router.get("/metadata")
+def social_metadata(url: str):
+    """Best-effort metadata for claim autofill (no media download)."""
+    try:
+        return fetch_social_metadata(url.strip())
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
 @router.get("/queries/{key}")
 def status(key: uuid.UUID):
     path = JOBS / str(key) / "status.json"
     if not path.is_file() or time.time() - path.stat().st_mtime > TTL:
         raise HTTPException(404, "Unknown or expired check")
-    payload = json.loads(path.read_text())
+    payload = json.loads(path.read_text(encoding="utf-8"))
     if (
         payload["status"] in {"queued", "processing"}
         and time.time() - path.stat().st_mtime > 210

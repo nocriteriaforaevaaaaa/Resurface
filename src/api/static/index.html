@@ -1147,6 +1147,7 @@
     .check-body summary { font-weight: 650; }
     .check-body details[open] > summary { margin-bottom: 10px; }
     .check-body blockquote { margin: 8px 0; padding-left: 12px; border-left: 2px solid #bccbc3; line-height: 1.6; }
+    .proof-grid video { width: 100%; max-height: 340px; background: #141a18; }
     .proof-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
     .check-body figure { margin: 8px 0; }
     .check-body figure img { width: 100%; height: auto; max-height: 340px; object-fit: contain; display: block; background: #eef0ed; border-radius: 5px; }
@@ -1154,13 +1155,28 @@
     .reference-list { margin: 0; padding-left: 20px; }
     .reference-list li { padding: 5px 0; }
     .reference-list small { display: block; color: #58625e; }
-    .check-body iframe { width: min(100%, 420px); aspect-ratio: 3/4; border: 0; display: block; }
+    .proof-grid .matched-video-frame { width: 100%; }
     .archive-connection { font-size: 12px; margin: 14px 0; color: var(--muted); display: flex; align-items: center; gap: 7px; }
+    .result-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0 0 18px; }
+    .compact-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+    .result-summary-card { border: 1px solid var(--border); border-radius: 6px; background: #fbfaf8; padding: 14px; min-width: 0; }
+    .result-summary-card > span { display: block; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+    .result-summary-card > strong { display: block; font-size: 15px; line-height: 1.35; color: var(--text); }
+    .result-summary-card > p { color: var(--muted); font-size: 13px; line-height: 1.5; margin: 6px 0 0; }
+    .result-summary > .diag-section { grid-column: 1 / -1; }
+    .result-evidence-list { margin: 8px 0 0; padding-left: 18px; color: var(--muted); font-size: 13px; line-height: 1.55; }
+    .result-evidence-list li + li { margin-top: 3px; }
+    .score-note { color: var(--muted); font-size: 12px; line-height: 1.5; margin: 0; }
+    .match-times { border: 1px solid var(--border); border-radius: 6px; background: #fbfaf8; padding: 14px 16px; }
+    .match-times h3 { margin: 0 0 8px; font-size: 14px; }
+    .match-times p { color: var(--muted); font-size: 13px; line-height: 1.55; margin: 4px 0; }
+    .match-times strong { color: var(--text); }
     @media (max-width: 600px) {
       body { padding: 0 14px 32px; }
       .site-nav { gap: 8px 14px; }
       .site-nav .brand { flex-basis: 100%; }
-      .link-row, .proof-grid, .dates-box { grid-template-columns: minmax(0, 1fr); }
+      .link-row, .proof-grid, .dates-box, .result-summary { grid-template-columns: minmax(0, 1fr); }
       .link-row button { justify-self: stretch; }
       .finding { gap: 10px; }
       .verdict-mark { width: 36px; height: 36px; font-size: 19px; }
@@ -1187,15 +1203,16 @@
             <input id="social-url" type="url" required maxlength="2048" placeholder="Paste a Facebook, TikTok or YouTube link">
             <button id="social-submit" type="submit">Check link</button>
           </div>
+          <p id="youtube-access-note" class="muted" hidden style="margin:8px 0 0;font-size:13px;line-height:1.5;">YouTube link: we’ll try to acquire the video from the link for visual comparison. If acquisition fails, attach a copy you have permission to share, or use tab capture after submitting; a supplied clip’s tie to the linked post is unverified.</p>
         </div>
         <details id="social-evidence"><summary>Add a caption or video copy (optional)</summary>
-          <label class="field"><span>Claim to check</span><textarea maxlength="4000" id="social-caption" placeholder="Exact wording of the post"></textarea></label>
+          <label class="field"><span>Claim to check</span><textarea maxlength="4000" id="social-caption" placeholder="Exact wording of the post"></textarea><p id="social-caption-note" class="muted" style="margin:6px 0 0;font-size:12px;">Auto-fills from the link (YouTube/Facebook/TikTok) when available. You can edit it.</p></label>
           <label class="field"><span>Authorized copy · up to 100 MiB</span><input id="social-file" type="file" accept="video/*"></label>
         </details>
       </form>
       <p id="social-status" role="status" aria-live="polite"></p>
       <div id="social-capture" hidden>
-        <p>Open the Reel in a separate browser tab and start playback. If you have permission to share the footage, select that tab to compare 12 seconds of video. Audio is excluded.</p>
+        <p>Open the video in a separate browser tab and start playback. If you have permission to share the footage, select that tab to compare 12 seconds of video. Audio is excluded.</p>
         <button type="button" id="record-tab">Compare a playing tab</button>
       </div>
       <details class="file-check"><summary>Upload a video without a link</summary>
@@ -1237,54 +1254,59 @@
         <p class="result-sub" id="result-sub">—</p>
       </div>
       <div class="result-body">
-        <div class="confidence">
-          <div class="confidence-row"><span>Retrieval score</span><strong id="confidence">—</strong></div>
-          <div class="bar"><i id="confidence-bar"></i></div>
-        </div>
+        <div id="result-summary" class="result-summary compact-summary" aria-label="Direct-upload evidence summary"></div>
 
-        <div class="evidence-grid">
-          <div class="evidence"><span>Original source</span><strong id="source-name">—</strong></div>
-          <div class="evidence"><span>Date</span><strong id="published">—</strong></div>
-          <div class="evidence"><span>Original video</span><a id="source-link" target="_blank" rel="noreferrer">—</a></div>
-        </div>
+        <ul class="warnings hidden" id="result-caveats"></ul>
 
+        <div id="direct-media" class="proof-grid"></div>
+        <div id="result-match-times" class="match-times" hidden></div>
+        <div id="result-dates" class="match-times" hidden></div>
         <div id="original-location-slot"></div>
         <p id="original-location-error" class="original-location-error" role="status" hidden></p>
 
-        <ul class="warnings hidden" id="warnings"></ul>
-
         <details class="advanced-details" id="advanced-details">
           <summary>See why</summary>
-          <div class="explanation" id="explanation">—</div>
           <div class="diag-section" id="diag-section">
-            <h3 class="diag-title">Compare the videos</h3>
+            <h3 class="diag-title">Extracted video evidence</h3>
+            <p id="direct-preview-note" class="source-note"></p>
             <div class="compare-grid" id="compare-grid"></div>
+            <div id="direct-context" class="result-summary"></div>
+            <details id="direct-technical"><summary>Additional checks and other candidates</summary>
+              <div class="confidence">
+                <div class="confidence-row"><span>Direct-upload decision score</span><strong id="confidence">—</strong></div>
+                <div class="bar"><i id="confidence-bar"></i></div>
+                <p class="score-note">This is the native final reranking score from the direct-upload pipeline. It is not a probability, and it is not comparable with URL-check conclusions.</p>
+              </div>
 
-            <h3 class="diag-title">Why we reached this result</h3>
-            <ul class="reasoning-list" id="reasoning-list"></ul>
+              <div class="explanation" id="explanation">—</div>
+              <ul class="warnings hidden" id="warnings"></ul>
+              <div id="direct-checks"></div>
+              <h3 class="diag-title">Why we reached this result</h3>
+              <ul class="reasoning-list" id="reasoning-list"></ul>
 
-            <h3 class="diag-title">Additional checks</h3>
-            <div class="diag-grid" id="diag-grid"></div>
+              <h3 class="diag-title">Additional checks</h3>
+              <div class="diag-grid" id="diag-grid"></div>
 
-            <h3 class="diag-title">Other possible matches</h3>
-            <div class="table-wrap">
-              <table class="rank-table">
-                <thead>
-                  <tr>
-                    <th>Rank</th>
-                    <th>Candidate Video &amp; Source</th>
-                    <th>Final Score</th>
-                    <th>Visual</th>
-                    <th>pHash (Hits)</th>
-                    <th>Transcript</th>
-                    <th>OCR</th>
-                    <th>Metadata</th>
-                    <th>Temporal</th>
-                  </tr>
-                </thead>
-                <tbody id="rank-tbody"></tbody>
-              </table>
-            </div>
+              <h3 class="diag-title">Other possible matches</h3>
+              <div class="table-wrap">
+                <table class="rank-table">
+                  <thead>
+                    <tr>
+                      <th>Rank</th>
+                      <th>Candidate Video &amp; Source</th>
+                      <th>Final Score</th>
+                      <th>Visual</th>
+                      <th>pHash (Hits)</th>
+                      <th>Transcript</th>
+                      <th>OCR</th>
+                      <th>Metadata</th>
+                      <th>Temporal</th>
+                    </tr>
+                  </thead>
+                  <tbody id="rank-tbody"></tbody>
+                </table>
+              </div>
+            </details>
           </div>
         </details>
 
@@ -1312,6 +1334,7 @@
     const resultBox = $("result");
     let selectedFile = null;
     let pollTimer = null;
+    let activeSubmission = 0;
     let startedAt = null;
     const originalLocationRenderTokens = new WeakMap();
 
@@ -1328,21 +1351,21 @@
     const DECISIONS = {
       old_video_reposted_as_recent: {
         cls: "fake",
-        kicker: "Earlier match found",
-        title: "This video appeared earlier",
-        sub: "We found this clip in our archive with an older date or context.",
+        kicker: "! · Direct-upload result",
+        title: "Earlier footage found; caption context conflicts",
+        sub: "The direct-upload pipeline matched earlier footage and found the submitted claim inconsistent with the archive context.",
       },
       recent_or_correctly_contextualised: {
         cls: "real",
-        kicker: "No earlier match found",
-        title: "No older video found",
-        sub: "We didn't find an earlier match in our archive. This doesn't confirm the claim.",
+        kicker: "✓ · Direct-upload result",
+        title: "Archive context matches the claim",
+        sub: "The direct-upload pipeline's native conclusion is that the matched archive context is consistent with the submitted claim.",
       },
       insufficient_evidence: {
         cls: "unknown",
-        kicker: "Not enough information",
-        title: "We couldn't verify this video",
-        sub: "We couldn't find a confident match. It may still be older footage.",
+        kicker: "? · Direct-upload result",
+        title: "No verified archive match established",
+        sub: "This does not prove the video is new and does not prove the caption is true.",
       },
     };
 
@@ -1393,6 +1416,8 @@
     }
 
     function resetResult() {
+      releaseLocalPreview();
+      $("direct-media").replaceChildren();
       resultBox.classList.add("hidden");
       resultBox.className = "result hidden";
       const locationSlot = $("original-location-slot");
@@ -1402,6 +1427,11 @@
       );
       locationSlot.replaceChildren();
       $("original-location-error").hidden = true;
+      $("result-summary").replaceChildren();
+      $("result-dates").replaceChildren();
+      $("result-dates").hidden = true;
+      $("result-match-times").replaceChildren();
+      $("result-match-times").hidden = true;
     }
 
     function formatDate(value) {
@@ -1414,7 +1444,7 @@
     function safeExternalVideoUrl(value) {
       try {
         const url = new URL(value);
-        return ["https:", "http:"].includes(url.protocol) ? url.href : null;
+        return !url.username && !url.password && ["https:", "http:"].includes(url.protocol) ? url.href : null;
       } catch {
         return null;
       }
@@ -1425,39 +1455,51 @@
       if (!safeUrl) return null;
       const url = new URL(safeUrl);
       const host = url.hostname.toLowerCase().replace(/^www\./, "");
+      if (url.protocol !== "https:" || url.port) return null;
+      const parts = url.pathname.split("/").filter(Boolean);
       let id = null;
       if (host === "youtu.be") {
-        id = url.pathname.split("/").filter(Boolean)[0];
+        if (parts.length === 1) id = parts[0];
       } else if (["youtube.com", "m.youtube.com", "music.youtube.com"].includes(host)) {
-        id = url.searchParams.get("v");
-        if (!id) {
-          const parts = url.pathname.split("/").filter(Boolean);
+        if (url.pathname === "/watch") id = url.searchParams.get("v");
+        else if (parts.length === 2) {
           if (["embed", "shorts", "live"].includes(parts[0])) id = parts[1];
         }
       }
       return id && /^[A-Za-z0-9_-]{11}$/.test(id) ? id : null;
     }
 
-    function createMatchedVideoCard({ videoUrl, title, channel, date }) {
+    function createVideoCard({ videoUrl, title, channel, label, linkLabel }) {
       const safeUrl = safeExternalVideoUrl(videoUrl);
-      if (!safeUrl) return null;
-
       const card = document.createElement("aside");
       card.className = "matched-video-card";
       const heading = document.createElement("h4");
       heading.className = "matched-video-heading";
-      heading.textContent = "Matched original video";
+      heading.textContent = label;
       card.append(heading);
 
       const videoId = youtubeVideoId(safeUrl);
+      const url = safeUrl ? new URL(safeUrl) : null;
+      let embed;
       if (videoId) {
+        embed = new URL("https://www.youtube-nocookie.com/embed/" + videoId);
+      } else if (url?.protocol === "https:" && !url.port &&
+          ["facebook.com", "www.facebook.com", "m.facebook.com"].includes(url.hostname) &&
+          (/^\/(?:reel|(?:[\w.-]+\/)?videos)\/\d+\/?$/.test(url.pathname) ||
+           (url.pathname.replace(/\/$/, "") === "/watch" && /^\d+$/.test(url.searchParams.get("v") || "")))) {
+        embed = new URL("https://www.facebook.com/plugins/video.php");
+        embed.searchParams.set("href", url.href);
+        embed.searchParams.set("autoplay", "false");
+      }
+      if (embed) {
         const play = document.createElement("button");
         play.className = "matched-video-play";
         play.type = "button";
-        play.setAttribute("aria-label", `Play matched original video: ${title || "YouTube video"}`);
+        play.setAttribute("aria-label", `Load player for ${label}`);
         const thumbnail = document.createElement("img");
         thumbnail.className = "matched-video-thumbnail";
-        thumbnail.src = `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`;
+        thumbnail.hidden = !videoId;
+        if (videoId) thumbnail.src = `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`;
         thumbnail.alt = "";
         thumbnail.loading = "lazy";
         thumbnail.decoding = "async";
@@ -1465,7 +1507,7 @@
         const fallback = document.createElement("span");
         fallback.className = "matched-video-thumbnail-fallback";
         fallback.textContent = "Video preview";
-        fallback.hidden = true;
+        fallback.hidden = Boolean(videoId);
         thumbnail.addEventListener("error", () => {
           thumbnail.hidden = true;
           fallback.hidden = false;
@@ -1478,9 +1520,9 @@
         play.addEventListener("click", () => {
           const frame = document.createElement("iframe");
           frame.className = "matched-video-frame";
-          frame.title = `Matched original video: ${title || "YouTube video"}`;
-          frame.src = `https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1&rel=0`;
-          frame.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture";
+          frame.title = title ? `${label} · ${title}` : label;
+          frame.src = embed.href;
+          frame.allow = "encrypted-media; picture-in-picture";
           frame.referrerPolicy = "strict-origin-when-cross-origin";
           frame.allowFullscreen = true;
           play.replaceWith(frame);
@@ -1495,33 +1537,76 @@
 
       const videoTitle = document.createElement("p");
       videoTitle.className = "matched-video-title";
-      videoTitle.textContent = title || "Matched original video";
-      card.append(videoTitle);
-      if (channel || date) {
+      videoTitle.textContent = title || "";
+      if (title) card.append(videoTitle);
+      if (channel) {
         const meta = document.createElement("p");
         meta.className = "matched-video-meta";
-        meta.textContent = [channel, date ? formatDate(date) : null].filter(Boolean).join(" · ");
+        meta.textContent = channel;
         card.append(meta);
       }
+      if (!safeUrl) return card;
       const source = document.createElement("a");
       source.className = "matched-video-source";
       source.href = safeUrl;
       source.target = "_blank";
       source.rel = "noopener noreferrer";
-      source.textContent = videoId ? "Open on YouTube" : "Open source video";
+      source.textContent = linkLabel;
       card.append(source);
       return card;
+    }
+
+    let localPreviewUrl;
+    function releaseLocalPreview() {
+      if (localPreviewUrl) URL.revokeObjectURL(localPreviewUrl);
+      localPreviewUrl = null;
+    }
+
+    function createLocalVideoCard(file, label) {
+      const card = createVideoCard({ label });
+      const fallback = card.querySelector(".matched-video-link-card");
+      fallback.textContent = "The submitted file is unavailable in this browser.";
+      if (!file) return card;
+      const video = document.createElement("video");
+      video.controls = true;
+      video.preload = "metadata";
+      video.setAttribute("aria-label", label);
+      localPreviewUrl = URL.createObjectURL(file);
+      video.src = localPreviewUrl;
+      video.addEventListener("error", () => {
+        if (localPreviewUrl === video.src) releaseLocalPreview();
+        fallback.textContent = "This browser could not play the submitted file.";
+        video.replaceWith(fallback);
+      }, { once: true });
+      fallback.replaceWith(video);
+      return card;
+    }
+
+    function formatDistrictProvinceLabel(districts) {
+      const byProvince = new Map();
+      (districts || []).forEach((district) => {
+        if (!district?.name) return;
+        const province = district.province || "Unknown";
+        if (!byProvince.has(province)) byProvince.set(province, []);
+        const names = byProvince.get(province);
+        if (!names.includes(district.name)) names.push(district.name);
+      });
+      return Array.from(byProvince.entries())
+        .map(([province, names]) => `${names.join(", ")} · ${String(province).endsWith("Province") ? province : `${province} Province`}`)
+        .join(" · ");
     }
 
     async function appendOriginalEventLocation(host, {
       locationText,
       title,
       date,
-      videoUrl,
-      channel,
       allowed,
       replaceContents = true,
-      errorTarget = null
+      errorTarget = null,
+      evidenceNote = "Detected from matched evidence.",
+      dateLabel = "Archive publication date",
+      headingText = "Original event location",
+      unavailableNote = null
     }) {
       const token = (originalLocationRenderTokens.get(host) || 0) + 1;
       originalLocationRenderTokens.set(host, token);
@@ -1534,7 +1619,17 @@
 
       try {
         const resolution = await window.DisasterMap.resolveDistricts(locationText);
-        if (token !== originalLocationRenderTokens.get(host) || !resolution?.districts?.length) return;
+        if (token !== originalLocationRenderTokens.get(host)) return;
+        if (!resolution?.districts?.length) {
+          if (unavailableNote) {
+            const note = document.createElement("p");
+            note.className = "original-location-error";
+            note.setAttribute("role", "status");
+            note.textContent = unavailableNote;
+            host.append(note);
+          }
+          return;
+        }
 
         const assets = await window.DisasterMap.loadAssets();
         if (token !== originalLocationRenderTokens.get(host)) return;
@@ -1548,19 +1643,17 @@
         const section = document.createElement("section");
         section.className = "original-event-location";
         const heading = document.createElement("h3");
-        heading.textContent = "Original event location";
+        heading.textContent = headingText;
         const caption = document.createElement("p");
         caption.className = "original-location-caption";
-        caption.textContent = "Detected from matched evidence.";
+        caption.textContent = evidenceNote;
         section.append(heading, caption);
 
         const details = document.createElement("div");
         details.className = "original-location-details";
         const locationLabel = document.createElement("p");
         locationLabel.className = "original-location-districts";
-        locationLabel.textContent = districts
-          .map((district) => `${district.name}, ${district.province} Province`)
-          .join(" · ");
+        locationLabel.textContent = formatDistrictProvinceLabel(districts);
         details.append(locationLabel);
 
         let confidenceNote = null;
@@ -1580,15 +1673,13 @@
         if (date) {
           const originalDate = document.createElement("p");
           originalDate.className = "original-location-meta";
-          originalDate.textContent = `Original date · ${formatDate(date)}`;
+          originalDate.textContent = `${dateLabel} · ${formatDate(date)}`;
           details.append(originalDate);
         }
 
         const districtNames = districts.map((district) => district.name);
-        const videoCard = createMatchedVideoCard({ videoUrl, title, channel, date });
         const layout = document.createElement("div");
         layout.className = "original-location-content";
-        if (videoCard) layout.classList.add("has-video");
 
         const visual = window.DisasterMap.createLocator(assets, {
           districtNames,
@@ -1596,12 +1687,9 @@
         });
         const screenReaderDescription = document.createElement("p");
         screenReaderDescription.className = "sr-only";
-        screenReaderDescription.textContent = `The map highlights ${districts.map((district) =>
-          `${district.name}, ${district.province} Province`
-        ).join("; ")}.`;
+        screenReaderDescription.textContent = `The map highlights ${formatDistrictProvinceLabel(districts)}.`;
         visual.prepend(screenReaderDescription);
         layout.append(visual);
-        if (videoCard) layout.append(videoCard);
         section.append(details);
         if (confidenceNote) section.append(confidenceNote);
         section.append(layout);
@@ -1629,55 +1717,412 @@
       }
     }
 
-    function renderReport(report) {
+    function formatClipTime(seconds) {
+      const value = Number(seconds);
+      if (!Number.isFinite(value)) return "";
+      const total = Math.max(0, Math.floor(value));
+      return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
+    }
+
+    function directMatchTiming(report) {
+      if (!report?.matched_video_id) return { kind: "none", points: [], basis: "" };
+      const finite = (value) => {
+        if (value == null || value === "") return null;
+        const number = Number(value);
+        return Number.isFinite(number) ? number : null;
+      };
+      const validRange = (range) => {
+        if (!range) return null;
+        const qStart = finite(range.query_start_s ?? range.query?.[0]);
+        const qEnd = finite(range.query_end_s ?? range.query?.[1]);
+        const aStart = finite(range.archive_start_s ?? range.archive?.[0]);
+        const aEnd = finite(range.archive_end_s ?? range.archive?.[1]);
+        if ([qStart, qEnd, aStart, aEnd].some((value) => value === null)) return null;
+        if (qEnd < qStart || aEnd < aStart) return null;
+        return { query: [qStart, qEnd], archive: [aStart, aEnd], basis: range.basis || "" };
+      };
+      const collectPoints = (rawPoints, source) => (rawPoints || [])
+        .map((point) => {
+          if (Array.isArray(point)) return { queryTs: finite(point[0]), archiveTs: finite(point[1]), source };
+          return {
+            queryTs: finite(point?.query_ts),
+            archiveTs: finite(point?.archive_ts ?? point?.candidate_ts),
+            source: point?.source || source,
+          };
+        })
+        .filter((point) => point.queryTs !== null && point.archiveTs !== null)
+        .sort((a, b) => a.queryTs - b.queryTs || a.archiveTs - b.archiveTs);
+
+      const timing = report.timing;
+      if (timing) {
+        const span = validRange(timing.span);
+        if (span && (timing.span?.aligned_frames === undefined || Number(timing.span.aligned_frames) >= 2)) {
+          return {
+            kind: "span",
+            ...span,
+            basis: "Copy-descriptor temporal alignment already computed by the direct-upload pipeline.",
+            points: collectPoints(timing.points),
+          };
+        }
+        const pairRange = validRange(timing.pair_range);
+        if (pairRange) {
+          return {
+            kind: "pair_range",
+            ...pairRange,
+            basis: "Range covered by geometrically verified frame pairs; not claimed as a continuous span.",
+            points: collectPoints(timing.points),
+          };
+        }
+        const points = collectPoints(timing.points);
+        if (points.length) {
+          return { kind: "points", points, basis: "Matched frame points already computed by the direct-upload pipeline; not a continuous span." };
+        }
+        return { kind: "none", points: [], basis: "" };
+      }
+
+      // Backwards-compatible path for reports saved before the timing block existed.
+      const copy = report.copy_evidence || report.copy || {};
+      const geometric = report.geometric || {};
+      const copyAccepted = copy.score !== undefined && copy.threshold !== undefined
+        && Number(copy.score) >= Number(copy.threshold)
+        && (!copy.needs_geometric_confirmation || geometric.verified);
+      const segment = copy.aligned_segment;
+      if (copyAccepted && segment) {
+        const span = validRange({
+          query_start_s: segment.q_start,
+          query_end_s: segment.q_end,
+          archive_start_s: segment.c_start,
+          archive_end_s: segment.c_end,
+        });
+        if (span && (segment.n === undefined || Number(segment.n) >= 2)) {
+          return {
+            kind: "span",
+            ...span,
+            basis: "Copy-descriptor temporal alignment already computed by the direct-upload pipeline.",
+            points: collectPoints(copy.matched_points, "copy_descriptor"),
+          };
+        }
+      }
+      const geoPoints = geometric.verified ? collectPoints(geometric.passed_pairs, "geometric") : [];
+      if (geoPoints.length >= 2) {
+        return {
+          kind: "pair_range",
+          query: [Math.min(...geoPoints.map((point) => point.queryTs)), Math.max(...geoPoints.map((point) => point.queryTs))],
+          archive: [Math.min(...geoPoints.map((point) => point.archiveTs)), Math.max(...geoPoints.map((point) => point.archiveTs))],
+          basis: "Range covered by geometrically verified frame pairs; not claimed as a continuous span.",
+          points: geoPoints,
+        };
+      }
+      const copyPoints = copyAccepted ? collectPoints(copy.matched_points, "copy_descriptor") : [];
+      const points = [...geoPoints, ...copyPoints.filter((point) => !geoPoints.some((geo) => geo.queryTs === point.queryTs && geo.archiveTs === point.archiveTs))]
+        .sort((a, b) => a.queryTs - b.queryTs || a.archiveTs - b.archiveTs);
+      if (points.length) {
+        return { kind: "points", points, basis: "Matched frame points already computed by the direct-upload pipeline; not a continuous span." };
+      }
+      return { kind: "none", points: [], basis: "" };
+    }
+
+    function summaryCard(label, value, detail) {
+      const card = document.createElement("div");
+      card.className = "result-summary-card";
+      const heading = document.createElement("span");
+      heading.textContent = label;
+      const strong = document.createElement("strong");
+      strong.textContent = value;
+      card.append(heading, strong);
+      if (detail) {
+        const paragraph = document.createElement("p");
+        paragraph.textContent = detail;
+        card.append(paragraph);
+      }
+      return card;
+    }
+
+    function bulletList(title, items) {
+      const wrapper = document.createElement("div");
+      const heading = document.createElement("h3");
+      heading.className = "diag-title";
+      heading.textContent = title;
+      const list = document.createElement("ul");
+      list.className = "result-evidence-list";
+      (items.length ? items : ["None recorded."]).forEach((item) => {
+        const li = document.createElement("li");
+        li.textContent = item;
+        list.append(li);
+      });
+      wrapper.append(heading, list);
+      return wrapper;
+    }
+
+    function keyValueBox(title, rows, emptyText) {
+      const box = document.createElement("div");
+      const heading = document.createElement("h3");
+      heading.textContent = title;
+      box.append(heading);
+      if (!rows.length) {
+        const paragraph = document.createElement("p");
+        paragraph.textContent = emptyText;
+        box.append(paragraph);
+        return box;
+      }
+      rows.forEach(([label, value]) => {
+        const paragraph = document.createElement("p");
+        const strong = document.createElement("strong");
+        strong.textContent = `${label}: `;
+        paragraph.append(strong, document.createTextNode(value));
+        box.append(paragraph);
+      });
+      return box;
+    }
+
+    function renderDirectSummary(report) {
+      const diagnostics = report.diagnostics || {};
+      const forensics = report.forensics || {};
+      const entailment = forensics.entailment || {};
+      const candidates = Array.isArray(report.candidates) ? report.candidates : [];
+      const matched = Boolean(report.matched_video_id);
+      const matchedCandidate = matched
+        ? candidates.find((candidate) => candidate.video_id === report.matched_video_id)
+        : null;
+      const warnings = Array.isArray(report.warnings) ? report.warnings : [];
+      const unavailableBasis = warnings.some((warning) => warning.includes("visual_only_candidate_rejected"));
+
+      const footageDetail = matched
+        ? [report.matched_source_name, diagnostics.matched_source_name].find(Boolean) || "A verified archive match is recorded in this report."
+        : unavailableBasis
+          ? "A similar candidate was found, but it was not accepted as the same footage."
+          : candidates.length
+            ? "The closest candidate below is for comparison only; it was not accepted as the same footage."
+            : "No archive candidate was returned by this pipeline.";
+      const conflictText = Array.isArray(entailment.conflict_dimensions) && entailment.conflict_dimensions.length
+        ? entailment.conflict_dimensions.map((item) => String(item).replaceAll("_", " ")).join(", ")
+        : "";
+      const assessment = report.claim_assessment || null;
+      const facetList = assessment ? ["location", "date", "event"]
+        .map((name) => ({ name, ...(assessment[name] || {}) }))
+        .filter((facet) => facet.status && facet.status !== "not_claimed") : [];
+      const unknownFacets = facetList.filter((facet) => facet.status === "unknown");
+      const facetText = facetList.map((facet) => {
+        if (facet.name === "location") {
+          return `${facet.name}: ${facet.status} (claimed ${facet.claimed_location || "—"} vs archive ${facet.reference_location || "not documented"}, ${facet.reference_source || "unknown source"})`;
+        }
+        return `${facet.name}: ${facet.status}`;
+      }).join("; ");
+      const captionValue = report.label === "old_video_reposted_as_recent"
+        ? "Conflicts with archived context"
+        : report.label === "recent_or_correctly_contextualised"
+          ? (assessment
+            ? (facetList.length && unknownFacets.length
+              ? "Not fully established"
+              : facetList.length
+                ? "Consistent with archived context"
+                : "No caption context extracted")
+            : "Consistent with archived context")
+          : "Not established";
+      const captionDetail = report.label === "old_video_reposted_as_recent"
+        ? (facetText ? `Native context assessment — ${facetText}.` : conflictText ? `Native context conflict: ${conflictText}.` : "Use the pipeline explanation below for the native basis.")
+        : report.label === "recent_or_correctly_contextualised"
+          ? (facetText ? `Per-facet result — ${facetText}. A footage match alone does not prove the caption.` : "This is the direct-upload pipeline's native context conclusion.")
+          : "No verified match/context relationship was established. This is not proof that the caption is true.";
+
+      const host = $("result-summary");
+      host.replaceChildren(
+        summaryCard("Footage identity", matched ? "Matched archive footage" : "No verified footage match"),
+        summaryCard("Caption / context", captionValue),
+      );
+      $("direct-context").replaceChildren(
+        summaryCard("Footage identity", matched ? "Matched archive footage" : "No verified footage match", footageDetail),
+        summaryCard("Caption / context", captionValue, captionDetail),
+        summaryCard("Published fact-check", "Not checked in this flow", "Direct uploads do not run the URL catalog lookup, so no published fact-check verdict is inherited or shown."),
+      );
+
+      const evidence = [];
+      const geometric = report.geometric || {};
+      if (geometric.verified) {
+        evidence.push(`Geometric same-footage check passed: ${geometric.inliers ?? "—"} inliers across ${geometric.pairs_passed ?? 0}/${geometric.pairs_tried ?? 0} frame pairs.`);
+      }
+      const copy = report.copy_evidence || report.copy || {};
+      const copyAccepted = copy.score !== undefined && copy.threshold !== undefined
+        && Number(copy.score) >= Number(copy.threshold)
+        && (!copy.needs_geometric_confirmation || geometric.verified);
+      if (copyAccepted) {
+        evidence.push(`Copy descriptor (${copy.descriptor || "copy detector"}) score ${Number(copy.score).toFixed(3)} reached its pipeline threshold (${Number(copy.threshold).toFixed(3)}).`);
+      }
+      const audio = report.audio || {};
+      if (audio.aligned_hashes !== undefined && audio.threshold !== undefined && Number(audio.aligned_hashes) >= Number(audio.threshold)) {
+        evidence.push(`Audio fingerprint aligned ${audio.aligned_hashes} landmarks at threshold ${audio.threshold}.`);
+      }
+      if (matchedCandidate) {
+        evidence.push(`Matched candidate signals: visual ${Number(matchedCandidate.visual_score || 0).toFixed(3)}, pHash ${Number(matchedCandidate.hash_score || 0).toFixed(3)} (${matchedCandidate.hash_matches || 0} hits), temporal sequence ${matchedCandidate.temporal_consistent ? "aligned" : "not aligned"}.`);
+      }
+      if (report.structure_hint) {
+        evidence.push("A possible restyled-copy lead is recorded for human review; it is not proof of the same footage.");
+      }
+      if (!evidence.length) {
+        evidence.push("No accepted copy-specific proof block is exposed in this report; see the native explanation and candidate table below.");
+      }
+
+      const notChecked = [];
+      if (!diagnostics.claimed_date && !diagnostics.post_timestamp) {
+        notChecked.push("Submitted post time and explicit claimed event date were not available.");
+      } else if (!diagnostics.claimed_date) {
+        notChecked.push("No explicit claimed event date was extracted; the submitted post time is shown separately.");
+      }
+      if (!diagnostics.claimed_location) notChecked.push("No claimed location was extracted from the submitted caption/OCR/transcript.");
+      if (!diagnostics.claimed_event_category) notChecked.push("No claimed event category was extracted from the submitted caption/OCR/transcript.");
+      if (matched && !diagnostics.matched_location) {
+        notChecked.push("Archive location is not documented, so no location map is shown.");
+      }
+      const timing = directMatchTiming(report);
+      if (matched && timing.kind === "none") {
+        notChecked.push("Timing was not established: no reliable submitted/archive clip span or matched frame point was computed for this result.");
+      }
+      if (report.provenance) {
+        if (report.provenance.geometric_verification_ran === false) notChecked.push("Geometric verification did not run in this result.");
+        if (!report.provenance.copy_descriptor) notChecked.push("Copy-descriptor evidence did not run or no copy index was available.");
+        if (report.provenance.audio_fingerprint_ran === false) notChecked.push("Audio-fingerprint confirmation did not run or no audio index was available.");
+      }
+      const details = document.createElement("div");
+      details.className = "diag-section";
+      details.append(bulletList("Evidence in this result", evidence), bulletList("What could not be checked", notChecked));
+      $("direct-checks").replaceChildren(details);
+
+      const dateRows = [];
+      if (diagnostics.post_timestamp) dateRows.push(["Submitted post time", formatDate(diagnostics.post_timestamp)]);
+      if (diagnostics.claimed_date) dateRows.push(["Claimed event date", formatDate(diagnostics.claimed_date)]);
+      const archiveDate = report.matched_publication_date || diagnostics.matched_publication_date;
+      if (matched && archiveDate) dateRows.push(["Archive publication date", formatDate(archiveDate)]);
+      if (matched && diagnostics.matched_event_category) dateRows.push(["Archive event category", diagnostics.matched_event_category]);
+      if (diagnostics.claimed_event_category) dateRows.push(["Claimed event category", diagnostics.claimed_event_category]);
+      if (diagnostics.claimed_location) dateRows.push(["Claimed location", diagnostics.claimed_location]);
+      if (matched && diagnostics.matched_location) dateRows.push(["Location in archive record", diagnostics.matched_location]);
+      const datesBox = $("result-dates");
+      datesBox.replaceChildren(keyValueBox("Dates and locations", dateRows, "No reliable post, claimed-event, or matched archive publication date is available in this report."));
+      datesBox.hidden = false;
+
+      const timesBox = $("result-match-times");
+      if (timing.kind === "span") {
+        const querySpan = `${formatClipTime(timing.query[0])}–${formatClipTime(timing.query[1])}`;
+        const archiveSpan = `${formatClipTime(timing.archive[0])}–${formatClipTime(timing.archive[1])}`;
+        timesBox.replaceChildren(keyValueBox("Matched clip times — aligned span", [
+          ["Submitted clip", querySpan],
+          ["Archive video", archiveSpan],
+        ], ""));
+        const basis = document.createElement("p");
+        basis.textContent = timing.basis;
+        timesBox.append(basis);
+      } else if (timing.kind === "pair_range") {
+        const querySpan = `${formatClipTime(timing.query[0])}–${formatClipTime(timing.query[1])}`;
+        const archiveSpan = `${formatClipTime(timing.archive[0])}–${formatClipTime(timing.archive[1])}`;
+        timesBox.replaceChildren(keyValueBox("Matched clip times — verified frame-pair range", [
+          ["Submitted clip pair range", querySpan],
+          ["Archive video pair range", archiveSpan],
+        ], ""));
+        const basis = document.createElement("p");
+        basis.textContent = timing.basis;
+        timesBox.append(basis);
+      } else if (timing.kind === "points") {
+        const pointRows = timing.points.slice(0, 8).map((point, index) => [
+          timing.points.length === 1 ? "Point match" : `Point match ${index + 1}`,
+          `Submitted clip ${formatClipTime(point.queryTs)} ↔ archive video ${formatClipTime(point.archiveTs)}${point.source ? ` (${String(point.source).replaceAll("_", " ")})` : ""}`,
+        ]);
+        timesBox.replaceChildren(keyValueBox("Matched frame points — not a continuous span", pointRows, ""));
+        const basis = document.createElement("p");
+        basis.textContent = timing.basis;
+        timesBox.append(basis);
+      } else {
+        timesBox.replaceChildren(keyValueBox("Matched clip times", [], matched
+          ? "Timing was not established for this direct-upload result. No submitted/archive span or matched frame point is shown, and none is inferred from dates, scores, or ranking flags."
+          : "No verified match timing is available."));
+      }
+      timesBox.hidden = false;
+    }
+
+    function renderReport(report, submittedFile) {
       const config = DECISIONS[report.label] || DECISIONS.insufficient_evidence;
       resultBox.className = `result ${config.cls}`;
       $("advanced-details").open = false;
+      $("direct-technical").open = false;
       const diagnostics = report.diagnostics || {};
       appendOriginalEventLocation($("original-location-slot"), {
-        allowed: Boolean(report.matched_video_id) && report.label !== "insufficient_evidence",
+        allowed: Boolean(report.matched_video_id) && Boolean(diagnostics.matched_location),
         locationText: diagnostics.matched_location,
         title: report.matched_title || diagnostics.matched_title,
         date: report.matched_publication_date || diagnostics.matched_publication_date,
-        videoUrl: report.matched_source_url,
-        channel: report.matched_source_name || diagnostics.matched_source_name,
-        errorTarget: $("original-location-error")
+        errorTarget: $("original-location-error"),
+        evidenceNote: "Location recorded for the matched archive video.",
+        dateLabel: "Archive publication date",
+        headingText: "Archive event location",
+        unavailableNote: "Matched archive location could not be resolved to a district on the map; no map is shown.",
       });
       $("result-kicker").textContent = config.kicker;
       $("result-title").textContent = config.title;
       $("result-sub").textContent = config.sub;
+      if (report.label === "insufficient_evidence") {
+        const warningsText = Array.isArray(report.warnings) ? report.warnings.join(" ") : "";
+        if (warningsText.includes("visual_only_candidate_rejected")) {
+          $("result-title").textContent = "Closest candidate was not proven to be the same footage";
+          $("result-sub").textContent = "A similar archive candidate is shown for comparison below, but the direct-upload pipeline did not accept it as verified footage.";
+        } else if (!Array.isArray(report.candidates) || !report.candidates.length) {
+          $("result-title").textContent = "No verified archive match established";
+          $("result-sub").textContent = "No archive candidate was returned. This does not prove the video is new or that the caption is true.";
+        }
+      }
+      if (report.label === "recent_or_correctly_contextualised" && report.claim_assessment) {
+        const facets = ["location", "date", "event"]
+          .map((name) => report.claim_assessment[name])
+          .filter((facet) => facet?.status && facet.status !== "not_claimed");
+        if (facets.some((facet) => facet.status === "unknown")) {
+          $("result-title").textContent = "Footage matched; caption context not fully established";
+          $("result-sub").textContent = "The direct-upload pipeline found the footage, but at least one extracted caption facet could not be reliably compared with the archive record.";
+        } else if (!facets.length) {
+          $("result-title").textContent = "Footage matched; no caption context extracted";
+          $("result-sub").textContent = "No date, place, or event claim was extracted from the submitted caption, so caption consistency was not established.";
+        }
+      }
+      renderDirectSummary(report);
 
       const confidence = Math.round((report.confidence_score || 0) * 100);
-      $("confidence").textContent = Number(report.confidence_score || 0).toFixed(3);
+      $("confidence").textContent = report.confidence_score?.toFixed(3) ?? "Unavailable";
+      $("confidence-bar").parentElement.hidden = report.confidence_score == null;
       $("confidence-bar").style.width = `${Math.max(2, confidence)}%`;
 
-      $("source-name").textContent = report.matched_source_name || "No historical match";
-      $("published").textContent = formatDate(report.matched_publication_date);
-
-      const link = $("source-link");
-      if (report.matched_source_url) {
-        link.href = report.matched_source_url;
-        link.textContent = report.matched_title || "Open source video";
-        link.classList.remove("hidden");
-      } else {
-        link.removeAttribute("href");
-        link.textContent = "—";
-      }
+      releaseLocalPreview();
+      const media = $("direct-media");
+      media.replaceChildren(createLocalVideoCard(submittedFile, "Submitted video"));
+      if (report.matched_video_id) media.append(createVideoCard({
+        label: "Original archive video", linkLabel: "Open original video",
+        videoUrl: report.matched_source_url, title: report.matched_title || diagnostics.matched_title,
+        channel: report.matched_source_name || diagnostics.matched_source_name,
+      }));
 
       $("explanation").textContent = report.explanation || "No explanation available.";
 
       const warnings = $("warnings");
       warnings.innerHTML = "";
+      const caveats = $("result-caveats");
+      caveats.replaceChildren();
       if (Array.isArray(report.warnings) && report.warnings.length) {
         report.warnings.forEach((warning) => {
           const li = document.createElement("li");
           li.textContent = warning;
           warnings.appendChild(li);
+          const brief = document.createElement("li");
+          if (warning.startsWith("possible_restyled_copy:")) {
+            brief.textContent = "A possible restyled copy needs human review.";
+          } else if (warning.startsWith("visual_only_candidate_rejected")) {
+            brief.textContent = "Visual similarity alone could not confirm the candidate.";
+          } else {
+            brief.textContent = warning.replace(/^[a-z_]+:\s*/, "");
+          }
+          caveats.append(brief);
         });
         warnings.classList.remove("hidden");
       } else {
         warnings.classList.add("hidden");
       }
+
+      caveats.classList.toggle("hidden", !caveats.childElementCount);
 
       // Render extracted signals, claims, forensics & entailment diagnostics
       const diagGrid = $("diag-grid");
@@ -1690,6 +2135,9 @@
       // 1. Side-by-Side Comparison Card (Uploaded Query vs. Matched/Top-1 Archive Video)
       const compareGrid = $("compare-grid");
       compareGrid.innerHTML = "";
+      $("direct-preview-note").textContent = report.matched_video_id
+        ? "Still-image previews are unavailable. The extracted evidence from each video appears below."
+        : "No visual comparison is available because no archive match was verified.";
 
       const makeCard = (title, isArchival, rows) => {
         const card = document.createElement("div");
@@ -1723,7 +2171,7 @@
 
       const archivalHeader = report.matched_video_id
         ? "Matched Historical Video (Verified Archive Source)"
-        : "Closest Archive Candidate (Below Match Threshold)";
+        : "Archive candidate (unverified)";
       const archivalRows = [
         ["Archive Title", diag.matched_title || "No candidate"],
         ["Source Channel & Reliability Tier", diag.matched_source_name ? `${diag.matched_source_name} (Tier ${diag.matched_source_tier ?? "—"})` : "—"],
@@ -1770,6 +2218,10 @@
         ["Spatial (Location) Consistency", ent.spatial_consistency !== undefined ? `${(ent.spatial_consistency * 100).toFixed(0)}% (${ent.spatial_consistency})` : "—"],
         ["Event Category Consistency", ent.event_consistency !== undefined ? `${(ent.event_consistency * 100).toFixed(0)}% (${ent.event_consistency})` : "—"],
         ["Overall Context Entailment", ent.overall_context_entailment !== undefined ? `${(ent.overall_context_entailment * 100).toFixed(1)}%` : "—"],
+        ["Location Comparison", ent.location_consistency || "—"],
+        ["Date Comparison", ent.date_consistency || "—"],
+        ["Event Comparison", ent.event_status || "—"],
+        ["Claim Assessment (location)", report.claim_assessment?.location?.status || "—"],
         ["VLM Visual Scene", foren.vlm_inferred_category ? `${foren.vlm_inferred_category} (${Math.round((foren.vlm_category_confidence || 0) * 100)}%)` : "—"],
         ["Synthetic / AI Probability", foren.synthetic_media_probability !== undefined ? `${(foren.synthetic_media_probability * 100).toFixed(1)}% (FFT: ${foren.spectral_anomaly_score ?? 0})` : "—"],
         ["Audio Tampering Suspected", foren.audio_tampering_suspected ? "YES (Diverges from original)" : "No"],
@@ -1826,12 +2278,12 @@
               <div class="muted" style="font-size:11px;margin-top:3px;">${escaped(metaSub)}</div>
               ${textSub ? `<div class="muted" style="font-size:10.5px;margin-top:2px;color:#8fa3c7;">${escaped(textSub)}</div>` : ""}
             </td>
-            <td><span class="badge ${finalBadgeCls}">${(c.final_score * 100).toFixed(1)}%</span> <span class="muted">(${c.final_score.toFixed(3)})</span></td>
-            <td>${c.visual_score.toFixed(3)} <span class="muted">(${c.visual_frame_matches}f)</span></td>
-            <td>${c.hash_score.toFixed(3)} <span class="muted">(${c.hash_matches})</span></td>
-            <td>${c.transcript_score.toFixed(3)}</td>
-            <td>${c.ocr_score.toFixed(3)}</td>
-            <td>${c.metadata_score.toFixed(3)}</td>
+            <td><span class="badge ${finalBadgeCls}">${(c.final_score * 100).toFixed(1)}%</span> <span class="muted">(${(c.final_score?.toFixed(3) ?? "—")})</span></td>
+            <td>${(c.visual_score?.toFixed(3) ?? "—")} <span class="muted">(${c.visual_frame_matches}f)</span></td>
+            <td>${(c.hash_score?.toFixed(3) ?? "—")} <span class="muted">(${c.hash_matches})</span></td>
+            <td>${(c.transcript_score?.toFixed(3) ?? "—")}</td>
+            <td>${(c.ocr_score?.toFixed(3) ?? "—")}</td>
+            <td>${(c.metadata_score?.toFixed(3) ?? "—")}</td>
             <td>${tempBadge}</td>
           `;
           tbody.appendChild(tr);
@@ -1856,7 +2308,23 @@
       return response.json();
     }
 
-    async function poll(queryId) {
+    function beginSubmission() {
+      activeSubmission++;
+      clearTimeout(pollTimer);
+      resetResult();
+      hideStatus();
+      $("social-result").hidden = true;
+      $("social-result").replaceChildren();
+      $("social-capture").hidden = true;
+      $("social-status").textContent = "";
+      $("social-submit").disabled = false;
+      $("social-submit").textContent = "Check link";
+      submitBtn.disabled = !selectedFile;
+      if (location.hash.startsWith("#check=")) history.replaceState(null, "", location.pathname + location.search);
+      return activeSubmission;
+    }
+
+    async function poll(queryId, submission, submittedFile) {
       try {
         const response = await fetch(`/queries/${queryId}/status`);
         if (!response.ok) {
@@ -1864,13 +2332,15 @@
           throw new Error(body.detail || `Status request failed (${response.status})`);
         }
         const data = await response.json();
+        if (submission !== activeSubmission) return;
         const elapsed = Math.round((Date.now() - startedAt) / 1000);
         const label = STATUS_TEXT[data.status] || data.status;
 
         if (data.status === "indexed") {
           showStatus("Check complete", "Getting your results…");
           const report = await fetchReport(queryId);
-          renderReport(report);
+          if (submission !== activeSubmission) return;
+          renderReport(report, submittedFile);
           return;
         }
 
@@ -1880,13 +2350,13 @@
         }
 
         showStatus(label, `This can take a few minutes. ${elapsed}s elapsed.`);
-        pollTimer = setTimeout(() => poll(queryId), 1800);
+        pollTimer = setTimeout(() => poll(queryId, submission, submittedFile), 1800);
       } catch (error) {
-        showFailure(error.message);
+        if (submission === activeSubmission) showFailure(error.message);
       }
     }
 
-    function displaySocial(report) {
+    function displaySocial(report, submittedFile) {
       const host = $("social-result");
       host.replaceChildren();
       const node = (parent, tag, text = "", className = "") => {
@@ -1942,6 +2412,10 @@
       const offline = !matched && archive && archive.status !== "searched";
       const reason = report.reason || "";
       const m = report.match || {};
+      const isYouTube = report.platform === "YouTube";
+      const verifiedCandidate = candidates.find(c => c.verified);
+      const factCheckLocation = reviewed && Boolean(report.reference_location);
+      const referenceLocation = report.reference_location || verifiedCandidate?.location || m.location;
 
       // --- One clear answer, in plain words ---
       let title, sentence, mark;
@@ -1953,10 +2427,15 @@
           : "A fact-check already checked this post. We could not confirm it ourselves.";
       } else if (matched && verdict === "misleading") {
         mark = "!"; title = "Caption is wrong";
-        sentence = "This clip is old. The caption gives the wrong date or place.";
+        sentence = "The archive evidence conflicts with the caption for the matched footage.";
       } else if (matched && verdict === "supported") {
         mark = "✓"; title = "Caption looks right";
-        sentence = "This clip is in our archive, and its date and place match the caption.";
+        const facets = [];
+        if (report.geographical_consistency === "consistent") facets.push("location");
+        if (report.temporal_consistency === "consistent") facets.push("date");
+        sentence = facets.length
+          ? "For the matched footage, the archive supports the " + facets.join(" and ") + " in the claim."
+          : "The archive supports the assessed claim for the matched footage.";
       } else if (matched) {
         mark = "?"; title = "We found this clip before";
         sentence = "But we cannot yet prove the caption is right or wrong.";
@@ -1972,6 +2451,10 @@
           not_decodable: "We could not read this video file.",
         }[failure] || "We could not load the video.";
         sentence = issue + " Try again, or upload a copy if you have one.";
+        if (isYouTube) {
+          title = "YouTube link accepted — not visually checked";
+          sentence = "Automatic acquisition from the YouTube link did not succeed, so we did not compare frames. Attach a copy you have permission to share or record the playing tab; a supplied clip’s tie to this link is unverified.";
+        }
       } else if (partial) {
         mark = "?"; title = "We could not check everything";
         sentence = "Some archive videos are missing here, so this answer is not final.";
@@ -1980,7 +2463,7 @@
         sentence = "Please try again later.";
       } else {
         mark = "?"; title = "We did not find this clip";
-        sentence = "It is not in our archive. That does not prove the caption is true.";
+        sentence = "We could not verify an archive match. That does not prove the caption is true.";
       }
 
       const head = node(host, "div", "", "finding");
@@ -1989,40 +2472,144 @@
       if (reviewed) node(headText, "div", "Fact-check", "finding-label");
       node(headText, "h2", title);
       node(headText, "p", sentence);
+      if (matched && ((report.claimed_location && report.geographical_consistency === "unknown") ||
+          (report.claimed_period?.length && report.temporal_consistency === "unknown"))) {
+        node(headText, "p", "Some claimed event details could not be verified.");
+      }
       if (report.media_tie === "unverified_supplied_clip") {
-        node(headText, "p", "Note: we checked the clip you sent, not the linked post.");
+        node(headText, "p", "Note: we checked the clip you sent. Its connection to the linked post is unverified.");
       }
 
+      releaseLocalPreview();
       const body = node(host, "div", "", "check-body");
 
-      // --- The proof: your video next to the earlier video ---
+      // --- Separate the three conclusions this URL path can support ---
+      const firstSegment = (report.segments || [])[0] || m;
+      const submittedSpan = span(firstSegment.query_span) || clock(m.query_ts);
+      const archiveSpan = span(firstSegment.reference_span) || clock(m.reference_ts);
+      const consistencyBits = [
+        report.temporal_consistency ? `date: ${report.temporal_consistency}` : "",
+        report.geographical_consistency ? `place: ${report.geographical_consistency}` : "",
+        report.event_consistency ? `event: ${report.event_consistency}` : "",
+      ].filter(Boolean).join("; ");
+      const footageValue = matched
+        ? "Verified footage match"
+        : noFrames
+          ? "Not compared"
+          : partial
+            ? "No verified match — partial search"
+            : offline
+              ? "No verified match — archive unavailable"
+              : "No verified footage match";
+      const footageDetail = matched
+        ? [
+            m.method ? `Method: ${m.method}` : "",
+            submittedSpan || archiveSpan ? `Submitted clip ${submittedSpan || "time not recorded"} ↔ archive video ${archiveSpan || "time not recorded"}` : "No clip-relative span was recorded for this match.",
+            report.media_tie === "unverified_supplied_clip" ? "This compares the supplied clip; its tie to the linked post is unverified." : "",
+          ].filter(Boolean).join(" ")
+        : noFrames
+          ? (isYouTube
+            ? (report.visual_access_note || "Metadata/preview only — no frames were compared.")
+            : "The linked media could not be retrieved or decoded, so no frames were compared.")
+          : partial
+            ? `${unavailable} archive candidate(s) could not be opened for geometric proof.`
+            : offline
+              ? `Repository status: ${(archive?.status || "unavailable").replaceAll("_", " ")}.`
+              : "This is not proof that the caption is true.";
+      const captionValue = reviewed
+        ? (report.claim_assessment && report.claim_assessment !== "unknown" ? report.claim_assessment : "Not separately established here")
+        : ({ supported: "Supported for the assessed segment", contradicted: "Contradicted by archive evidence", unknown: "Not established" }[report.claim_assessment] || "Not established");
+      const captionDetail = reviewed
+        ? "The published assessment below is separate from this check's own footage result."
+        : consistencyBits
+          ? `Native URL-check consistency: ${consistencyBits}.`
+          : "A footage match alone does not prove the caption; date/place/event assertions are assessed separately.";
+      const factCheckValue = reviewed
+        ? `Published verdict: ${verdict.replaceAll("_", " ")}`
+        : "No published fact-check applied";
+      const factCheckDetail = reviewed
+        ? "This verdict comes from the linked investigation, not from a new synthetic score in this result."
+        : "No linked published investigation was applied to this exact post/version in this result.";
+      const statuses = node(body, "div", "", "result-summary compact-summary");
+      statuses.append(summaryCard("Footage identity", footageValue),
+        summaryCard(reviewed ? "Caption / context (this check)" : "Caption / context", captionValue));
+      const media = node(body, "div", "", "proof-grid");
+      if (submittedFile) media.append(createLocalVideoCard(submittedFile, "Supplied clip"));
+      media.append(createVideoCard({ label: "Linked post", linkLabel: "Open linked post",
+        videoUrl: report.canonical_url || report.submitted_url }));
+      if (matched) media.append(createVideoCard({
+        label: "Original archive video", linkLabel: "Open original video",
+        videoUrl: m.url || verifiedCandidate?.url || (!reviewed && report.references?.[0]),
+        title: m.title || verifiedCandidate?.title, channel: verifiedCandidate?.source_name || verifiedCandidate?.publisher,
+      }));
+      const urlSummary = document.createElement("div");
+      urlSummary.className = "result-summary";
+      urlSummary.setAttribute("aria-label", "URL-check evidence summary");
+      urlSummary.append(
+        summaryCard("Footage identity", footageValue, footageDetail),
+        summaryCard(reviewed ? "Caption / context (this check)" : "Caption / context", captionValue, captionDetail),
+        summaryCard("Published fact-check", factCheckValue, factCheckDetail),
+      );
+      const notChecked = [];
+      if (Array.isArray(report.unresolved)) notChecked.push(...report.unresolved.filter(Boolean));
+      if (noFrames && reason) notChecked.push(reason);
+      if (partial) notChecked.push(`${unavailable} archive candidate(s) were unavailable for frame comparison, so the search was partial.`);
+      if (offline) notChecked.push("The full repository index was unavailable, so the archive search could not be completed as configured.");
+      if (!report.claim) notChecked.push("No caption/claim text was available to assess.");
+      if ((matched || reviewed) && !referenceLocation) notChecked.push("Reference location is not documented, so no original-event map is shown.");
+      if (matched && !submittedSpan && !archiveSpan) notChecked.push("No clip-relative matched span was recorded, so match times are not shown.");
+      if (notChecked.length) {
+        const wrap = document.createElement("div");
+        wrap.className = "diag-section";
+        wrap.style.gridColumn = "1 / -1";
+        wrap.append(bulletList("What could not be checked", notChecked));
+        urlSummary.append(wrap);
+      }
+
+      // --- The proof: submitted clip next to the archive video ---
       if (matched && report.frames?.length >= 2 && report.frames[0] && report.frames[1]) {
         const row = node(body, "div", "", "proof-grid");
-        const seg = (report.segments || [])[0] || m;
-        const qTime = span(seg.query_span) || clock(m.query_ts);
-        const rTime = span(seg.reference_span) || clock(m.reference_ts);
-        image(row, report.frames[0], "Your video" + (qTime ? " · " + qTime : ""));
-        image(row, report.frames[1], "Earlier video" + (rTime ? " · " + rTime : ""));
-        link(body, "Watch the earlier video ↗", m.url || report.references?.[0], "btn-link");
-      } else if (!matched && report.preview_frame) {
-        image(body, report.preview_frame, "Your video (preview only)");
+        image(row, report.frames[0], "Submitted clip" + (submittedSpan ? " · " + submittedSpan : ""));
+        image(row, report.frames[1], "Archive video" + (archiveSpan ? " · " + archiveSpan : ""));
+      } else {
+        node(body, "p", matched ? "No visual comparison is available. This report lacks a pair of matched stills."
+          : "No visual comparison is available because no archive match was verified.");
+      }
+      if (!matched && report.preview_frame) {
+        image(body, report.preview_frame, "Submitted clip (preview only)");
         node(body, "p", "Preview only — we did not compare this picture.", "source-note");
       }
+      if (matched && !(report.frames?.[0] && report.frames?.[1]) && (submittedSpan || archiveSpan)) {
+        node(body, "p", `Submitted clip · ${submittedSpan || "time unavailable"} / Archive video · ${archiveSpan || "time unavailable"}`);
+      }
       if (reviewed) link(body, "Read the fact-check ↗", report.review_url, "btn-link");
+
+      node(body, "h3", "Caption and archive context");
 
       // --- What the post says ---
       if (report.claim) {
         const quote = node(body, "div", "", "claim-quote");
-        const label = report.claim_source === "user" ? "What the post says (typed by you)" : "What the post says";
+        const label = report.claim_source === "unreviewed on-screen OCR" ? "On-screen text read by OCR"
+          : report.claim_source === "user" ? "What the post says (typed by you)" : "What the post says";
         node(quote, "span", label, "claim-label");
         node(quote, "span", "“" + report.claim + "”");
       }
 
-      // --- Dates, simply ---
+      // --- Dates and places, labelled by what each date means ---
       const dateRows = [];
-      if (report.post_date) dateRows.push(["Your post", niceDate(report.post_date)]);
-      if ((matched || reviewed) && report.reference_date) dateRows.push(["Earlier video", niceDate(report.reference_date)]);
-      if ((matched || reviewed) && report.reference_location) dateRows.push(["Earlier video place", report.reference_location]);
+      if ((matched || reviewed) && report.event_title) dateRows.push(["Documented event", report.event_title]);
+      if (report.post_metadata?.publisher?.value) dateRows.push(["Post publisher", report.post_metadata.publisher.value]);
+      if (reviewed && report.review_date) dateRows.push(["Fact-check date", niceDate(report.review_date)]);
+      if (report.post_date) dateRows.push(["Post publication date", niceDate(report.post_date) + (report.post_date_source ? ` (${report.post_date_source})` : "")]);
+      if (Array.isArray(report.claimed_period) && report.claimed_period.length) {
+        dateRows.push(["Claimed event date/period", report.claimed_period.map(niceDate).join(" – ")]);
+      }
+      if ((matched || reviewed) && report.event_start) dateRows.push(["Event date", niceDate(report.event_start)]);
+      if ((matched || reviewed) && report.reference_date) {
+        dateRows.push(["Archive publication date", niceDate(report.reference_date) + (report.reference_date_source ? ` (${report.reference_date_source})` : "")]);
+      }
+      if (report.claimed_location) dateRows.push(["Claimed location", report.claimed_location]);
+      if ((matched || reviewed) && referenceLocation) dateRows.push(["Reference location", referenceLocation + " (" + (report.reference_location_source || (factCheckLocation ? "published fact-check" : "matched archive record")) + ")"]);
       if (dateRows.length) {
         const box = node(body, "dl", "", "dates-box");
         for (const [label, value] of dateRows) {
@@ -2033,8 +2620,27 @@
       }
 
       // --- Everything else, folded away ---
-      const more = disclosure(body, "More details");
+      const more = disclosure(body, "See why");
+      more.className = "advanced-details";
+      more.append(urlSummary);
       if (reason && !reviewed) node(more, "p", reason);
+      if (report.upload_detection?.status === "unavailable") {
+        node(more, "p", "The upload detector was unavailable for this check. The archive frame check ran separately.");
+      }
+      const urlLocationSlot = document.createElement("div");
+      body.insertBefore(urlLocationSlot, more);
+      appendOriginalEventLocation(urlLocationSlot, {
+        allowed: (matched || reviewed) && Boolean(referenceLocation),
+        locationText: referenceLocation,
+        title: report.event_title || m.title || verifiedCandidate?.title,
+        date: report.event_start || report.reference_date || verifiedCandidate?.published,
+        dateLabel: report.event_start ? "Event date" : "Archive publication date",
+        evidenceNote: matched && !factCheckLocation
+          ? `Location from matched archive evidence${report.reference_location_source ? ` (${report.reference_location_source})` : ""}.`
+          : "Location from the published fact-check reference.",
+        headingText: "Reference event location",
+        unavailableNote: "Reference location could not be resolved to a district on the map; no map is shown.",
+      });
       const leads = candidates.filter(c => !c.verified && c.url);
       if (leads.length) {
         node(more, "h3", "Other possible matches");
@@ -2056,32 +2662,10 @@
           link(more, "See the video they watched ↗", note.reference_url);
         }
       }
-      const extraDates = [
-        ["Event date", report.event_start], ["Caption claims", report.claimed_period?.join(" to ")],
-        ["Caption place", report.claimed_location], ["Fact-check date", report.review_date],
-        ["Posted by", report.post_metadata?.publisher?.value],
-      ].filter(([, value]) => value);
-      if (extraDates.length || report.event_source) {
-        node(more, "h3", "Dates and places");
-        for (const [label, value] of extraDates) node(more, "p", label + ": " + value);
-        link(more, "Event information ↗", report.event_source);
-      }
-      link(more, "Open your post ↗", report.canonical_url);
-      if (report.platform === "Facebook" && report.canonical_url) {
-        const embedDetails = disclosure(more, "Play your post (Facebook preview)");
-        embedDetails.addEventListener("toggle", () => {
-          if (!embedDetails.open || embedDetails.querySelector("iframe")) return;
-          const embed = new URL("https://www.facebook.com/plugins/video.php");
-          embed.searchParams.set("href", report.canonical_url);
-          const player = node(embedDetails, "iframe");
-          player.title = "Facebook post preview";
-          player.allowFullscreen = true;
-          player.referrerPolicy = "strict-origin-when-cross-origin";
-          player.src = embed.href;
-        });
-      }
+      link(urlLocationSlot, "Event information ↗", report.event_source);
       const techFacts = [
         ["How we got your video", report.acquisition_detail?.origin || report.acquisition],
+        ["Visual access", report.visual_access_note || report.visual_access || (isYouTube && noFrames ? "metadata_only" : null)],
         ["Archive video date source", report.reference_date_source],
         ["Archive videos searched", scope.pilot_references],
         ["Frames checked", scope.dense_frames ?? report.decoded_frames],
@@ -2099,15 +2683,7 @@
         for (const url of extraUrls) link(node(list, "li"), "Possible match ↗", url);
       }
 
-      const verified = candidates.find(c => c.verified);
-      appendOriginalEventLocation(body, {
-        allowed: (matched || reviewed) && verdict !== "insufficient_evidence",
-        locationText: report.reference_location,
-        title: report.event_title || m.title || verified?.title,
-        date: report.event_start || report.reference_date || verified?.published,
-        replaceContents: false,
-      });
-      $("social-capture").hidden = !(noFrames && report.platform === "Facebook"
+      $("social-capture").hidden = !(noFrames && ["Facebook", "YouTube"].includes(report.platform)
         && navigator.mediaDevices?.getDisplayMedia && window.MediaRecorder);
       host.dataset.verdict = verdict;
       host.dataset.footageIdentity = report.footage_identity || "";
@@ -2115,6 +2691,7 @@
     }
     let tabClip;
     $("record-tab").addEventListener("click", async () => {
+      const submission = activeSubmission;
       const button = $("record-tab"), submit = $("social-submit"), status = $("social-status");
       const url = $("social-url").value;
       button.disabled = submit.disabled = true;
@@ -2141,25 +2718,27 @@
           status.textContent = "Recording up to 12 seconds of video from the tab you selected…";
         });
         if (!clip.size || url !== $("social-url").value) throw Error("Recording discarded. Check the link and try again.");
-        tabClip = clip;
+        if (submission === activeSubmission) tabClip = clip;
       } catch (error) {
-        status.textContent = error.name === "NotAllowedError" ? "Tab sharing was cancelled or unavailable." : error.message;
+        if (submission === activeSubmission) status.textContent = error.name === "NotAllowedError" ? "Tab sharing was cancelled or unavailable." : error.message;
       } finally {
         stream?.getTracks().forEach(track => track.stop());
-        button.disabled = submit.disabled = false;
+        button.disabled = false;
+        if (submission === activeSubmission) submit.disabled = false;
       }
-      if (tabClip) $("social-form").requestSubmit();
+      if (submission === activeSubmission && tabClip) $("social-form").requestSubmit();
     });
 
-    async function showSocialCheck(id, restoring = false) {
+    async function showSocialCheck(id, submission, restoring = false, submittedFile) {
       const status = $("social-status");
-      for (;;) {
+      while (submission === activeSubmission) {
         const response = await fetch("/social/queries/" + encodeURIComponent(id), {cache: "no-store"});
         if (!response.ok) throw Error("This check is unavailable or has expired. Submit the link to check it again.");
         const state = await response.json();
+        if (submission !== activeSubmission) return;
         if (state.status === "complete") {
           if (restoring) $("social-url").value = state.report.submitted_url || state.report.canonical_url || "";
-          displaySocial(state.report);
+          displaySocial(state.report, submittedFile);
           status.textContent = "";
           $("social-result").focus();
           return;
@@ -2171,23 +2750,91 @@
     }
 
     const savedCheck = /^#check=([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})$/i.exec(location.hash);
-    if (savedCheck) {
+    const reloaded = performance.getEntriesByType("navigation")[0]?.type === "reload";
+    if (savedCheck && reloaded) {
+      beginSubmission();
+    } else if (savedCheck) {
       const button = $("social-submit");
       button.disabled = true;
       $("social-status").textContent = "Opening your check…";
-      showSocialCheck(savedCheck[1], true)
-        .catch(error => { $("social-status").textContent = error.message; })
-        .finally(() => { button.disabled = false; });
+      const submission = activeSubmission;
+      showSocialCheck(savedCheck[1], submission, true)
+        .catch(error => { if (submission === activeSubmission) $("social-status").textContent = error.message; })
+        .finally(() => { if (submission === activeSubmission) button.disabled = false; });
     }
+
+    function updateYouTubeAccessNote() {
+      const note = $("youtube-access-note");
+      if (!note) return;
+      let isYouTube = false;
+      try {
+        const url = new URL($("social-url").value.trim());
+        isYouTube = ["youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be"].includes(url.hostname.toLowerCase());
+      } catch { isYouTube = false; }
+      note.hidden = !isYouTube;
+    }
+    let socialMetaRequest = 0;
+    $("social-url").addEventListener("input", () => {
+      updateYouTubeAccessNote();
+      socialMetaRequest++;
+      const caption = $("social-caption");
+      if (caption.dataset.autofilled === "true") {
+        caption.value = "";
+        delete caption.dataset.autofilled;
+      }
+      $("social-caption-note").textContent = "";
+    });
+    async function autofillSocialCaption() {
+      const url = $("social-url").value.trim();
+      const caption = $("social-caption");
+      const note = $("social-caption-note");
+      if (!url || caption.dataset.userEdited === "true" || caption.value.trim()) return;
+      const req = ++socialMetaRequest;
+      note.textContent = "Fetching video title/caption from the link…";
+      try {
+        const r = await fetch("/social/metadata?url=" + encodeURIComponent(url), {cache: "no-store"});
+        const meta = await r.json().catch(() => ({}));
+        if (req !== socialMetaRequest) return;
+        if (!r.ok || !meta.claim_text) {
+          note.textContent = "Could not auto-fill caption from the link. You can type it manually.";
+          return;
+        }
+        // Only fill if still empty and user hasn't edited.
+        if (!caption.value.trim() && caption.dataset.userEdited !== "true") {
+          caption.value = meta.claim_text;
+          caption.dataset.autofilled = "true";
+          const bits = ["Auto-filled from link"];
+          if (meta.post_date) bits.push("posted " + meta.post_date);
+          note.textContent = bits.join(" • ") + ". You can edit it.";
+        }
+      } catch {
+        if (req === socialMetaRequest) note.textContent = "Could not auto-fill caption from the link. You can type it manually.";
+      }
+    }
+    $("social-caption").addEventListener("input", () => {
+      const caption = $("social-caption");
+      delete caption.dataset.autofilled;
+      caption.dataset.userEdited = caption.value.trim() ? "true" : "";
+      if (!caption.value.trim()) caption.dataset.userEdited = "";
+    });
+    $("social-url").addEventListener("change", () => {
+      updateYouTubeAccessNote();
+      const caption = $("social-caption");
+      if (!caption.value.trim()) { caption.dataset.userEdited = ""; caption.dataset.autofilled = ""; }
+      autofillSocialCaption();
+    });
+    $("social-url").addEventListener("blur", () => { updateYouTubeAccessNote(); autofillSocialCaption(); });
 
     $("social-form").addEventListener("submit", async event => {
       event.preventDefault();
+      const submission = beginSubmission();
       const button=$("social-submit"), status=$("social-status");
       button.disabled=true; button.textContent="Checking…"; $("social-result").hidden=true; $("social-capture").hidden=true;
       try {
         const data=new FormData();
         data.set("url",$("social-url").value.trim());
         data.set("caption",$("social-caption").value);
+        if ($("social-caption").dataset.autofilled === "true") data.set("caption_autofilled", "true");
         const recorded = tabClip;
         tabClip = undefined;
         const file=recorded || $("social-file").files[0];
@@ -2201,45 +2848,48 @@
         status.textContent="Submitting link…";
         const response=await fetch("/social/queries",{method:"POST",body:data});
         const job=await response.json();
+        if (submission !== activeSubmission) return;
         if(!response.ok) throw Error(typeof job.detail==="string"?job.detail:"Invalid submission.");
         history.replaceState(null, "", "#check=" + encodeURIComponent(job.query_id));
-        await showSocialCheck(job.query_id);
-      } catch(error){status.textContent=error.message;}
-      finally{button.disabled=false; button.textContent="Check link";}
+        await showSocialCheck(job.query_id, submission, false, file);
+      } catch(error){if (submission === activeSubmission) status.textContent=error.message;}
+      finally{if (submission === activeSubmission) { button.disabled=false; button.textContent="Check link"; }}
     });
 
     form.addEventListener("submit", async (event) => {
       event.preventDefault();
       if (!selectedFile) return;
+      const submittedFile = selectedFile;
 
-      clearTimeout(pollTimer);
-      resetResult();
+      const submission = beginSubmission();
       submitBtn.disabled = true;
       startedAt = Date.now();
       showStatus("Uploading your video…", "This can take a few minutes.");
 
       const formData = new FormData();
-      formData.append("video", selectedFile, selectedFile.name);
+      formData.append("video", submittedFile, submittedFile.name);
       formData.append("caption_text", $("caption").value || "");
       formData.append("auto_process", "true");
 
       try {
         const response = await fetch("/queries", { method: "POST", body: formData });
         const body = await response.json().catch(() => ({}));
+        if (submission !== activeSubmission) return;
         if (!response.ok) {
           throw new Error(body.detail || `Upload failed (${response.status})`);
         }
 
         showStatus("Your video is in line…", "We’ll start checking for earlier footage shortly.");
-        poll(body.query_id);
+        poll(body.query_id, submission, submittedFile);
       } catch (error) {
+        if (submission !== activeSubmission) return;
         showFailure(error.message);
         submitBtn.disabled = false;
       }
     });
 
     $("again").addEventListener("click", () => {
-      clearTimeout(pollTimer);
+      beginSubmission();
       fileInput.value = "";
       setFile(null);
       $("caption").value = "";
