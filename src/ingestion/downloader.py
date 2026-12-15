@@ -23,9 +23,10 @@ import yaml
 from loguru import logger
 from sqlalchemy.orm import Session
 
-from src.config import settings
+from src.config import PROJECT_ROOT, settings
 from src.db.models import EventCategory, ProcessingStatus, Source, Video
 from src.ingestion.social import identify
+from src.verification.calendar_dates import NEPAL_TIME
 
 SOURCES_CONFIG_PATH = Path(__file__).resolve().parent.parent.parent / "config" / "sources.yaml"
 
@@ -211,7 +212,14 @@ def _error_category(exc: Exception) -> str:
     text = str(exc).lower()
     if "timeout" in text or "timed out" in text:
         return "timeout"
-    if "login" in text or "registered users" in text or "sign in" in text:
+    if (
+        "login" in text
+        or "logged-in" in text
+        or "logged in" in text
+        or "--cookie" in text
+        or "registered users" in text
+        or "sign in" in text
+    ):
         return "login_required"
     if "private" in text:
         return "private_video"
@@ -253,7 +261,12 @@ def download_social_video(
     max_duration: float = 600,
     max_height: int = 720,
     deadline_seconds: float = 120,
+<<<<<<< HEAD
     allowed_platforms: tuple[str, ...] = ("Facebook", "TikTok", "YouTube"),
+=======
+    allowed_platforms: tuple[str, ...] = ("Facebook", "TikTok"),
+    cookies_file: str | Path | None = None,
+>>>>>>> origin/master
 ) -> DownloadedMedia:
     """Download one public Facebook/TikTok/YouTube video with bounded yt-dlp options.
 
@@ -324,6 +337,19 @@ def download_social_video(
         "writeautomaticsub": False,
         "writesubtitles": False,
     }
+
+    # Operator-supplied Netscape cookies.txt (settings.social_cookies_file, or the
+    # explicit argument) for posts the provider only serves to logged-in sessions.
+    # Never taken from the submitted URL or API request; a missing file is ignored.
+    cookie_path = Path(cookies_file) if cookies_file is not None else None
+    if cookie_path is None and settings.social_cookies_file:
+        cookie_path = Path(settings.social_cookies_file).expanduser()
+    if cookie_path is not None:
+        cookie_path = cookie_path.expanduser()
+        if not cookie_path.is_absolute():
+            cookie_path = PROJECT_ROOT / cookie_path
+        if cookie_path.is_file():
+            opts["cookiefile"] = str(cookie_path)
 
     try:
         with yt_dlp.YoutubeDL(opts) as ydl:
@@ -404,19 +430,18 @@ def _metadata_fields(info: dict) -> dict:
         return {"value": value, "source": source} if value else None
 
     published = None
-    upload_date = info.get("upload_date")
-    if upload_date:
+    source = "yt-dlp timestamp"
+    if info.get("timestamp") is not None:
         try:
-            published = datetime.strptime(str(upload_date), "%Y%m%d").date().isoformat()
+            published = datetime.fromtimestamp(float(info["timestamp"]), tz=NEPAL_TIME).date().isoformat()
+        except (TypeError, ValueError, OSError, OverflowError):
+            pass
+    if not published and info.get("upload_date"):
+        source = "yt-dlp upload_date"
+        try:
+            published = datetime.strptime(str(info["upload_date"]), "%Y%m%d").date().isoformat()
         except ValueError:
-            published = None
-    if not published and info.get("timestamp"):
-        try:
-            published = datetime.fromtimestamp(
-                float(info["timestamp"]), tz=timezone.utc
-            ).date().isoformat()
-        except (TypeError, ValueError, OSError):
-            published = None
+            pass
 
     return {
         "title": field(info.get("title"), "yt-dlp title"),
@@ -428,9 +453,7 @@ def _metadata_fields(info: dict) -> dict:
         "post_url": field(
             info.get("webpage_url") or info.get("original_url"), "yt-dlp webpage_url"
         ),
-        "published": field(
-            published, "yt-dlp upload_date" if upload_date else "yt-dlp timestamp"
-        ),
+        "published": field(published, source),
     }
 
 

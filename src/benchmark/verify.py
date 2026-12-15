@@ -10,7 +10,7 @@ from contextlib import closing, redirect_stdout
 from pathlib import Path
 
 from src.benchmark.catalog import connect, locate_post, observed_references
-from src.benchmark.consistency import claim_outcome, compare
+from src.benchmark.consistency import claim_outcome, compare, interpret_caption
 from src.benchmark.copy_search import suggestions
 from src.benchmark.matching import (
     active_references,
@@ -177,7 +177,11 @@ def assess(
     progress=lambda stage: None,
     tab_capture=False,
     scratch=None,
+<<<<<<< HEAD
     caption_autofilled=False,
+=======
+    original_post_date=None,
+>>>>>>> origin/master
 ):
     platform, submitted = identify(url)
     temp_dir = None
@@ -220,6 +224,7 @@ def assess(
             item is not None
             and not uploaded
             and not caption.strip()
+            and original_post_date is None
             and not (manual and manual["metadata_json"])
         )
         post_date = manual["original_post_date"] if manual else None
@@ -359,6 +364,7 @@ def assess(
                     claim, claim_source = preview["caption"], f"{platform} embed text"
                 # A bare metadata title stays metadata; it is not a claim.
 
+<<<<<<< HEAD
         if uploaded:
             visual_access = "authorized_tab_capture" if tab_capture else "authorized_supplied_clip"
             visual_access_note = (
@@ -382,6 +388,11 @@ def assess(
         else:
             visual_access = "metadata_only"
             visual_access_note = "No playable media was available for visual comparison; only metadata/preview evidence was used."
+=======
+        if not post_date and original_post_date:
+            post_date = original_post_date
+            post_date_source = "user-supplied original post date"
+>>>>>>> origin/master
 
         report = dict(
             platform=platform,
@@ -430,6 +441,8 @@ def assess(
         if not claim and observations.get("EasyOCR"):
             claim = observations["EasyOCR"]
             report.update(claim=claim, claim_source="unreviewed on-screen OCR")
+        if claim and not reviewed:
+            report.update(interpret_caption(claim, post_date))
         if reviewed:
             report.update(
                 verdict=item["verdict"],

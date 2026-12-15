@@ -7,6 +7,7 @@ from datetime import datetime, timedelta, timezone
 from src.benchmark.consistency import _nepal_geo
 from src.config import settings
 from src.db.models import DecisionLabel, RetrievalCandidate, Video
+from src.verification.calendar_dates import NEPAL_TIME
 from src.verification.claim_extraction import StructuredClaim, extract_canonical_locations
 
 SAME_EVENT_DATE_TOLERANCE = timedelta(days=2)
@@ -238,6 +239,7 @@ def _claim_context_assessment(claim: StructuredClaim, matched_video: Video) -> d
 
     claim_date = _as_utc(claim.claimed_date)
     publication_date = _as_utc(matched_video.publication_ts)
+<<<<<<< HEAD
     if claim.location_ambiguous:
         location["status"] = "unknown"
     if claim.period and claim.period[0] != claim.period[1]:
@@ -254,6 +256,14 @@ def _claim_context_assessment(claim: StructuredClaim, matched_video: Video) -> d
     elif publication_date is None:
         date_status = "unknown"
     else:
+=======
+    if claim.claimed_period and publication_date:
+        # A year-only claim can establish reuse if the archive predates the
+        # entire period. Keep the original precision in the evidence report.
+        if claim.claimed_period[0] - publication_date.astimezone(NEPAL_TIME).date() > SAME_EVENT_DATE_TOLERANCE:
+            conflicts.append("date_mismatch")
+    elif claim_date and publication_date:
+>>>>>>> origin/master
         delta = claim_date - publication_date
         if delta > SAME_EVENT_DATE_TOLERANCE:
             date_status = "conflict"
@@ -426,6 +436,14 @@ def decide(
             "consistency was not established."
         )
 
+    if claim.unresolved_context:
+        return EvidenceReport(
+            label=DecisionLabel.insufficient_evidence,
+            confidence_score=float(best_candidate.final_score or 0),
+            matched_video_id=str(matched_video.video_id),
+            explanation=claim.unresolved_context,
+            warnings=warnings,
+        )
     return EvidenceReport(
         label=DecisionLabel.recent_or_correctly_contextualised,
         confidence_score=float(best_candidate.final_score),
