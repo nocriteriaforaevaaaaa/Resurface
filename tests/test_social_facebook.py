@@ -69,10 +69,26 @@ def test_metadata_fields_never_invent_a_publication_date():
     assert fields["published"] is None
 
 
+def test_precise_post_time_sets_nepal_publication_day_before_relative_claim_extraction():
+    from datetime import datetime, timezone
+
+    timestamp = datetime(2026, 10, 11, 20, tzinfo=timezone.utc).timestamp()
+    fields = _metadata_fields({"timestamp": timestamp, "upload_date": "20261011"})
+    assert fields["published"] == {"value": "2026-10-12", "source": "yt-dlp timestamp"}
+    fields = _metadata_fields({"timestamp": "invalid", "upload_date": "20261011"})
+    assert fields["published"] == {"value": "2026-10-11", "source": "yt-dlp upload_date"}
+
+
 @pytest.mark.parametrize(
     "message,category",
     [
         ("ERROR: This video is only available for registered users", "login_required"),
+        (
+            "ERROR: [facebook] 122096955219587934: No video found. Check if this post is "
+            "accessible in your browser without being logged-in. If it is not, then use "
+            "--cookies-from-browser or --cookies for the authentication.",
+            "login_required",
+        ),
         ("ERROR: Video unavailable", "video_unavailable"),
         ("ERROR: HTTP Error 404: Not Found", "not_found"),
         ("ERROR: Unsupported URL", "unsupported_url"),
@@ -120,6 +136,36 @@ def test_oversized_download_is_rejected_and_partial_file_removed(tmp_path, monke
         download_facebook_video(DW_REEL, tmp_path, max_bytes=16)
     assert exc.value.category == "too_large"
     assert not written.exists()
+
+
+def test_existing_cookies_file_is_passed_to_yt_dlp(tmp_path, monkeypatch):
+    cookies = tmp_path / "facebook-cookies.txt"
+    cookies.write_text("# Netscape HTTP Cookie File\n")
+    captured = {}
+
+    def body(opts, _url):
+        captured.update(opts)
+        raise AcquisitionError("download_failed")
+
+    _fake_ydl(monkeypatch, body)
+    with pytest.raises(AcquisitionError):
+        download_facebook_video(DW_REEL, tmp_path, cookies_file=cookies)
+    assert captured["cookiefile"] == str(cookies)
+
+
+def test_missing_cookies_file_is_ignored(tmp_path, monkeypatch):
+    captured = {}
+
+    def body(opts, _url):
+        captured.update(opts)
+        raise AcquisitionError("download_failed")
+
+    _fake_ydl(monkeypatch, body)
+    with pytest.raises(AcquisitionError):
+        download_facebook_video(
+            DW_REEL, tmp_path, cookies_file=tmp_path / "absent-cookies.txt"
+        )
+    assert "cookiefile" not in captured
 
 
 def test_download_deadline_is_enforced(tmp_path, monkeypatch):

@@ -24,6 +24,7 @@ from src.ingestion.downloader import (
 )
 from src.ingestion.social import identify
 from src.retrieval.copy_search import _aggregate
+from src.verification.claim_extraction import extract_claim
 
 
 def _ref(**over):
@@ -109,6 +110,79 @@ def test_generic_claim_unresolved():
     checks = compare("This footage shows flooding today.", None, _ref())
     assert checks["temporal_consistency"] == "unknown"
     assert claim_outcome(checks)["verdict"] == "insufficient_evidence"
+
+
+@pytest.mark.parametrize("caption", [
+    "Flood in ktm happening now", "Flood in Kathmandu happening now",
+    "Happening right now in K.T.M.", "KTM right now", "अहिले काठमाडौंमा बाढी",
+    "ktmma ahile baadhi", "Flooding in #KTM. Happening now. Stay safe!", "आजको बाढी काठमाडौँमा",
+])
+def test_aliases_and_post_day_agree_across_inputs(caption):
+    posted = datetime(2026, 10, 11, 20, tzinfo=timezone.utc)
+    ref = _ref(location="Kathmandu", published="2026-10-12")
+    social = compare(caption, posted, ref)
+    upload = extract_claim(caption, "", "", posted)
+    assert social["claimed_location"] == upload.claimed_location == "Kathmandu"
+    assert social["claimed_period"] == [upload.claimed_date.date().isoformat()] * 2 == ["2026-10-12"] * 2
+    assert claim_outcome(social)["verdict"] == "supported"
+    assert claim_outcome(compare(caption, posted, _ref(location="Pokhara")))["verdict"] == "misleading"
+
+
+def test_alias_shorthand_and_missing_anchor():
+    for place in ("KTM", "Kathmandu", "काठमाडौँ"):
+        result = compare(place, None, _ref(location="ktm"))
+        assert result["claimed_location"] == "Kathmandu"
+        assert claim_outcome(result)["verdict"] == "supported"
+    assert not compare("skTMnews", None, _ref())["claimed_places"]
+    missing = compare("Happening now in ktm", None, _ref(location="Kathmandu"))
+    assert missing["relative_date_phrase"].lower() == "happening now"
+    assert "claimed_period" not in missing
+    assert claim_outcome(missing)["verdict"] == "insufficient_evidence"
+
+
+@pytest.mark.parametrize("caption", [
+    "#KTMFlood happening now", "#kathmandu_flood happening now",
+    "Aaj ktmmaa badhi aayo", "KTM ma aile badhi aayo",
+    "Flood in KTM. Houses are flooded. Happening now.",
+    "Flood in KTM happening now, follow our Pokhara office for updates!",
+])
+def test_social_caption_context_and_upload_use_same_event(caption):
+    posted = datetime.fromisoformat("2026-10-11T20:00:00+00:00")
+    checks = compare(caption, posted, _ref(published="2026-10-12", location="Kathmandu"))
+    uploaded = extract_claim(caption, "", "", posted)
+    assert checks["claimed_places"] == [uploaded.claimed_location] == ["Kathmandu"]
+    assert checks["claimed_period"] == ["2026-10-12"] * 2
+    assert uploaded.claimed_date.date().isoformat() == checks["claimed_period"][0]
+    assert claim_outcome(checks)["verdict"] == "supported"
+
+
+def test_circulation_day_is_distinct_from_event_year():
+    caption = "The video now circulating shows a flood in Kathmandu in 2021."
+    posted = datetime.fromisoformat("2026-10-12T10:00:00+05:45")
+    checks = compare(caption, posted, _ref(location="Kathmandu"))
+    uploaded = extract_claim(caption, "2026-10-12", "", posted)
+    assert checks["claimed_period"] == ["2021-01-01", "2021-12-31"]
+    assert [day.isoformat() for day in uploaded.claimed_period] == checks["claimed_period"]
+    assert uploaded.claimed_date is None and uploaded.relative_phrase is None
+    assert "relative_date_phrase" not in checks
+    assert claim_outcome(checks)["verdict"] == "supported"
+
+
+def test_multiple_place_clarifiers_do_not_leak_into_verdict():
+    caption = "Flood in KTM today. Happening now in Pokhara."
+    assert not compare(caption, "2026-10-12", _ref())["affirmative"]
+    assert extract_claim(caption, "", "", None).unresolved_context
+
+
+def test_event_sentence_does_not_borrow_a_place_or_date_from_unrelated_text():
+    caption = "Flood in KTM on 11 October 2025. Follow us now. Our office is in Pokhara."
+    parsed = compare(caption, "2026-10-11", _ref(location="Kathmandu"))
+    assert parsed["claimed_places"] == ["Kathmandu"]
+    assert parsed["claimed_period"] == ["2025-10-11"] * 2
+    assert "relative_date_phrase" not in parsed
+    for text in ("Is this happening now in KTM?", "This is not happening now in KTM",
+                 "Flood in KTM today. Landslide in Pokhara yesterday."):
+        assert not compare(text, "2026-10-11", _ref())["affirmative"]
 
 
 def test_unanchored_nepali_today_unresolved():
@@ -565,7 +639,14 @@ def test_tiktok_assess_wiring_preview_only_zero_frames(tmp_path, monkeypatch):
     assert report["footage_identity"] == "not compared"
     assert report["claim"] == "Flood today"
     assert report["claim_source"] == "TikTok embed text"
+    assert report["relative_date_phrase"] == "today"
+    assert "claimed_period" not in report
     assert "login_required" in report["reason"]
+    dated = verify.assess(TIKTOK_URL, caption="Happening now in KTM", original_post_date="2025-08-18")
+    assert dated["post_date_source"] == "user-supplied original post date"
+    assert dated["claimed_period"] == ["2025-08-18"] * 2
+    assert dated["claimed_location"] == "Kathmandu"
+    assert dated["verdict"] == "insufficient_evidence"  # no video was available
 
 
 def test_generic_title_never_becomes_claim(tmp_path, monkeypatch):

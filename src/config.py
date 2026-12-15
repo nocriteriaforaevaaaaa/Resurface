@@ -19,6 +19,12 @@ class Settings(BaseSettings):
     # --- YouTube Data API (event/channel discovery, src/ingestion) ---
     youtube_data_api_key: str = ""
 
+    # --- Social acquisition (src/ingestion/downloader.py) ---
+    # Optional Netscape cookies.txt exported from a browser logged in to
+    # Facebook/TikTok; some public posts are only served to logged-in sessions.
+    # Operator-supplied server-side only - never accepted from API requests.
+    social_cookies_file: str = ""
+
     # --- Storage paths ---
     data_dir: Path = DATA_DIR
     raw_videos_dir: Path = DATA_DIR / "raw_videos"

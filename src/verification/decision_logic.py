@@ -7,6 +7,7 @@ from datetime import datetime, timedelta, timezone
 from src.benchmark.consistency import _nepal_geo
 from src.config import settings
 from src.db.models import DecisionLabel, RetrievalCandidate, Video
+from src.verification.calendar_dates import NEPAL_TIME
 from src.verification.claim_extraction import StructuredClaim, extract_canonical_locations
 
 SAME_EVENT_DATE_TOLERANCE = timedelta(days=2)
@@ -240,14 +241,21 @@ def _claim_context_assessment(claim: StructuredClaim, matched_video: Video) -> d
     publication_date = _as_utc(matched_video.publication_ts)
     if claim.location_ambiguous:
         location["status"] = "unknown"
-    if claim.period and claim.period[0] != claim.period[1]:
-        start, end = claim.period
+    claimed_period = claim.claimed_period or claim.period
+    if claimed_period and claimed_period[0] != claimed_period[1]:
+        start, end = claimed_period
         date_status = "unknown"
-        if publication_date and publication_date.date() < start:
-            date_status = "conflict"
-        elif publication_date and start <= publication_date.date() <= end:
-            date_status = "consistent"
-    elif claim_date is None and (claim.date_text or claim.date_ambiguous):
+        if publication_date:
+            published_day = publication_date.astimezone(NEPAL_TIME).date()
+            if published_day < start:
+                date_status = (
+                    "conflict"
+                    if start - published_day > SAME_EVENT_DATE_TOLERANCE
+                    else "consistent"
+                )
+            elif start <= published_day <= end:
+                date_status = "consistent"
+    elif claim_date is None and (claim.date_text or claim.date_ambiguous or claim.relative_phrase):
         date_status = "unknown"
     elif claim_date is None:
         date_status = "not_claimed"
@@ -274,7 +282,7 @@ def _claim_context_assessment(claim: StructuredClaim, matched_video: Video) -> d
         "date": {
             "status": date_status,
             "date_text": claim.date_text,
-            "claimed_period": [d.isoformat() for d in claim.period] if claim.period else None,
+            "claimed_period": [d.isoformat() for d in claimed_period] if claimed_period else None,
             "claimed_date": claim_date.isoformat() if claim_date else None,
             "reference_publication_date": publication_date.isoformat() if publication_date else None,
         },
@@ -426,6 +434,14 @@ def decide(
             "consistency was not established."
         )
 
+    if claim.unresolved_context:
+        return EvidenceReport(
+            label=DecisionLabel.insufficient_evidence,
+            confidence_score=float(best_candidate.final_score or 0),
+            matched_video_id=str(matched_video.video_id),
+            explanation=claim.unresolved_context,
+            warnings=warnings,
+        )
     return EvidenceReport(
         label=DecisionLabel.recent_or_correctly_contextualised,
         confidence_score=float(best_candidate.final_score),

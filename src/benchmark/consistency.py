@@ -41,7 +41,7 @@ DISTRICT_PROVINCE = {
     "Sunsari": "Koshi", "Ilam": "Koshi", "Taplejung": "Koshi",
     "Panchthar": "Koshi", "Dhankuta": "Koshi", "Terhathum": "Koshi",
     "Sankhuwasabha": "Koshi", "Okhaldhunga": "Koshi", "Khotang": "Koshi",
-    "Udayapur": "Koshi", "Saptari": "Koshi", "Siraha": "Koshi",
+    "Udayapur": "Koshi", "Saptari": "Madhesh", "Siraha": "Madhesh",
     "Solukhumbu": "Koshi", "Thame": "Koshi", "Bhojpur": "Koshi",
     "Dhanusha": "Madhesh", "Janakpur": "Madhesh", "Mahottari": "Madhesh",
     "Sarlahi": "Madhesh", "Rautahat": "Madhesh", "Bara": "Madhesh",
@@ -85,48 +85,54 @@ def _ref_date(reference):
     return None, None
 
 
-def compare(claim, posted, reference):
-    claim = claim or ""
-    reference = reference or {}
-    anchor = _parse_anchor(posted)
-    context = extract_caption_context(claim, anchor)
-    claimed_places = extract_canonical_locations(context.location)
-    places = countries(context.location or "")
-    place = "Nepal" if claimed_places else next(iter(places), None)
+def interpret_caption(claim, posted):
+    """Extract context independently of whether the archive returns a match."""
+    context = extract_caption_context(claim or "", _parse_anchor(posted))
+    claimed_places = context.locations
+    places = countries(context.assertion, claimed_places)
+    place = next(iter(places)) if len(places) == 1 else None
     result = {
-        "claimed_location": context.location,
+        "assertion": context.assertion,
+        "claimed_country": place,
+        "claimed_location": ", ".join(sorted(claimed_places)) or place,
         "claimed_date_text": context.date_text,
         "claimed_places": sorted(claimed_places),
-        "temporal_consistency": "unknown",
-        "geographical_consistency": "unknown",
-        "event_consistency": "unknown",
-        "affirmative": False,
-        "unresolved": [],
+        "location_ambiguous": context.location_ambiguous,
+        "date_ambiguous": context.date_ambiguous,
+        "affirmative": bool(context.assertion),
+        "unresolved": [context.issue] if context.issue else [],
     }
-    if context.qualified:
-        result["unresolved"].append("caption is qualified, quoted or a debunk")
-        return result
+    if context.period:
+        result["claimed_period"] = [day.isoformat() for day in context.period]
+    if context.relative_phrase:
+        result["relative_date_phrase"] = context.relative_phrase
+        if not context.period:
+            result["unresolved"].append("missing post date to anchor the relative date claim")
     if context.location_ambiguous:
         result["unresolved"].append("multiple possible footage locations")
-    if context.date_ambiguous:
-        result["unresolved"].append("multiple possible footage dates")
-    if not (context.location or context.date_text):
-        if not result["unresolved"]:
-            result["unresolved"].append("no specific affirmative date or place assertion to check")
+    return result
+
+
+def compare(claim, posted, reference):
+    result = interpret_caption(claim, posted)
+    result.update(temporal_consistency="unknown", geographical_consistency="unknown", event_consistency="unknown")
+    if not result["affirmative"]:
         return result
-    result["affirmative"] = True
-    period = context.period
+    claim = result["assertion"]
+    place = result["claimed_country"]
+    claimed_places = set(result["claimed_places"])
+    reference = reference or {}
     ref_d, ref_d_key = _ref_date(reference)
     date_ok = _provenance_ok(
         reference.get("published_provenance") or reference.get("date_source"),
         reference.get("source_dataset"),
     )
-    if period:
-        result["claimed_period"] = [d.isoformat() for d in period]
+    if result.get("claimed_period"):
+        start, end = map(date.fromisoformat, result["claimed_period"])
         if ref_d and date_ok:
-            if ref_d < period[0]:
+            if ref_d < start:
                 result["temporal_consistency"] = "contradicted"
-            elif period[0] <= ref_d <= period[1]:
+            elif start <= ref_d <= end:
                 result["temporal_consistency"] = "consistent"
         elif ref_d and not date_ok:
             result["unresolved"].append(
@@ -134,22 +140,16 @@ def compare(claim, posted, reference):
             )
         elif not ref_d:
             result["unresolved"].append("no documented reference publication or event date")
-    elif context.date_text and anchor is None:
-        result["unresolved"].append(
-            "missing post date to anchor the relative date claim"
-        )
-
-    known = countries(reference.get("location") or "")
-    ref_places = extract_canonical_locations(reference.get("location"))
-    if ref_places and not known:
-        known = {"Nepal"}
+    ref_text = reference.get("location") or ""
+    ref_places = extract_canonical_locations(ref_text)
+    known = countries(ref_text, ref_places)
     result["reference_places"] = sorted(ref_places)
     loc_ok = _provenance_ok(
         reference.get("location_source") or reference.get("location_provenance"),
         reference.get("source_dataset"),
     )
     locative = bool(place) or bool(claimed_places)
-    if locative and len(known) == 1:
+    if locative and not result.get("location_ambiguous") and len(known) == 1:
         if not loc_ok:
             result["unresolved"].append(
                 "reference location has no documented provenance, so place cannot be checked"
@@ -163,7 +163,9 @@ def compare(claim, posted, reference):
         elif place == "Nepal" and not claimed_places:
             # "in Nepal" (broader) vs any specific Nepali reference place.
             result["geographical_consistency"] = "consistent" if "Nepal" in known else "unknown"
-        elif place is not None and place in known and not claimed_places:
+        elif place == "Nepal" and claimed_places and not ref_places:
+            result["unresolved"].append("reference gives only the country for a more specific place claim")
+        elif place is not None and place in known:
             result["geographical_consistency"] = "consistent"
     elif locative and not known:
         result["unresolved"].append("reference location is not documented")
@@ -240,7 +242,13 @@ def claim_outcome(checks):
         name for name in ("temporal", "geographical")
         if checks.get(name + "_consistency") == "consistent"
     ]
-    if consistent and checks.get("affirmative"):
+    time_unresolved = (
+        checks.get("relative_date_phrase")
+        or checks.get("claimed_period")
+        or checks.get("date_ambiguous")
+    ) and "temporal" not in consistent
+    place_unresolved = checks.get("claimed_location") and "geographical" not in consistent
+    if consistent and checks.get("affirmative") and not (time_unresolved or place_unresolved):
         return {
             "verdict": "supported",
             "claim_assessment": "supported",

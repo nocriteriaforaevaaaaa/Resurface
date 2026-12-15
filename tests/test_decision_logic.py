@@ -194,6 +194,29 @@ def test_extract_claim_does_not_match_now_inside_know():
     assert claim.claimed_date is None
 
 
+def test_missing_post_date_is_not_replaced_by_an_ocr_date_or_a_positive_verdict():
+    claim = extract_claim("Happening now in KTM", "2020-01-01", "", None)
+    assert claim.claimed_date is None
+    video = _video()
+    video.location_text = "Kathmandu"
+    result = decide(_candidate(video), video, claim)
+    assert result.label == DecisionLabel.insufficient_evidence
+    assert result.matched_video_id == str(video.video_id)
+
+
+def test_post_day_and_place_aliases_produce_identical_file_verdicts():
+    posted = datetime(2026, 10, 11, 20, tzinfo=timezone.utc)
+    for reference_day, expected in [(posted, DecisionLabel.recent_or_correctly_contextualised),
+                                    (posted - timedelta(days=10), DecisionLabel.old_video_reposted_as_recent)]:
+        video = _video(publication=reference_day, category=EventCategory.flood)
+        video.location_text = "Kathmandu"
+        for caption in ("KTM flood happening now", "Kathmandu flood happening now", "#KTMFlood happening now"):
+            claim = extract_claim(caption, "", "", posted)
+            assert claim.claimed_location == "Kathmandu"
+            assert claim.claimed_date.date().isoformat() == "2026-10-12"
+            assert decide(_candidate(video), video, claim).label == expected
+
+
 def test_extract_claim_parses_embedded_date_as_aware_utc():
     reference = datetime(2026, 11, 8, 12, tzinfo=timezone.utc)
 
