@@ -47,3 +47,6 @@ docker-compose.override.yml
 
 # Local research media, publisher HTML, benchmark database and machine features
 data/benchmark_private/
+
+# Browser cookie exports are credentials - never commit them
+*cookies*.txt

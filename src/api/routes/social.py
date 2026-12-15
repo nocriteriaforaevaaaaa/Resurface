@@ -9,6 +9,7 @@ import sys
 import tempfile
 import time
 import uuid
+from datetime import date
 
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 
@@ -93,6 +94,7 @@ async def submit(
     caption: str = Form("", max_length=4000),
     video: UploadFile | None = File(None),
     tab_capture: bool = Form(False),
+    original_post_date: date | None = Form(None),
 ):
     try:
         _, url = identify(url.strip())
@@ -128,6 +130,7 @@ async def submit(
                     caption=caption,
                     uploaded=str(folder / "clip") if video else None,
                     tab_capture=tab_capture,
+                    original_post_date=original_post_date.isoformat() if original_post_date else None,
                     scratch=str(folder / "scratch"),
                 ),
             )
