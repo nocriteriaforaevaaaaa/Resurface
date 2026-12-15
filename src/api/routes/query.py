@@ -49,6 +49,13 @@ def _parse_query_id(query_id: str) -> uuid.UUID:
         raise HTTPException(status_code=400, detail="query_id must be a UUID") from exc
 
 
+def _evidence_block(decision: Decision, key: str) -> dict | None:
+    """Return an already-computed evidence block from the stored report, if present."""
+    report = decision.evidence_report or {}
+    value = report.get(key)
+    return value if isinstance(value, dict) else None
+
+
 @router.post("", response_model=QuerySubmitResponse, status_code=202)
 async def submit_query(
     background_tasks: BackgroundTasks,
@@ -310,6 +317,13 @@ def get_report(query_id: str, db: Session = Depends(get_db)) -> EvidenceReportRe
         explanation=decision.explanation or "",
         warnings=(decision.evidence_report or {}).get("warnings", []),
         forensics=(decision.evidence_report or {}).get("forensics"),
+        geometric=_evidence_block(decision, "geometric"),
+        copy_evidence=_evidence_block(decision, "copy"),
+        audio=_evidence_block(decision, "audio"),
+        structure_hint=_evidence_block(decision, "structure_hint"),
+        provenance=_evidence_block(decision, "provenance"),
+        claim_assessment=_evidence_block(decision, "claim_assessment"),
+        timing=_evidence_block(decision, "timing"),
         diagnostics=diagnostics,
         candidates=candidate_metrics,
     )

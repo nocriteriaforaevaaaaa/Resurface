@@ -19,8 +19,12 @@ def _load_reader():
 def extract_text(image_path: Path) -> tuple[str, float]:
     """Returns (cleaned_text, mean_confidence) for one frame."""
     image_path = ensure_local(image_path)
-    reader = _load_reader()
-    results = reader.readtext(str(image_path), canvas_size=640, mag_ratio=1.0)
+    return read_frame(str(image_path))
+
+
+def read_frame(image) -> tuple[str, float]:
+    """Read either a decoded frame or a local image filename."""
+    results = _load_reader().readtext(image, canvas_size=640, mag_ratio=1.0)
     if not results:
         return "", 0.0
 

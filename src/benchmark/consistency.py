@@ -11,21 +11,12 @@ result. Source *dataset names* no longer gate geography: callers pass
 ``source_dataset`` is still honoured when no field-level value is given).
 """
 
-import re
-from datetime import date, datetime, timezone
+from datetime import date, datetime
 
-from src.verification.claim_extraction import extract_caption_context, extract_canonical_locations
-
-PLACES = {
-    "Nepal": ("nepal", "नेपाल"),
-    "India": ("india", "भारत", "uttarakhand", "उत्तराखण्ड", "chamoli", "चमोली"),
-    "USA": ("alaska", "अलास्का", "united states"),
-    "China": ("china", "चीन", "tibet", "तिब्बत"),
-    "Japan": ("japan", "जापान"),
-}
+from src.verification.caption_context import countries, extract_canonical_locations, extract_caption_context
 
 # District -> province for the hierarchy checks (canonical names as used by
-# src.verification.claim_extraction.NEPAL_LOCATION_ALIASES).
+# src.verification.caption_context.NEPAL_LOCATION_ALIASES).
 DISTRICT_PROVINCE = {
     "Kathmandu": "Bagmati", "Lalitpur": "Bagmati", "Bhaktapur": "Bagmati",
     "Rasuwa": "Bagmati", "Nuwakot": "Bagmati", "Dhading": "Bagmati",
@@ -57,27 +48,6 @@ DISTRICT_PROVINCE = {
     "Parsa": "Madhesh", "Birgunj": "Madhesh",
 }
 PROVINCES = {"Bagmati", "Gandaki", "Karnali", "Sudurpaschim", "Lumbini", "Koshi", "Madhesh"}
-
-
-def countries(text, nepal_places):
-    found = {
-        name
-        for name, terms in PLACES.items()
-        if any(
-            re.search(
-                r"(?<!\w)"
-                + re.escape(term)
-                + (r"(?:मा|को)?" if not term.isascii() else "")
-                + r"(?!\w)",
-                text,
-                re.I,
-            )
-            for term in terms
-        )
-    }
-    if nepal_places:
-        found.add("Nepal")
-    return found
 
 
 def _provenance_ok(value, legacy):
@@ -125,7 +95,10 @@ def interpret_caption(claim, posted):
         "assertion": context.assertion,
         "claimed_country": place,
         "claimed_location": ", ".join(sorted(claimed_places)) or place,
+        "claimed_date_text": context.date_text,
         "claimed_places": sorted(claimed_places),
+        "location_ambiguous": context.location_ambiguous,
+        "date_ambiguous": context.date_ambiguous,
         "affirmative": bool(context.assertion),
         "unresolved": [context.issue] if context.issue else [],
     }
@@ -135,6 +108,8 @@ def interpret_caption(claim, posted):
         result["relative_date_phrase"] = context.relative_phrase
         if not context.period:
             result["unresolved"].append("missing post date to anchor the relative date claim")
+    if context.location_ambiguous:
+        result["unresolved"].append("multiple possible footage locations")
     return result
 
 
@@ -174,21 +149,13 @@ def compare(claim, posted, reference):
         reference.get("source_dataset"),
     )
     locative = bool(place) or bool(claimed_places)
-    if locative and len(known) == 1:
+    if locative and not result.get("location_ambiguous") and len(known) == 1:
         if not loc_ok:
             result["unresolved"].append(
                 "reference location has no documented provenance, so place cannot be checked"
             )
         elif place and known != {place}:
-            # Different country: contradicted only when the claim actually
-            # locates the footage there (preposition / मा / district name).
-            locative_claim = place in known or any(
-                re.search(r"\b(?:in|at|near)\s+" + re.escape(t) + r"\b", claim, re.I)
-                or t + "मा" in claim
-                for t in PLACES.get(place, ())
-            ) or bool(claimed_places)
-            if locative_claim:
-                result["geographical_consistency"] = "contradicted"
+            result["geographical_consistency"] = "contradicted"
         elif place == "Nepal" and claimed_places and ref_places:
             result["geographical_consistency"] = _nepal_geo(
                 claimed_places, ref_places, result
@@ -275,7 +242,11 @@ def claim_outcome(checks):
         name for name in ("temporal", "geographical")
         if checks.get(name + "_consistency") == "consistent"
     ]
-    time_unresolved = (checks.get("relative_date_phrase") or checks.get("claimed_period")) and "temporal" not in consistent
+    time_unresolved = (
+        checks.get("relative_date_phrase")
+        or checks.get("claimed_period")
+        or checks.get("date_ambiguous")
+    ) and "temporal" not in consistent
     place_unresolved = checks.get("claimed_location") and "geographical" not in consistent
     if consistent and checks.get("affirmative") and not (time_unresolved or place_unresolved):
         return {

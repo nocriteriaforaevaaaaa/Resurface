@@ -71,6 +71,42 @@ def test_entailment_classifies_cross_modal_tampered_ooc():
     assert "location_mismatch" in rep.conflict_dimensions
 
 
+def test_entailment_ktm_vs_gorkha_is_location_conflict_not_consistent():
+    video = _sample_video()
+    video.location_text = "Gorkha, Gandaki Province"
+    video.district = None
+    video.municipality = None
+    video.province = None
+    claim = StructuredClaim(
+        claimed_date=datetime(2021, 6, 16, tzinfo=timezone.utc),
+        claimed_location="ktm",
+        claimed_event_category=EventCategory.flood,
+    )
+    rep = evaluate_cross_modal_entailment(claim, video)
+    assert rep.location_status == "conflict"
+    assert rep.spatial_consistency == 0.0
+    assert "location_mismatch" in rep.conflict_dimensions
+    assert rep.forensic_taxonomy == "GEOGRAPHIC_OOC_REPOST"
+
+
+def test_entailment_location_unknown_without_trustworthy_reference():
+    video = _sample_video()
+    video.location_text = None
+    video.district = None
+    video.municipality = None
+    video.province = None
+    video.title = "Historical clip"
+    claim = StructuredClaim(
+        claimed_date=datetime(2021, 6, 16, tzinfo=timezone.utc),
+        claimed_location="Kathmandu",
+        claimed_event_category=EventCategory.flood,
+    )
+    rep = evaluate_cross_modal_entailment(claim, video)
+    assert rep.location_status == "unknown"
+    assert "location_mismatch" not in rep.conflict_dimensions
+    assert rep.forensic_taxonomy == "UNVERIFIED_CONTEXT"
+
+
 def test_entailment_classifies_suspected_ai_synthetic_when_unmatched():
     claim = StructuredClaim(
         claimed_date=datetime(2026, 11, 24, tzinfo=timezone.utc),

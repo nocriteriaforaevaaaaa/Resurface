@@ -47,6 +47,20 @@
     return fetchJson(`/disaster-map/resolve?location=${encodeURIComponent(locationText)}`);
   };
 
+  const formatDistrictProvinceLabel = (districts) => {
+    const byProvince = new Map();
+    (districts || []).forEach((district) => {
+      if (!district?.name) return;
+      const province = district.province || "Unknown";
+      if (!byProvince.has(province)) byProvince.set(province, []);
+      const names = byProvince.get(province);
+      if (!names.includes(district.name)) names.push(district.name);
+    });
+    return Array.from(byProvince.entries())
+      .map(([province, names]) => `${names.join(", ")} · ${String(province).endsWith("Province") ? province : `${province} Province`}`)
+      .join(" · ");
+  };
+
   const createSvg = (name, attributes = {}) => {
     const element = document.createElementNS(SVG_NS, name);
     Object.entries(attributes).forEach(([key, value]) => element.setAttribute(key, value));
@@ -669,9 +683,7 @@
       const root = document.createElement("div");
       root.className = "locator-visual";
       root.setAttribute("role", "group");
-      root.setAttribute("aria-label", `Nepal locator map highlighting ${targets.map((district) =>
-        `${district.name}, ${district.province} Province`
-      ).join("; ")}.`);
+      root.setAttribute("aria-label", `Nepal locator map highlighting ${formatDistrictProvinceLabel(targets)}.`);
 
       const overviewPanel = document.createElement("div");
       overviewPanel.className = "locator-panel locator-overview-panel";
@@ -682,17 +694,13 @@
         class: "original-location-map locator-map locator-overview",
         viewBox: `0 0 ${WIDTH} ${HEIGHT}`,
         role: "img",
-        "aria-label": `Overview of Nepal. Highlighted: ${targets.map((district) =>
-          `${district.name}, ${district.province} Province`
-        ).join("; ")}.`
+        "aria-label": `Overview of Nepal. Highlighted: ${formatDistrictProvinceLabel(targets)}.`
       });
       overviewPanel.append(overviewHeading, overview);
 
       const overviewCaption = document.createElement("p");
       overviewCaption.className = "locator-overview-caption";
-      overviewCaption.textContent = targets.map((district) =>
-        `${district.name} · ${district.province} Province`
-      ).join("  |  ");
+      overviewCaption.textContent = formatDistrictProvinceLabel(targets);
       overviewPanel.append(overviewCaption);
 
       const renderLocatorMap = (mapSvg) => {
@@ -811,6 +819,7 @@
   window.DisasterMap = {
     loadAssets,
     resolveDistricts,
+    formatDistrictProvinceLabel,
     createMap,
     createLocator: (assets, options) => {
       const emptySvg = createSvg("svg");

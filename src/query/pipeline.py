@@ -122,6 +122,132 @@ def _provenance(index, *, dino_ran: bool, geo_ran: bool, copy_ran: bool = False)
     }
 
 
+def _match_timing(
+    *,
+    verified_match: bool,
+    copy_evidence: dict | None,
+    geometric: dict | None,
+    retrieval_matches=None,
+    query_timestamps: list[float] | None = None,
+    geometric_rejected: bool = False,
+) -> dict | None:
+    """Summarise already-computed submitted/archive timing evidence for an accepted match.
+
+    This is pass-through only: it does not change retrieval, ranking, scores, or match
+    acceptance. A continuous span is reported only for a copy-descriptor temporal-network
+    segment with at least two aligned frames. Verified geometric pairs are reported as a
+    pair range (or individual points), never inflated into a continuous span.
+    """
+    if not verified_match:
+        return None
+    query_timestamps = query_timestamps or []
+
+    def _num(value) -> float | None:
+        try:
+            number = float(value)
+        except (TypeError, ValueError):
+            return None
+        return number if number == number and number not in (float("inf"), float("-inf")) else None
+
+    copy_evidence = copy_evidence or {}
+    geometric = geometric or {}
+    geo_verified = bool(geometric.get("verified"))
+    span = None
+    pair_range = None
+    points_by_key: dict[tuple[float, float], dict] = {}
+
+    def _add_point(query_ts, archive_ts, source: str) -> None:
+        q = _num(query_ts)
+        a = _num(archive_ts)
+        if q is None or a is None:
+            return
+        key = (round(q, 3), round(a, 3))
+        if key not in points_by_key:
+            points_by_key[key] = {
+                "query_ts": round(q, 3),
+                "archive_ts": round(a, 3),
+                "source": source,
+            }
+
+    copy_score = _num(copy_evidence.get("score"))
+    copy_threshold = _num(copy_evidence.get("threshold"))
+    copy_accepted = (
+        copy_score is not None
+        and copy_threshold is not None
+        and copy_score >= copy_threshold
+        and not geometric_rejected
+        and (not copy_evidence.get("needs_geometric_confirmation") or geo_verified)
+    )
+    if copy_accepted:
+        segment = copy_evidence.get("aligned_segment") or {}
+        q_start, q_end = _num(segment.get("q_start")), _num(segment.get("q_end"))
+        c_start, c_end = _num(segment.get("c_start")), _num(segment.get("c_end"))
+        aligned_frames = _num(segment.get("n"))
+        if (
+            None not in (q_start, q_end, c_start, c_end)
+            and q_end >= q_start
+            and c_end >= c_start
+            and aligned_frames is not None
+            and aligned_frames >= 2
+        ):
+            span = {
+                "query_start_s": round(q_start, 3),
+                "query_end_s": round(q_end, 3),
+                "archive_start_s": round(c_start, 3),
+                "archive_end_s": round(c_end, 3),
+                "aligned_frames": int(aligned_frames),
+                "basis": "copy_temporal_network",
+            }
+        for point in copy_evidence.get("matched_points") or []:
+            if isinstance(point, dict):
+                _add_point(point.get("query_ts"), point.get("archive_ts"), "copy_descriptor")
+
+    geo_pairs: list[tuple[float, float]] = []
+    if geo_verified:
+        for pair in geometric.get("passed_pairs") or []:
+            if not isinstance(pair, dict):
+                continue
+            q, a = _num(pair.get("query_ts")), _num(pair.get("candidate_ts"))
+            if q is None or a is None:
+                continue
+            geo_pairs.append((q, a))
+            _add_point(q, a, "geometric")
+        if len(geo_pairs) >= 2:
+            pair_range = {
+                "query_start_s": round(min(q for q, _ in geo_pairs), 3),
+                "query_end_s": round(max(q for q, _ in geo_pairs), 3),
+                "archive_start_s": round(min(a for _, a in geo_pairs), 3),
+                "archive_end_s": round(max(a for _, a in geo_pairs), 3),
+                "pair_count": len(geo_pairs),
+                "basis": "geometric_passed_pairs",
+            }
+
+    for match in retrieval_matches or []:
+        try:
+            if isinstance(match, dict):
+                q_ts = _num(match.get("query_ts"))
+                a_ts = _num(match.get("archive_ts", match.get("candidate_ts")))
+                q_index = match.get("query_frame_index", match.get("query_frame"))
+            else:
+                q_index, a_ts_raw = match[0], match[1]
+                q_ts = None
+                a_ts = _num(a_ts_raw)
+        except (IndexError, TypeError):
+            continue
+        if q_ts is None:
+            try:
+                q_index_int = int(q_index)
+            except (TypeError, ValueError):
+                continue
+            if not (0 <= q_index_int < len(query_timestamps)):
+                continue
+            q_ts = _num(query_timestamps[q_index_int])
+        _add_point(q_ts, a_ts, "visual_retrieval")
+
+    points = sorted(points_by_key.values(), key=lambda p: (p["query_ts"], p["archive_ts"]))
+    return {"span": span, "pair_range": pair_range, "points": points}
+
+
 def _reset_query_artifacts(db: Session, query_id: uuid.UUID) -> None:
     """Remove previous decision/candidate rows while keeping extracted keyframes/ASR/OCR."""
     db.query(Decision).filter_by(query_id=query_id).delete(synchronize_session=False)
@@ -227,6 +353,7 @@ def _score_track_for_candidate(
 def _extract_split_panel_tracks(
     query_id: uuid.UUID,
     kf_paths: list[Path],
+    output_dir: Path | None = None,
 ) -> list[tuple[str, list[Path], list[np.ndarray], np.ndarray, list[list[str]]]]:
     """Detect split-screen panels and build per-panel embedding/pHash tracks."""
     split_specs = detect_split_panels(kf_paths)
@@ -234,7 +361,7 @@ def _extract_split_panel_tracks(
         return []
 
     tracks: list[tuple[str, list[Path], list[np.ndarray], np.ndarray, list[list[str]]]] = []
-    base_dir = settings.keyframes_dir / f"query_{query_id}"
+    base_dir = output_dir or settings.keyframes_dir / f"query_{query_id}"
     for panel_name, box_frac in split_specs:
         panel_dir = base_dir / f"panel_{panel_name}"
         panel_dir.mkdir(parents=True, exist_ok=True)
@@ -259,6 +386,7 @@ def _process_query(
     db: Session,
     *,
     pull_index: bool = True,
+    work_dir: Path | None = None,
 ) -> EvidenceReport:
     _reset_query_artifacts(db, query.query_id)
 
@@ -266,7 +394,7 @@ def _process_query(
     db.commit()
 
     raw_path = Path(query.video_file_path)
-    normalised_path = raw_path.with_suffix(".norm.mp4")
+    normalised_path = work_dir / "query.norm.mp4" if work_dir else raw_path.with_suffix(".norm.mp4")
     ffmpeg_utils.normalise_video(raw_path, normalised_path)
 
     query.status = ProcessingStatus.extracting_features
@@ -302,7 +430,8 @@ def _process_query(
             synchronize_session=False
         )
         keyframes = extract_keyframes(
-            f"query_{query.query_id}", normalised_path, ensure_dense_coverage=True
+            f"query_{query.query_id}", normalised_path, ensure_dense_coverage=True,
+            output_dir=work_dir / "keyframes" if work_dir else None,
         )
         kf_paths = [kf.frame_path for kf in keyframes]
         query_phashes = [compute_phash(p) for p in kf_paths]
@@ -335,7 +464,7 @@ def _process_query(
     if existing_tr is not None:
         query_transcript_text = existing_tr.full_text or ""
     else:
-        audio_path = raw_path.with_suffix(".wav")
+        audio_path = work_dir / "query.wav" if work_dir else raw_path.with_suffix(".wav")
         if ffmpeg_utils.has_audio_stream(normalised_path):
             ffmpeg_utils.extract_audio(normalised_path, audio_path)
             transcript_result = whisper_asr.transcribe(audio_path)
@@ -391,7 +520,7 @@ def _process_query(
         pull(INDEX_PATH, tolerate_failure=True)  # latest teammate vectors; keep local copy if Drive is slow
     index = load_or_create_index()
     query_frame_paths = [kf.frame_path for kf in keyframes]
-    split_tracks = _extract_split_panel_tracks(query.query_id, query_frame_paths)
+    split_tracks = _extract_split_panel_tracks(query.query_id, query_frame_paths, work_dir)
     tracks = [
         ("full", query_frame_paths, query_view_matrices, query_embeddings, query_phash_variants),
         *split_tracks,
@@ -746,6 +875,15 @@ def _process_query(
             "needs_geometric_confirmation": bool(ev and ev.via_region),
             "scoring": "regions" if ev and ev.via_region else settings.copy_whole_frame_scoring,
             "aligned_segment": ev.segment if ev else None,
+            "matched_points": [
+                {
+                    "query_ts": round(float(copy_times[frame_index]), 3),
+                    "archive_ts": round(float(candidate_ts), 3),
+                    "source_frame": int(frame_index),
+                }
+                for frame_index, candidate_ts in (ev.pairs if ev else [])
+                if 0 <= int(frame_index) < len(copy_times)
+            ],
             "frames_over_threshold": ev.frames_over if ev else 0,
             "matched_via_region": ev.via_region if ev else False,
         }
@@ -759,6 +897,18 @@ def _process_query(
                    f"= archive {ev.segment['c_start']:.0f}-{ev.segment['c_end']:.0f} s" if ev and ev.segment else "")
                 + "."
             )
+    retrieval_matches = []
+    if best_candidate is not None:
+        full_signal = track_signals.get("full", {}).get(best_candidate.video_id) or {}
+        retrieval_matches = full_signal.get("matched_visual_timestamps", [])
+    report.timing = _match_timing(
+        verified_match=verified_video is not None,
+        copy_evidence=report.copy,
+        geometric=report.geometric,
+        retrieval_matches=retrieval_matches,
+        query_timestamps=query_timestamps,
+        geometric_rejected=bool(getattr(best_candidate, "geo_rejected", False)) if best_candidate else False,
+    )
     forensics = analyze_forensics(
         claim=claim,
         vlm_analysis=vlm_analysis,

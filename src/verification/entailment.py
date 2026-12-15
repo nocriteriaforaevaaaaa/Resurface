@@ -24,7 +24,8 @@ from datetime import datetime, timedelta, timezone
 
 from src.db.models import EventCategory, Video
 from src.features.dinov2_vlm import VLMVisualAnalysis
-from src.verification.claim_extraction import StructuredClaim, extract_canonical_locations
+from src.verification.claim_extraction import StructuredClaim
+from src.verification.decision_logic import _location_comparison
 from src.verification.forensics import ForensicAnalysis
 
 SAME_EVENT_DATE_TOLERANCE = timedelta(days=2)
@@ -43,6 +44,9 @@ class EntailmentReport:
     conflict_dimensions: list[str] = field(default_factory=list)
     forensic_taxonomy: str = "UNVERIFIED_OR_SYNTHETIC"
     reasoning_chain: list[str] = field(default_factory=list)
+    location_status: str = "unknown"
+    date_status: str = "unknown"
+    event_status: str = "unknown"
 
     def to_dict(self) -> dict:
         return {
@@ -54,6 +58,9 @@ class EntailmentReport:
             "conflict_dimensions": self.conflict_dimensions,
             "forensic_taxonomy": self.forensic_taxonomy,
             "reasoning_chain": self.reasoning_chain,
+            "location_consistency": self.location_status,
+            "date_consistency": self.date_status,
+            "event_status": self.event_status,
         }
 
 
@@ -94,17 +101,28 @@ def evaluate_cross_modal_entailment(
     # 1. Temporal Entailment
     claim_date = _as_utc(claim.claimed_date)
     pub_date = _as_utc(matched_video.publication_ts)
-    if claim_date and pub_date:
+    if claim_date is None:
+        date_status = "not_claimed"
+        temp_score = 0.75
+        reasons.append("Temporal check NEUTRAL: no explicit claimed event date was extracted from the submitted caption.")
+    elif not (claim_date and pub_date):
+        date_status = "unknown"
+        temp_score = 0.5
+        reasons.append("Temporal check UNRESOLVED: the claimed date cannot be compared without a documented archive publication date.")
+    else:
         delta = claim_date - pub_date
         if delta < -SAME_EVENT_DATE_TOLERANCE:
-            temp_score = 0.75
-            reasons.append("Publication after a claimed event leaves its filming date unresolved.")
+            date_status = "unknown"
+            temp_score = 0.5
+            reasons.append("Temporal check UNRESOLVED: publication after a claimed event leaves its filming date unresolved.")
         elif delta <= SAME_EVENT_DATE_TOLERANCE:
+            date_status = "consistent"
             temp_score = 1.0
             reasons.append(
                 f"Temporal check PASSED: claimed date ({claim_date.date()}) aligns with archival publication ({pub_date.date()})."
             )
         else:
+            date_status = "conflict"
             # Smooth decay from 2 days to 30 days
             days_off = delta.total_seconds() / 86400.0
             temp_score = max(0.0, 0.25 * (1.0 - min(1.0, (days_off - 2.0) / 30.0)))
@@ -112,68 +130,44 @@ def evaluate_cross_modal_entailment(
             reasons.append(
                 f"Temporal check CONFLICT: post claims {claim_date.date()}, but archival source was published on {pub_date.date()} ({int(days_off)} days difference)."
             )
+
+    # 2. Spatial (Geographic) Entailment across Nepal's 77 Districts & Landmarks.
+    # Reuse the decision layer's provenance-aware comparison so a same-footage match
+    # never promotes a vague/absent archive location into spatial consistency.
+    location_cmp = _location_comparison(claim.claimed_location, matched_video)
+    location_status = location_cmp["status"]
+    if location_status == "conflict":
+        spat_score = 0.0
+        conflicts.append("location_mismatch")
+        reasons.append(
+            f"Spatial check CONFLICT: post claims '{location_cmp['claimed_location']}' "
+            f"({location_cmp['claimed_canonical']}), whereas the archive record places it at "
+            f"'{location_cmp['reference_location']}' ({location_cmp['reference_canonical']}, "
+            f"source: {location_cmp['reference_source']})."
+        )
+    elif location_status == "consistent":
+        broad_claim = (claim.claimed_location or "").strip().lower() in {"nepal", "nationwide"}
+        spat_score = 0.85 if broad_claim else 1.0
+        reasons.append(
+            f"Spatial check PASSED: claimed '{location_cmp['claimed_location']}' is consistent with "
+            f"archive location '{location_cmp['reference_location']}' (source: {location_cmp['reference_source']})."
+        )
+    elif location_status == "not_claimed":
+        spat_score = 0.8
+        reasons.append("Spatial check NEUTRAL: no claimed location was extracted from the submitted caption.")
     else:
-        temp_score = 0.75
-        reasons.append("Temporal check NEUTRAL: no explicit date extracted from query post.")
-
-    # 2. Spatial (Geographic) Entailment across Nepal's 77 Districts & Landmarks
-    video_loc_str = " ".join(
-        p
-        for p in [
-            matched_video.location_text or "",
-            matched_video.district or "",
-            matched_video.municipality or "",
-            matched_video.province or "",
-        ]
-        if p
-    ).strip()
-    if not video_loc_str and matched_video.title:
-        title_locs = extract_canonical_locations(matched_video.title)
-        if title_locs:
-            video_loc_str = " ".join(sorted(title_locs))
-
-    if claim.claimed_location and video_loc_str:
-        broad_terms = {"nepal", "nationwide"}
-        c_low = claim.claimed_location.strip().lower()
-        v_low = video_loc_str.lower()
-        claimed_canon = extract_canonical_locations(claim.claimed_location)
-        video_canon = extract_canonical_locations(video_loc_str)
-
-        if c_low in broad_terms or v_low in broad_terms:
-            spat_score = 0.85
-            reasons.append(
-                f"Spatial check COMPATIBLE: broad geographic scope ('{claim.claimed_location}' vs '{video_loc_str}')."
-            )
-        elif claimed_canon and video_canon:
-            if not claimed_canon.isdisjoint(video_canon):
-                spat_score = 1.0
-                shared_locs = ", ".join(sorted(claimed_canon & video_canon))
-                reasons.append(f"Spatial check PASSED: matched canonical Nepal location ({shared_locs}).")
-            else:
-                spat_score = 0.0
-                conflicts.append("location_mismatch")
-                reasons.append(
-                    f"Spatial check CONFLICT: post claims '{claim.claimed_location}' ({sorted(claimed_canon)}), "
-                    f"whereas archival footage is from '{video_loc_str}' ({sorted(video_canon)})."
-                )
-        elif c_low in v_low or v_low in c_low:
-            spat_score = 1.0
-            reasons.append(f"Spatial check PASSED: location '{claim.claimed_location}' matches archival record.")
-        elif claimed_canon and not video_canon and "nationwide" not in v_low:
-            spat_score = 0.0
-            conflicts.append("location_mismatch")
-            reasons.append(
-                f"Spatial check CONFLICT: post claims '{claim.claimed_location}', which is absent from archival location '{video_loc_str}'."
-            )
-        else:
-            spat_score = 0.75
-    else:
-        spat_score = 0.80
-        reasons.append("Spatial check NEUTRAL: specific location not constrained on both sides.")
+        spat_score = 0.5
+        reasons.append(
+            "Spatial check UNRESOLVED: "
+            f"claimed '{location_cmp['claimed_location']}' cannot be reliably compared with "
+            f"archive location '{location_cmp['reference_location'] or 'not documented'}' "
+            f"(source: {location_cmp['reference_source']})."
+        )
 
     # 3. Event Category Entailment
     if claim.claimed_event_category and matched_video.event_category:
         if claim.claimed_event_category == matched_video.event_category:
+            event_status = "consistent"
             ev_score = 1.0
             reasons.append(
                 f"Event check PASSED: claimed event '{claim.claimed_event_category.value}' matches archival category."
@@ -182,18 +176,25 @@ def evaluate_cross_modal_entailment(
             claim.claimed_event_category in _CO_OCCURRING_EVENTS
             and matched_video.event_category in _CO_OCCURRING_EVENTS
         ):
+            event_status = "conflict"
             ev_score = 0.50
             conflicts.append("event_category_mismatch")
             reasons.append(
                 f"Event check CONFLICT: post claims '{claim.claimed_event_category.value}' on archival '{matched_video.event_category.value}' footage."
             )
         else:
+            event_status = "conflict"
             ev_score = 0.0
             conflicts.append("event_category_mismatch")
             reasons.append(
                 f"Event check CONFLICT: post claims '{claim.claimed_event_category.value}', contradicting archival category '{matched_video.event_category.value}'."
             )
+    elif claim.claimed_event_category:
+        event_status = "unknown"
+        ev_score = 0.5
+        reasons.append("Event check UNRESOLVED: the claimed event category cannot be compared without an archive event category.")
     else:
+        event_status = "not_claimed"
         ev_score = 0.80
 
     # 4. Internal VLM Visual-Claim Entailment
@@ -207,8 +208,19 @@ def evaluate_cross_modal_entailment(
     overall = float(0.40 * temp_score + 0.30 * spat_score + 0.30 * ev_score)
 
     # Determine fine-grained 5-class forensic taxonomy label
-    if not conflicts:
+    claimed_statuses = {
+        "date": date_status,
+        "location": location_status,
+        "event": event_status,
+    }
+    has_unknown_claimed_facet = any(status == "unknown" for status in claimed_statuses.values())
+    has_consistent_claimed_facet = any(status == "consistent" for status in claimed_statuses.values())
+    if not conflicts and has_unknown_claimed_facet:
+        taxonomy = "UNVERIFIED_CONTEXT"
+    elif not conflicts and has_consistent_claimed_facet:
         taxonomy = "AUTHENTIC_CONTEXT"
+    elif not conflicts:
+        taxonomy = "UNVERIFIED_CONTEXT"
     elif forensics and (forensics.audio_tampering_suspected or forensics.overlay_tampering_suspected):
         taxonomy = "CROSS_MODAL_TAMPERED_OOC"
     elif "location_mismatch" in conflicts and "date_mismatch" not in conflicts:
@@ -225,4 +237,7 @@ def evaluate_cross_modal_entailment(
         conflict_dimensions=conflicts,
         forensic_taxonomy=taxonomy,
         reasoning_chain=reasons,
+        location_status=location_status,
+        date_status=date_status,
+        event_status=event_status,
     )

@@ -75,6 +75,15 @@ class EvidenceReportResponse(BaseModel):
     explanation: str
     warnings: list[str] = []
     forensics: dict | None = None
+    # Already-computed direct-upload evidence blocks (optional/backwards-compatible).
+    # These retain the pipeline's native semantics; they are not a second verdict.
+    geometric: dict | None = None
+    copy_evidence: dict | None = None
+    audio: dict | None = None
+    structure_hint: dict | None = None
+    provenance: dict | None = None
+    claim_assessment: dict | None = None
+    timing: dict | None = None
     diagnostics: QueryDiagnosticsResponse | None = None
     candidates: list[CandidateMetricResponse] = []
 

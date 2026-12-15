@@ -266,6 +266,83 @@ def test_location_mismatch_from_title_when_location_columns_empty():
     assert "location_mismatch" in report.explanation
 
 
+def test_ktm_caption_conflicts_with_trustworthy_gorkha_reference():
+    video = _video(
+        category=EventCategory.flood,
+        publication=datetime(2024, 6, 26, tzinfo=timezone.utc),
+    )
+    video.location_text = "Gorkha, Gandaki Province"
+    claim = extract_claim(
+        caption_text="Floods in ktm lead to rescue operations today",
+        ocr_text="Earthquake in Doti",
+        transcript_text="",
+        post_timestamp=datetime(2026, 1, 1, 12, tzinfo=timezone.utc),
+    )
+
+    # The typed caption is the claim: ktm is normalised to Kathmandu and is not
+    # silently replaced by OCR.
+    assert claim.claimed_location == "Kathmandu"
+    assert claim.claimed_event_category == EventCategory.flood
+
+    report = decide(_candidate(video, score=0.9), video, claim)
+    assert report.label == DecisionLabel.old_video_reposted_as_recent
+    assert report.matched_video_id == str(video.video_id)
+    assert report.confidence_score == 0.9
+    assert report.claim_assessment["location"]["status"] == "conflict"
+    assert "location_mismatch" in report.explanation
+    assert "context is consistent" not in report.explanation.lower()
+
+
+def test_ktm_caption_location_unknown_without_trustworthy_reference():
+    video = _video(
+        category=EventCategory.flood,
+        publication=datetime(2026, 1, 1, tzinfo=timezone.utc),
+    )
+    video.location_text = None
+    video.district = None
+    video.municipality = None
+    video.province = None
+    claim = extract_claim(
+        caption_text="Floods in ktm lead to rescue operations today",
+        ocr_text="",
+        transcript_text="",
+        post_timestamp=datetime(2026, 1, 1, 12, tzinfo=timezone.utc),
+    )
+    assert claim.claimed_location == "Kathmandu"
+
+    report = decide(_candidate(video, score=0.9), video, claim)
+    # Footage identity/score are preserved, but location is explicitly unresolved —
+    # it is neither invented as a conflict nor described as consistent.
+    assert report.matched_video_id == str(video.video_id)
+    assert report.confidence_score == 0.9
+    assert report.claim_assessment["location"]["status"] == "unknown"
+    assert any("location_comparison_unknown" in warning for warning in report.warnings)
+    assert "not fully established" in report.explanation
+    assert "consistent with the extracted claim facets" not in report.explanation
+
+
+def test_today_requires_trustworthy_post_date_anchor():
+    caption = "Floods in Kathmandu today"
+    assert extract_claim(caption, "", "", None).claimed_date is None
+    assert extract_claim(caption, "", "", datetime(2026, 1, 1, 12)).claimed_date is None
+    anchored = extract_claim(
+        caption, "", "", datetime(2026, 1, 1, 12, tzinfo=timezone.utc)
+    )
+    assert anchored.claimed_date is not None
+    assert anchored.claimed_date.date().isoformat() == "2026-01-01"
+
+
+def test_typed_caption_facets_are_not_replaced_by_ocr():
+    claim = extract_claim(
+        caption_text="Floods today",
+        ocr_text="Earthquake in Gorkha on 2021-01-01",
+        transcript_text="Landslide in Doti",
+        post_timestamp=datetime(2026, 1, 1, 12, tzinfo=timezone.utc),
+    )
+    assert claim.claimed_event_category == EventCategory.flood
+    assert claim.claimed_location is None
+
+
 def test_nepali_devanagari_and_romanized_claim_extraction():
     reference = datetime(2026, 11, 8, 12, tzinfo=timezone.utc)
     claim = extract_claim(

@@ -14,7 +14,7 @@ are not needed), so the verdict does not depend on what happens to be on this ma
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass, field
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 
 import cv2
 import numpy as np
@@ -252,23 +252,26 @@ def compare_frames(query_img: np.ndarray, cand_img: np.ndarray, qmask: np.ndarra
     return best
 
 
-def _video_for(video_id: str, raw_file_path: str | None, *, local_only: bool = False) -> Path | None:
+def reference_video_path(video_id: str, raw_file_path: str | None, *, local_only: bool = False) -> Path | None:
     """Local path of the candidate's normalised video (fetched from Drive if archived)."""
     options = [settings.raw_videos_dir / f"{video_id}_norm.mp4"]
     if raw_file_path:
         options.append(Path(raw_file_path))
-        options.append(settings.raw_videos_dir / Path(raw_file_path).name)
+        options.append(settings.raw_videos_dir / PureWindowsPath(raw_file_path).name)
     for p in options:
-        if local_only:
-            if p.is_file():
-                return p
-            continue
+        if p.is_file():
+            return p
+    if local_only:
+        return None
+    for p in dict.fromkeys(options):
+        if not p.resolve().is_relative_to(settings.data_dir.resolve()):
+            continue  # A stored path can refer to another installation.
         try:
             p = ensure_local(p)
         except Exception as exc:  # Drive slow/unreachable: try the next option
             logger.warning(f"geometric: cannot fetch {p.name}: {str(exc)[:100]}")
             continue
-        if p.exists():
+        if p.is_file():
             return p
     return None
 
@@ -330,7 +333,7 @@ def verify_candidate(
     Verified when one pair is very strong, or when two passing pairs agree in timing (copied footage
     keeps its timing; a different camera at the same landmark does not)."""
     res = GeoResult()
-    path = _video_for(video_id, raw_file_path, local_only=local_only)
+    path = reference_video_path(video_id, raw_file_path, local_only=local_only)
     if path is None:
         res.note = "candidate video unavailable"
         return res

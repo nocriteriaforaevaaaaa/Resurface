@@ -11,12 +11,13 @@ import re
 import unicodedata
 from dataclasses import dataclass
 from datetime import date, datetime, timezone
+from calendar import monthrange
 
 import dateparser
 from dateparser.search import search_dates
 
 from src.db.models import EventCategory
-from src.verification.calendar_dates import claimed_period, relative_day
+from src.verification.calendar_dates import NEPAL_TIME, claimed_period, relative_day
 
 _DEVANAGARI_DIGITS = str.maketrans("०१२३४५६७८९", "0123456789")
 
@@ -131,6 +132,32 @@ _DISASTER_TAG = re.compile(
     r"#([a-z]+?)_?(flood(?:s|ing)?|earthquakes?|landslides?|fires?|avalanches?)(?!\w)", re.I
 )
 _NO_ASSERTION = "no specific affirmative date or place assertion to check"
+_MONTH_NAMES = "January February March April May June July August September October November December".split()
+_MONTH_CLAIM = re.compile(
+    r"\b(?P<last>last\s+)?(?P<month>" + "|".join(_MONTH_NAMES) +
+    r")(?:\s+(?P<year>19\d{2}|20[0-5]\d))?\b",
+    re.I,
+)
+
+
+def _caption_period(text: str, posted: date | None):
+    period = claimed_period(text, posted)
+    if period:
+        return period
+    match = _MONTH_CLAIM.search(text)
+    if not match:
+        return None
+    month = _MONTH_NAMES.index(match["month"].title()) + 1
+    if match["year"]:
+        year = int(match["year"])
+    else:
+        if isinstance(posted, datetime):
+            posted = posted.astimezone(NEPAL_TIME).date() if posted.tzinfo else None
+        if not posted:
+            return None
+        year = posted.year - (month >= posted.month)
+    start = date(year, month, 1)
+    return start, date(year, month, monthrange(year, month)[1])
 
 
 def normalise_caption(text: str) -> str:
@@ -147,8 +174,10 @@ _QUALIFIED = re.compile(
     r"but actually|recycled footage|myth|if|might|could)\b|[?？“”\"]|‘[^’]+’|पुरानो|होइन|होईन|थियो|सम्झना|वर्षअघि|हैन|गलत दाबी|भ्रम|तर वास्तवमा", re.I
 )
 _MEDIA_ASSERTION = re.compile(
-    r"^(?:(?:this|the) (?:video|footage|clip) (?:shows|captures|was filmed|is from|depicts)|"
-    r"(?:(?:this|it) is |it['’]s )?happening (?:right )?now\b)", re.I
+    r"(?:(?:this|the)\s+)?(?:video|footage|clip)\s+"
+    r"(?:(?:was|is)\s+)?(?:filmed|recorded|shot|captured|shows?|captures?|depicts?|from)\b|"
+    r"(?:(?:this|it)\s+is\s+|it['’]s\s+)?happening\s+(?:right\s+)?now\b",
+    re.I,
 )
 _CALL_TO_ACTION = re.compile(r"\b(?:share|subscribe|watch|click|follow|donate)\s+(?:(?:this|it|us|here)\s+)?(?:right\s+)?now\b", re.I)
 # These words date the circulation of the post, not the scene in the clip.
@@ -160,6 +189,13 @@ _PROMO_TAIL = re.compile(
     r"(?:^|[,;|—])\s*(?:follow|subscribe|donate|contact)\b[^.!?।\n]*", re.I
 )
 _AVALANCHE = re.compile(r"\bavalanches?\b|हिमपहिरो", re.I)
+_RELATIVE_DAY_FOR_CLAUSE = re.compile(
+    r"(?<!\w)(?P<previous>yesterday|last night|हिजो(?:को)?|hijo)|"
+    r"(?<!\w)(?:today|now|currently|this morning|tonight|आज(?:को|ै)?|"
+    r"अहिले(?:को|नै)?|यतिबेला|भर्खरै|भर्खर|aaj(?:a)?|aja|ahile|aile|"
+    r"bharkharai|bharkhar)(?![\w\u0900-\u0903\u093a-\u094f])",
+    re.I,
+)
 
 
 def caption_assertion(text: str, posted: date | None = None) -> tuple[str, str | None]:
@@ -173,6 +209,7 @@ def caption_assertion(text: str, posted: date | None = None) -> tuple[str, str |
         clause = sentence.strip(" ,:-")
         if not clause:
             continue
+        media_marker = _MEDIA_ASSERTION.search(clause)
         words = re.sub(r"^(?:breaking(?: news)?|update)\s*[:–-]\s*", "", clause, flags=re.I).strip("# ")
         time_only = relative_day(words)
         # Elliptical captions such as “KTM right now” or “in Kathmandu” contain
@@ -185,11 +222,47 @@ def caption_assertion(text: str, posted: date | None = None) -> tuple[str, str |
         if place:
             remainder = remainder[:place.start()] + " " + remainder[place.end():]
         shorthand = (place or time_only) and re.fullmatch(r"(?:[\s,#:–-]|\b(?:in|at|near|maa?)\b)*", remainder, re.I)
-        standalone_date = claimed_period(words, None) if re.fullmatch(r"[\w\s,./-]{4,32}", words) and words[:1].isdigit() else None
-        if _MEDIA_ASSERTION.search(clause) or _EVENT_PATTERN.search(clause) or _AVALANCHE.search(clause) or shorthand or standalone_date:
-            selected.append(clause)
+        standalone_date = _caption_period(words, None) if re.fullmatch(r"[\w\s,./-]{4,32}", words) and words[:1].isdigit() else None
+        incident_action = re.search(r"\b(?:arrived|rescued|evacuated|affected|hit|struck|flooded)\b", clause, re.I)
+        if (
+            media_marker
+            or _EVENT_PATTERN.search(clause)
+            or _AVALANCHE.search(clause)
+            or incident_action
+            or shorthand
+            or standalone_date
+            or (
+                _caption_period(clause, None)
+                and re.search(r"\b(?:video|footage|clip)\b|भिडियो", clause, re.I)
+            )
+        ):
+            if media_marker:
+                prefix = clause[:media_marker.start()].strip()
+                fronted = re.match(r"^(?:in|at|near|on|today|yesterday)\b", prefix, re.I)
+                marker_text = clause[media_marker.start():]
+                is_time_only = re.match(
+                    r"(?:(?:this|it)\s+is\s+|it['’]s\s+)?happening\s+now\b",
+                    marker_text,
+                    re.I,
+                )
+                selected.append(
+                    clause if fronted or is_time_only else marker_text
+                )
+            else:
+                selected.append(clause)
+    if not selected:
+        # A misspelled event word should not erase a clear place-and-time
+        # assertion, but bare unrelated place mentions remain unselected.
+        for clause in re.split(r"[.!।;\n]+", text):
+            if extract_canonical_locations(clause) and relative_day(clause):
+                selected.append(clause.strip())
+                break
     if not selected:
         return "", _NO_ASSERTION
+    for clause in selected:
+        matches = list(_RELATIVE_DAY_FOR_CLAUSE.finditer(clause))
+        if len(matches) > 1 and len({bool(match["previous"]) for match in matches}) > 1:
+            return " ".join(selected), "caption contains conflicting dates"
     # Repeated descriptions of the same event are common in news captions.
     # Only join them if their event types, named places and day anchors agree.
     events = [s for s in selected if _EVENT_PATTERN.search(s) or _AVALANCHE.search(s)]
@@ -202,7 +275,7 @@ def caption_assertion(text: str, posted: date | None = None) -> tuple[str, str |
             return "", "caption may describe events in multiple places"
     if len(selected) > 1:
         locations = {frozenset(extract_canonical_locations(s)) for s in selected} - {frozenset()}
-        periods = {claimed_period(s, posted) for s in selected} - {None}
+        periods = {_caption_period(s, posted) for s in selected} - {None}
         offsets = {bool(m["previous"]) for s in selected if (m := relative_day(s))}
         if len(locations) > 1 or len(periods) > 1 or len(offsets) > 1:
             return "", "caption contains conflicting places or times"
@@ -217,22 +290,53 @@ class CaptionContext:
     relative_phrase: str | None
     issue: str | None
 
+    @property
+    def location(self) -> str | None:
+        return next(iter(self.locations)) if len(self.locations) == 1 else None
+
+    @property
+    def date_text(self) -> str | None:
+        match = relative_day(self.assertion)
+        if match:
+            return match.group(0)
+        match = _MONTH_CLAIM.search(self.assertion)
+        if match:
+            return match.group(0)
+        match = re.search(r"\b(?:19|20)\d{2}(?:[-/]\d{1,2}[-/]\d{1,2})?\b", self.assertion)
+        return match.group(0) if match else None
+
+    @property
+    def location_ambiguous(self) -> bool:
+        return len(self.locations) > 1
+
+    @property
+    def date_ambiguous(self) -> bool:
+        return self.issue == "caption contains conflicting dates"
+
+    @property
+    def qualified(self) -> bool:
+        return bool(self.issue and "qualified" in self.issue)
+
 
 def extract_caption_context(text: str, posted: date | None) -> CaptionContext:
     """Ground place and time in the same event assertion for either submission path."""
     assertion, issue = caption_assertion(text, posted)
-    explicit = claimed_period(assertion, None)
-    relative = relative_day(assertion) if explicit is None else None
-    period = explicit or claimed_period(assertion, posted)
+    date_ambiguous = issue == "caption contains conflicting dates"
+    explicit = None if date_ambiguous else _caption_period(assertion, None)
+    relative = relative_day(assertion) if explicit is None and not date_ambiguous else None
+    period = None if date_ambiguous else explicit or _caption_period(assertion, posted)
     return CaptionContext(assertion, frozenset(extract_canonical_locations(assertion)),
                           period, relative[0] if relative else None, issue)
-
 
 @dataclass
 class StructuredClaim:
     claimed_date: datetime | None
     claimed_location: str | None
     claimed_event_category: EventCategory | None
+    date_text: str | None = None
+    period: tuple[date, date] | None = None
+    location_ambiguous: bool = False
+    date_ambiguous: bool = False
     unresolved_context: str | None = None
     claimed_period: tuple[date, date] | None = None
     relative_phrase: str | None = None
@@ -270,6 +374,9 @@ def _extract_date(
 ) -> datetime | None:
     if not text or not text.strip():
         return None
+
+    import dateparser
+    from dateparser.search import search_dates
 
     lowered = text.lower()
     period = claimed_period(text,reference_ts)
@@ -326,7 +433,14 @@ def extract_canonical_locations(text: str | None) -> set[str]:
     """Extract all recognized canonical Nepal locations from free text (English or Devanagari)."""
     if not text:
         return set()
-    return {NEPAL_LOCATION_ALIASES[m["name"].lower()] for m in _PLACE.finditer(normalise_caption(text))}
+    normalized = normalise_caption(text)
+    locations = set()
+    for match in _PLACE.finditer(normalized):
+        prefix = normalized[:match.start()]
+        if re.search(r"\b(?:teams?|workers?|rescuers?|people)\s+from\s*$", prefix, re.I):
+            continue
+        locations.add(NEPAL_LOCATION_ALIASES[match["name"].lower()])
+    return locations
 
 
 def _extract_location(*texts: str) -> str | None:
@@ -360,34 +474,48 @@ def extract_claim(
     transcript_text: str,
     post_timestamp: datetime | None,
 ) -> StructuredClaim:
-    context = extract_caption_context(caption_text, post_timestamp)
-    if caption_text.strip() and context.issue and context.issue != _NO_ASSERTION:
-        return StructuredClaim(None, None, None, context.issue)
-    caption_text = context.assertion
-    period = context.period
-    phrase = context.relative_phrase
-    claimed_date = None
-    if period:
-        if period[0] == period[1]:
-            claimed_date = datetime.combine(period[0], datetime.min.time(), tzinfo=timezone.utc)
-    elif not phrase:
-        # Retain the upload pipeline's embedded-date, OCR and speech fallbacks.
-        for text, embedded in ((caption_text, True), (ocr_text, True), (transcript_text, False)):
-            claimed_date = _extract_date(text, post_timestamp, search_embedded=embedded)
-            relative = relative_day(text or "")
-            if relative:
-                phrase = relative[0]
-            if claimed_date or relative:
-                break
-    unresolved = "The relative date needs the original post date." if phrase and not (period or claimed_date) else None
+    if (caption_text or "").strip():
+        context = extract_caption_context(caption_text, post_timestamp)
+        day = None
+        if context.period and context.period[0] == context.period[1]:
+            day = datetime.combine(context.period[0], datetime.min.time(), tzinfo=timezone.utc)
+        if context.issue and context.issue != _NO_ASSERTION and not context.date_ambiguous:
+            return StructuredClaim(
+                claimed_date=None,
+                claimed_location=None,
+                claimed_event_category=None,
+                unresolved_context=context.issue,
+                date_text=context.date_text,
+                period=context.period,
+                location_ambiguous=context.location_ambiguous,
+                date_ambiguous=context.date_ambiguous,
+                claimed_period=context.period,
+                relative_phrase=context.relative_phrase,
+            )
+        return StructuredClaim(
+            claimed_date=day,
+            claimed_location=context.location,
+            claimed_event_category=_extract_event_category(context.assertion),
+            date_text=context.date_text,
+            period=context.period,
+            location_ambiguous=context.location_ambiguous,
+            date_ambiguous=context.date_ambiguous,
+            unresolved_context=(
+                "The relative date needs the original post date."
+                if context.relative_phrase and not context.period
+                else None
+            ),
+            claimed_period=context.period,
+            relative_phrase=context.relative_phrase,
+        )
+    # OCR and speech may provide context only when the user did not supply a
+    # caption; they are observations, not silent replacements for claim text.
+    claimed_date = (
+        _extract_date(ocr_text, post_timestamp)
+        or _extract_date(transcript_text, post_timestamp, search_embedded=False)
+    )
     return StructuredClaim(
         claimed_date=claimed_date,
-        claimed_location=(next(iter(context.locations)) if len(context.locations) == 1
-                          else _extract_location(caption_text, ocr_text, transcript_text)),
-        claimed_event_category=_extract_event_category(
-            caption_text, ocr_text, transcript_text
-        ),
-        unresolved_context=unresolved,
-        claimed_period=period,
-        relative_phrase=phrase,
+        claimed_location=_extract_location(ocr_text, transcript_text),
+        claimed_event_category=_extract_event_category(ocr_text, transcript_text),
     )

@@ -105,6 +105,46 @@ def test_api_limits():
         )
 
 
+def test_social_worker_stderr_diagnostic_is_bounded_and_redacts_urls():
+    import asyncio
+
+    from src.api.routes.social import (
+        MAX_WORKER_STDERR_BYTES,
+        _read_stderr_tail,
+        _redact_urls,
+    )
+
+    async def capture_tail():
+        stream = asyncio.StreamReader()
+        stream.feed_data(
+            b"x" * (MAX_WORKER_STDERR_BYTES + 32) + b" https://example.org/private"
+        )
+        stream.feed_eof()
+        return await _read_stderr_tail(stream)
+
+    tail = asyncio.run(capture_tail())
+
+    assert len(tail.encode("utf-8")) <= MAX_WORKER_STDERR_BYTES
+    assert tail.endswith("https://example.org/private")
+    assert _redact_urls(tail).endswith("[URL redacted]")
+
+
+def test_social_status_round_trips_unicode_as_utf8(tmp_path, monkeypatch):
+    import uuid
+
+    from src.api.routes import social
+
+    key = uuid.uuid4()
+    folder = tmp_path / str(key)
+    folder.mkdir()
+    monkeypatch.setattr(social, "JOBS", tmp_path)
+    payload = {"status": "complete", "report": {"claim": "नेपाली बाढी 🏞️"}}
+
+    social.save(folder, payload)
+
+    assert social.status(key) == payload
+
+
 def test_metadata_only_release_builds_offline(tmp_path, monkeypatch):
     from contextlib import closing
     from src.benchmark import catalog
