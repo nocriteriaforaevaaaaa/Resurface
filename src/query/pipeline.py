@@ -804,7 +804,11 @@ def _process_query(
             label=report.label,
             confidence_score=report.confidence_score,
             explanation=report.explanation,
-            evidence_report=report.to_dict(),
+            evidence_report={
+                **report.to_dict(),
+                "claimed_period": [day.isoformat() for day in claim.claimed_period] if claim.claimed_period else None,
+                "relative_date_phrase": claim.relative_phrase,
+            },
         )
     )
     query.status = ProcessingStatus.indexed

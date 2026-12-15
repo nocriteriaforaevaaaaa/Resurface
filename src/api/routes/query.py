@@ -26,7 +26,6 @@ from src.api.schemas import (
 from src.config import settings
 from src.db.models import (
     Decision,
-    DecisionLabel,
     ProcessingStatus,
     QueryKeyframe,
     QueryOcrResult,
@@ -136,7 +135,7 @@ def get_report(query_id: str, db: Session = Depends(get_db)) -> EvidenceReportRe
         )
 
     matched_video = None
-    if decision.matched_video_id and decision.label != DecisionLabel.insufficient_evidence:
+    if decision.matched_video_id:
         matched_video = db.get(Video, decision.matched_video_id)
 
     query_row = db.get(QueryPost, query_uuid)
@@ -263,6 +262,8 @@ def get_report(query_id: str, db: Session = Depends(get_db)) -> EvidenceReportRe
         keyframe_count=int(kf_count),
         post_timestamp=query_row.post_timestamp if query_row else None,
         claimed_date=query_row.claimed_date if query_row else None,
+        claimed_period=(decision.evidence_report or {}).get("claimed_period"),
+        relative_date_phrase=(decision.evidence_report or {}).get("relative_date_phrase"),
         claimed_location=query_row.claimed_location if query_row else None,
         claimed_event_category=(
             query_row.claimed_event_category.value

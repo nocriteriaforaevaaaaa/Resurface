@@ -1,7 +1,7 @@
 """Pydantic request/response models for the REST API (Figure 6.1)."""
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import date, datetime
 
 from pydantic import BaseModel
 
@@ -47,6 +47,8 @@ class QueryDiagnosticsResponse(BaseModel):
     keyframe_count: int = 0
     post_timestamp: datetime | None = None
     claimed_date: datetime | None = None
+    claimed_period: tuple[date, date] | None = None
+    relative_date_phrase: str | None = None
     claimed_location: str | None = None
     claimed_event_category: str | None = None
     matched_title: str | None = None
