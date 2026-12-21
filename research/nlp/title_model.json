@@ -1,0 +1,25 @@
+{
+  "task": "same_workbook_event_ranking",
+  "label_quality": "unverified_event_leads",
+  "weights": {
+    "bigram_cosine": -0.5951011816269298,
+    "bigram_containment": -2.2146538371162148,
+    "bigram_disjoint_nonempty": 0.43573743967651907,
+    "trigram_cosine": 7.491882795588343,
+    "trigram_containment": 4.905571147771129,
+    "trigram_disjoint_nonempty": 0.5379602275069417,
+    "fivegram_cosine": 1.8977786886591297,
+    "fivegram_containment": -1.9342175544757485,
+    "fivegram_disjoint_nonempty": -0.8387974469755356,
+    "word_cosine": 0.8005384967855226,
+    "word_containment": -0.7770479077596012,
+    "word_disjoint_nonempty": 0.0685584796989403,
+    "number_cosine": 1.9611696847327207,
+    "number_containment": -0.48979395329726766,
+    "number_disjoint_nonempty": -0.2927701986409399,
+    "place_cosine": 1.4467918065897651,
+    "place_containment": 0.8893156202931773,
+    "place_disjoint_nonempty": -1.3205045603987957
+  },
+  "intercept": -0.444863031026397
+}

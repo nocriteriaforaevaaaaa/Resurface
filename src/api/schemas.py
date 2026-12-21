@@ -59,6 +59,15 @@ class QueryDiagnosticsResponse(BaseModel):
     matched_event_category: str | None = None
     matched_transcript_text: str | None = None
     matched_ocr_text: str | None = None
+    # NLP verdict parameters (word counts a presenter quotes first): raw word
+    # counts per text source plus the shared informative-token overlap.
+    caption_word_count: int = 0
+    query_transcript_word_count: int = 0
+    matched_transcript_word_count: int = 0
+    query_ocr_word_count: int = 0
+    matched_ocr_word_count: int = 0
+    shared_transcript_tokens: int = 0
+    shared_ocr_tokens: int = 0
     min_final_score_threshold: float = 0.55
     visual_similarity_floor: float = 0.65
 
@@ -84,6 +93,9 @@ class EvidenceReportResponse(BaseModel):
     provenance: dict | None = None
     claim_assessment: dict | None = None
     timing: dict | None = None
+    # Full NLP evidence block (per-source word/token stats, shared tokens,
+    # transcript/OCR scores, comparability flags); see build_nlp_evidence.
+    nlp_evidence: dict | None = None
     diagnostics: QueryDiagnosticsResponse | None = None
     candidates: list[CandidateMetricResponse] = []
 

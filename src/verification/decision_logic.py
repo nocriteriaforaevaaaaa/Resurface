@@ -39,6 +39,7 @@ class EvidenceReport:
     structure_hint: dict | None = None  # unproven restyled-copy lead for human review (never a label)
     claim_assessment: dict | None = None  # per-facet claim-vs-archive assessment (separate from footage identity)
     timing: dict | None = None       # already-computed submitted/archive timing evidence for an accepted match
+    nlp_evidence: dict | None = None  # word/token counts + transcript & OCR similarity for the presented verdict
 
     def to_dict(self) -> dict:
         payload = {
@@ -64,6 +65,8 @@ class EvidenceReport:
             payload["claim_assessment"] = self.claim_assessment
         if self.timing is not None:
             payload["timing"] = self.timing
+        if self.nlp_evidence is not None:
+            payload["nlp_evidence"] = self.nlp_evidence
         return payload
 
 
@@ -319,6 +322,13 @@ def decide(
     require_identity_evidence: bool = True,
 ) -> EvidenceReport:
     """Implements the decision diamond in Figure 5.1."""
+    # Per-facet claim-vs-archive assessment is computed whenever a matched video
+    # exists, including on the insufficient-evidence exits below, so the
+    # presented verdict always shows which facets conflicted/were consistent/
+    # could not be compared -- not only on accepted matches.
+    claim_assessment = (
+        _claim_context_assessment(claim, matched_video) if matched_video is not None else None
+    )
     # The final-score floor is a semantic (CLIP-weighted) gate against weak look-alikes. Geometric
     # proof of copied pixels is stronger evidence than that score: a picture-in-picture inset or a
     # small crop scores low on whole-frame CLIP similarity even when SIFT proves it is the same footage.
@@ -338,6 +348,7 @@ def decide(
                 "No sufficiently reliable historical match was found. This does not prove "
                 "the video is new -- only that no confident match exists in the repository."
             ),
+            claim_assessment=claim_assessment,
         )
 
     if require_identity_evidence and not has_copy_identity_evidence(best_candidate):
@@ -366,6 +377,7 @@ def decide(
                 "visual_only_candidate_rejected: semantic similarity without "
                 f"hash/text corroboration (retrieval score {float(best_candidate.final_score or 0.0):.3f})"
             ],
+            claim_assessment=claim_assessment,
         )
 
     warnings = []
@@ -374,7 +386,7 @@ def decide(
             "evidence_quality_score missing; used the verified-source fallback"
         )
 
-    claim_assessment = _claim_context_assessment(claim, matched_video)
+    assert claim_assessment is not None  # matched_video is not None past the gates above
     conflicts = _contexts_conflict(claim, matched_video)
     facet_status = {
         "date": claim_assessment["date"]["status"],
@@ -441,6 +453,7 @@ def decide(
             matched_video_id=str(matched_video.video_id),
             explanation=claim.unresolved_context,
             warnings=warnings,
+            claim_assessment=claim_assessment,
         )
     return EvidenceReport(
         label=DecisionLabel.recent_or_correctly_contextualised,

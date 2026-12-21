@@ -221,6 +221,16 @@ rclone copy gdrive:EvidenceProject/eval/frozen_v1/videos data/eval/frozen_v1/vid
 | Synthetic queries | Eval copies are generated edits | Add a set of real-world reposts |
 | Licensing | Third-party YouTube content; SSCD weights CC BY-NC | Research use only |
 
+## Expansion queue (pending review, not yet indexed)
+
+`candidate_videos_expansion.xlsx` (built 2026-12-17 by `scripts/build_expansion_queue.py`) holds
+170 candidates for broadening the archive beyond its current five categories: 69 previously
+agent-screened but never human-approved videos from the candidate pools, plus 101 metadata-only
+discoveries for categories with zero indexed videos (aviation, road accidents, severe weather,
+infrastructure failure) and pre-2024 earthquakes. Rows are prioritised P1–P3 by coverage gap and
+split by event across the three reviewers. Nothing in the queue is in the database or the FAISS
+index until it is human-approved and imported (see `expansion_report.md` for the steps).
+
 ## Where the data lives
 
 | Data | Location |

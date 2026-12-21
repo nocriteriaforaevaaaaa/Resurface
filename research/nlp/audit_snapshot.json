@@ -1,0 +1,194 @@
+{
+  "blind": {
+    "dev": {
+      "any_historical_candidates": 2,
+      "full": {
+        "insufficient_evidence": 18
+      },
+      "media_and_date": 2,
+      "pool_and_label": {
+        "A/misleading": 17,
+        "B/supported": 1
+      },
+      "text": {
+        "machine_ocr": 9,
+        "unavailable": 9
+      }
+    },
+    "test": {
+      "any_historical_candidates": 2,
+      "full": {
+        "insufficient_evidence": 22
+      },
+      "media_and_date": 3,
+      "pool_and_label": {
+        "A/misleading": 16,
+        "B/supported": 6
+      },
+      "text": {
+        "machine_ocr": 7,
+        "unavailable": 15
+      }
+    }
+  },
+  "frozen": {
+    "all_incident_overlap": 13,
+    "all_video_overlap": 13,
+    "dev": {
+      "distinct_nonempty_captions": 15,
+      "labels": {
+        "insufficient_evidence": 7,
+        "old_video_reposted_as_recent": 224
+      },
+      "primary_incidents": 16,
+      "rows": 231,
+      "secondary_from_opposite_primary": {
+        "combine": 7,
+        "pip_40": 7
+      }
+    },
+    "edited_file_hash_overlap": 0,
+    "primary_incident_overlap": 0,
+    "primary_video_overlap": 0,
+    "test": {
+      "distinct_nonempty_captions": 19,
+      "labels": {
+        "insufficient_evidence": 7,
+        "old_video_reposted_as_recent": 280
+      },
+      "primary_incidents": 20,
+      "rows": 287,
+      "secondary_from_opposite_primary": {
+        "combine": 8,
+        "pip_40": 8
+      }
+    }
+  },
+  "normalized_retrieval": {
+    "copy_bench/sscd": {
+      "misses": {
+        "cartoon": 5,
+        "paint_filter": 4,
+        "pip_40": 20,
+        "pip_studio": 19,
+        "screen_record": 1
+      },
+      "primary_incidents": 20,
+      "queries": 280,
+      "top1": 231
+    },
+    "copy_bench/sscd_adapt": {
+      "mean_difference_pp": 2.86,
+      "misses": {
+        "paint_filter": 2,
+        "pip_40": 20,
+        "pip_studio": 18,
+        "screen_record": 1
+      },
+      "primary_incident_bootstrap_95_pp": [
+        1.43,
+        4.29
+      ],
+      "primary_incidents": 20,
+      "queries": 280,
+      "top1": 239
+    },
+    "copy_bench_regions/sscd": {
+      "mean_difference_pp": 7.86,
+      "misses": {
+        "cartoon": 6,
+        "paint_filter": 4,
+        "pip_40": 14,
+        "screen_record": 1,
+        "text_overlay": 1,
+        "vertical_9x16": 1
+      },
+      "primary_incident_bootstrap_95_pp": [
+        5.36,
+        10.36
+      ],
+      "primary_incidents": 20,
+      "queries": 280,
+      "top1": 253
+    }
+  },
+  "pilot_group_sizes": {
+    "dev": [
+      11,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    "test": [
+      14,
+      4,
+      2,
+      1,
+      1
+    ]
+  },
+  "private_replay": {
+    "by_split": {
+      "dev": {
+        "as_of_insufficient_evidence": 18,
+        "media": 9,
+        "retrospective_affirmative": 1,
+        "retrospective_insufficient_evidence": 17,
+        "retrospective_misleading": 1,
+        "retrospective_verified": 1,
+        "rows": 18
+      },
+      "test": {
+        "as_of_insufficient_evidence": 22,
+        "media": 7,
+        "retrospective_affirmative": 1,
+        "retrospective_insufficient_evidence": 22,
+        "retrospective_verified": 3,
+        "rows": 22
+      }
+    },
+    "current_gallery_overlap": 11,
+    "gallery": 13,
+    "human_reviews": 0,
+    "linked_queries": {
+      "both_predate_post": 0,
+      "distinct_assets_in_gallery": 6,
+      "missing_post_date": 5,
+      "source_predates_post": 1
+    },
+    "original_captions": 0
+  },
+  "saved_jobs": {
+    "distinct_flagged_urls": 1,
+    "distinct_urls": 8,
+    "footage": {
+      "no verified match": 2,
+      "not compared": 14,
+      "verified footage match": 12
+    },
+    "states": {
+      "complete": 28,
+      "failed": 1,
+      "processing": 1
+    },
+    "verdicts": {
+      "insufficient_evidence": 22,
+      "misleading": 6
+    }
+  },
+  "subtypes_nonexclusive": {
+    "ai_generated": 3,
+    "ai_generated_reported": 4,
+    "cause": 1,
+    "compilation": 5,
+    "edited_audio": 1,
+    "geographical": 24,
+    "out_of_context": 7,
+    "recycled": 9,
+    "temporal": 10
+  }
+}

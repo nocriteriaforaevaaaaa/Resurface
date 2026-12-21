@@ -1,0 +1,863 @@
+{
+  "source": "Authored synthetic contrasts only. No natural post labels.",
+  "dataset_sha256": "a3880da4bda57d8933ab066e1d10d7489dff9c84cfa0267044050393ab793c15",
+  "versions": {
+    "sklearn": "1.9.1",
+    "numpy": "2.4.6",
+    "scipy": "1.17.1"
+  },
+  "train_captions": 120,
+  "test_captions": 60,
+  "features": 3243,
+  "train_scenarios": 20,
+  "test_scenarios": 10,
+  "scores": {
+    "cue_present": {
+      "all": {
+        "n": 60,
+        "true_positive": 30,
+        "true_negative": 0,
+        "false_positive": 30,
+        "false_negative": 0,
+        "macro_f1": 0.3333,
+        "pairs": 30,
+        "both_correct": 0
+      },
+      "en": {
+        "n": 20,
+        "true_positive": 10,
+        "true_negative": 0,
+        "false_positive": 10,
+        "false_negative": 0,
+        "macro_f1": 0.3333,
+        "pairs": 10,
+        "both_correct": 0
+      },
+      "ne": {
+        "n": 20,
+        "true_positive": 10,
+        "true_negative": 0,
+        "false_positive": 10,
+        "false_negative": 0,
+        "macro_f1": 0.3333,
+        "pairs": 10,
+        "both_correct": 0
+      },
+      "roman": {
+        "n": 20,
+        "true_positive": 10,
+        "true_negative": 0,
+        "false_positive": 10,
+        "false_negative": 0,
+        "macro_f1": 0.3333,
+        "pairs": 10,
+        "both_correct": 0
+      }
+    },
+    "style_only": {
+      "all": {
+        "n": 60,
+        "true_positive": 8,
+        "true_negative": 30,
+        "false_positive": 0,
+        "false_negative": 22,
+        "macro_f1": 0.5764,
+        "pairs": 30,
+        "both_correct": 8
+      },
+      "en": {
+        "n": 20,
+        "true_positive": 2,
+        "true_negative": 10,
+        "false_positive": 0,
+        "false_negative": 8,
+        "macro_f1": 0.5238,
+        "pairs": 10,
+        "both_correct": 2
+      },
+      "ne": {
+        "n": 20,
+        "true_positive": 3,
+        "true_negative": 10,
+        "false_positive": 0,
+        "false_negative": 7,
+        "macro_f1": 0.6011,
+        "pairs": 10,
+        "both_correct": 3
+      },
+      "roman": {
+        "n": 20,
+        "true_positive": 3,
+        "true_negative": 10,
+        "false_positive": 0,
+        "false_negative": 7,
+        "macro_f1": 0.6011,
+        "pairs": 10,
+        "both_correct": 3
+      }
+    },
+    "existing_parser": {
+      "all": {
+        "n": 60,
+        "true_positive": 10,
+        "true_negative": 22,
+        "false_positive": 8,
+        "false_negative": 20,
+        "macro_f1": 0.5139,
+        "pairs": 30,
+        "both_correct": 2
+      },
+      "en": {
+        "n": 20,
+        "true_positive": 5,
+        "true_negative": 7,
+        "false_positive": 3,
+        "false_negative": 5,
+        "macro_f1": 0.596,
+        "pairs": 10,
+        "both_correct": 2
+      },
+      "ne": {
+        "n": 20,
+        "true_positive": 4,
+        "true_negative": 6,
+        "false_positive": 4,
+        "false_negative": 6,
+        "macro_f1": 0.4949,
+        "pairs": 10,
+        "both_correct": 0
+      },
+      "roman": {
+        "n": 20,
+        "true_positive": 1,
+        "true_negative": 9,
+        "false_positive": 1,
+        "false_negative": 9,
+        "macro_f1": 0.4048,
+        "pairs": 10,
+        "both_correct": 0
+      }
+    },
+    "char_logistic": {
+      "all": {
+        "n": 60,
+        "true_positive": 22,
+        "true_negative": 14,
+        "false_positive": 16,
+        "false_negative": 8,
+        "macro_f1": 0.5928,
+        "pairs": 30,
+        "both_correct": 7
+      },
+      "en": {
+        "n": 20,
+        "true_positive": 7,
+        "true_negative": 6,
+        "false_positive": 4,
+        "false_negative": 3,
+        "macro_f1": 0.6491,
+        "pairs": 10,
+        "both_correct": 3
+      },
+      "ne": {
+        "n": 20,
+        "true_positive": 8,
+        "true_negative": 4,
+        "false_positive": 6,
+        "false_negative": 2,
+        "macro_f1": 0.5833,
+        "pairs": 10,
+        "both_correct": 2
+      },
+      "roman": {
+        "n": 20,
+        "true_positive": 7,
+        "true_negative": 4,
+        "false_positive": 6,
+        "false_negative": 3,
+        "macro_f1": 0.5396,
+        "pairs": 10,
+        "both_correct": 2
+      }
+    },
+    "char_logistic_paired": {
+      "all": {
+        "n": 60,
+        "true_positive": 22,
+        "true_negative": 17,
+        "false_positive": 13,
+        "false_negative": 8,
+        "macro_f1": 0.6476,
+        "pairs": 30,
+        "both_correct": 10
+      },
+      "en": {
+        "n": 20,
+        "true_positive": 5,
+        "true_negative": 6,
+        "false_positive": 4,
+        "false_negative": 5,
+        "macro_f1": 0.5489,
+        "pairs": 10,
+        "both_correct": 2
+      },
+      "ne": {
+        "n": 20,
+        "true_positive": 8,
+        "true_negative": 6,
+        "false_positive": 4,
+        "false_negative": 2,
+        "macro_f1": 0.697,
+        "pairs": 10,
+        "both_correct": 4
+      },
+      "roman": {
+        "n": 20,
+        "true_positive": 9,
+        "true_negative": 5,
+        "false_positive": 5,
+        "false_negative": 1,
+        "macro_f1": 0.6875,
+        "pairs": 10,
+        "both_correct": 4
+      }
+    }
+  },
+  "errors": {
+    "cue_present": [
+      [
+        "field_desk",
+        "en",
+        0
+      ],
+      [
+        "field_desk",
+        "ne",
+        0
+      ],
+      [
+        "field_desk",
+        "roman",
+        0
+      ],
+      [
+        "fact_check",
+        "en",
+        0
+      ],
+      [
+        "fact_check",
+        "ne",
+        0
+      ],
+      [
+        "fact_check",
+        "roman",
+        0
+      ],
+      [
+        "memory",
+        "en",
+        0
+      ],
+      [
+        "memory",
+        "ne",
+        0
+      ],
+      [
+        "memory",
+        "roman",
+        0
+      ],
+      [
+        "double_date",
+        "en",
+        0
+      ],
+      [
+        "double_date",
+        "ne",
+        0
+      ],
+      [
+        "double_date",
+        "roman",
+        0
+      ],
+      [
+        "conditional",
+        "en",
+        0
+      ],
+      [
+        "conditional",
+        "ne",
+        0
+      ],
+      [
+        "conditional",
+        "roman",
+        0
+      ],
+      [
+        "agency",
+        "en",
+        0
+      ],
+      [
+        "agency",
+        "ne",
+        0
+      ],
+      [
+        "agency",
+        "roman",
+        0
+      ],
+      [
+        "date_check",
+        "en",
+        0
+      ],
+      [
+        "date_check",
+        "ne",
+        0
+      ],
+      [
+        "date_check",
+        "roman",
+        0
+      ],
+      [
+        "ownership",
+        "en",
+        0
+      ],
+      [
+        "ownership",
+        "ne",
+        0
+      ],
+      [
+        "ownership",
+        "roman",
+        0
+      ],
+      [
+        "denied_time",
+        "en",
+        0
+      ],
+      [
+        "denied_time",
+        "ne",
+        0
+      ],
+      [
+        "denied_time",
+        "roman",
+        0
+      ],
+      [
+        "witness",
+        "en",
+        0
+      ],
+      [
+        "witness",
+        "ne",
+        0
+      ],
+      [
+        "witness",
+        "roman",
+        0
+      ]
+    ],
+    "style_only": [
+      [
+        "field_desk",
+        "en",
+        1
+      ],
+      [
+        "field_desk",
+        "ne",
+        1
+      ],
+      [
+        "field_desk",
+        "roman",
+        1
+      ],
+      [
+        "fact_check",
+        "en",
+        1
+      ],
+      [
+        "fact_check",
+        "ne",
+        1
+      ],
+      [
+        "fact_check",
+        "roman",
+        1
+      ],
+      [
+        "memory",
+        "en",
+        1
+      ],
+      [
+        "double_date",
+        "en",
+        1
+      ],
+      [
+        "double_date",
+        "ne",
+        1
+      ],
+      [
+        "double_date",
+        "roman",
+        1
+      ],
+      [
+        "conditional",
+        "en",
+        1
+      ],
+      [
+        "agency",
+        "en",
+        1
+      ],
+      [
+        "agency",
+        "ne",
+        1
+      ],
+      [
+        "agency",
+        "roman",
+        1
+      ],
+      [
+        "ownership",
+        "ne",
+        1
+      ],
+      [
+        "ownership",
+        "roman",
+        1
+      ],
+      [
+        "denied_time",
+        "en",
+        1
+      ],
+      [
+        "denied_time",
+        "ne",
+        1
+      ],
+      [
+        "denied_time",
+        "roman",
+        1
+      ],
+      [
+        "witness",
+        "en",
+        1
+      ],
+      [
+        "witness",
+        "ne",
+        1
+      ],
+      [
+        "witness",
+        "roman",
+        1
+      ]
+    ],
+    "existing_parser": [
+      [
+        "field_desk",
+        "en",
+        0
+      ],
+      [
+        "field_desk",
+        "ne",
+        0
+      ],
+      [
+        "field_desk",
+        "roman",
+        1
+      ],
+      [
+        "fact_check",
+        "en",
+        0
+      ],
+      [
+        "fact_check",
+        "ne",
+        1
+      ],
+      [
+        "fact_check",
+        "roman",
+        1
+      ],
+      [
+        "memory",
+        "ne",
+        0
+      ],
+      [
+        "memory",
+        "roman",
+        0
+      ],
+      [
+        "double_date",
+        "en",
+        1
+      ],
+      [
+        "double_date",
+        "ne",
+        1
+      ],
+      [
+        "double_date",
+        "roman",
+        1
+      ],
+      [
+        "conditional",
+        "ne",
+        0
+      ],
+      [
+        "conditional",
+        "roman",
+        1
+      ],
+      [
+        "agency",
+        "en",
+        0
+      ],
+      [
+        "agency",
+        "ne",
+        0
+      ],
+      [
+        "agency",
+        "roman",
+        1
+      ],
+      [
+        "date_check",
+        "en",
+        1
+      ],
+      [
+        "date_check",
+        "ne",
+        1
+      ],
+      [
+        "date_check",
+        "roman",
+        1
+      ],
+      [
+        "ownership",
+        "en",
+        1
+      ],
+      [
+        "ownership",
+        "ne",
+        1
+      ],
+      [
+        "ownership",
+        "roman",
+        1
+      ],
+      [
+        "denied_time",
+        "en",
+        1
+      ],
+      [
+        "denied_time",
+        "ne",
+        1
+      ],
+      [
+        "denied_time",
+        "roman",
+        1
+      ],
+      [
+        "witness",
+        "en",
+        1
+      ],
+      [
+        "witness",
+        "ne",
+        1
+      ],
+      [
+        "witness",
+        "roman",
+        1
+      ]
+    ],
+    "char_logistic": [
+      [
+        "field_desk",
+        "en",
+        1
+      ],
+      [
+        "fact_check",
+        "ne",
+        1
+      ],
+      [
+        "fact_check",
+        "roman",
+        1
+      ],
+      [
+        "memory",
+        "en",
+        0
+      ],
+      [
+        "memory",
+        "ne",
+        0
+      ],
+      [
+        "memory",
+        "roman",
+        0
+      ],
+      [
+        "double_date",
+        "ne",
+        0
+      ],
+      [
+        "double_date",
+        "roman",
+        0
+      ],
+      [
+        "conditional",
+        "en",
+        0
+      ],
+      [
+        "conditional",
+        "ne",
+        0
+      ],
+      [
+        "conditional",
+        "roman",
+        0
+      ],
+      [
+        "agency",
+        "en",
+        1
+      ],
+      [
+        "agency",
+        "ne",
+        0
+      ],
+      [
+        "agency",
+        "roman",
+        0
+      ],
+      [
+        "date_check",
+        "en",
+        1
+      ],
+      [
+        "date_check",
+        "ne",
+        0
+      ],
+      [
+        "date_check",
+        "roman",
+        0
+      ],
+      [
+        "ownership",
+        "en",
+        0
+      ],
+      [
+        "ownership",
+        "ne",
+        1
+      ],
+      [
+        "ownership",
+        "roman",
+        1
+      ],
+      [
+        "denied_time",
+        "en",
+        0
+      ],
+      [
+        "denied_time",
+        "ne",
+        0
+      ],
+      [
+        "denied_time",
+        "roman",
+        1
+      ],
+      [
+        "denied_time",
+        "roman",
+        0
+      ]
+    ],
+    "char_logistic_paired": [
+      [
+        "field_desk",
+        "en",
+        1
+      ],
+      [
+        "fact_check",
+        "en",
+        1
+      ],
+      [
+        "fact_check",
+        "ne",
+        1
+      ],
+      [
+        "fact_check",
+        "roman",
+        1
+      ],
+      [
+        "memory",
+        "en",
+        0
+      ],
+      [
+        "double_date",
+        "en",
+        1
+      ],
+      [
+        "conditional",
+        "en",
+        0
+      ],
+      [
+        "conditional",
+        "ne",
+        0
+      ],
+      [
+        "conditional",
+        "roman",
+        0
+      ],
+      [
+        "agency",
+        "en",
+        1
+      ],
+      [
+        "agency",
+        "ne",
+        0
+      ],
+      [
+        "agency",
+        "roman",
+        0
+      ],
+      [
+        "date_check",
+        "en",
+        1
+      ],
+      [
+        "date_check",
+        "en",
+        0
+      ],
+      [
+        "date_check",
+        "ne",
+        0
+      ],
+      [
+        "date_check",
+        "roman",
+        0
+      ],
+      [
+        "ownership",
+        "ne",
+        1
+      ],
+      [
+        "ownership",
+        "roman",
+        0
+      ],
+      [
+        "denied_time",
+        "en",
+        0
+      ],
+      [
+        "denied_time",
+        "ne",
+        0
+      ],
+      [
+        "denied_time",
+        "roman",
+        0
+      ]
+    ]
+  }
+}
