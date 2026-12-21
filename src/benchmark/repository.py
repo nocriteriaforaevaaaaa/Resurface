@@ -98,7 +98,6 @@ def search(query, dense_frames=None, dense_times=None, upload_detection=None):
     for the full-index search and geometric proof.
     """
     from src.features.copy_descriptor import copy_index_path
-    from src.indexing.faiss_index import load_or_create_index
     from src.db.models import Video
     from src.db.session import SessionLocal
     from src.retrieval import copy_search
@@ -121,6 +120,8 @@ def search(query, dense_frames=None, dense_times=None, upload_detection=None):
         evidence = {}
         result["status"] = "index_unavailable"
         if settings.copy_search_enabled and path.is_file():
+            from src.indexing.faiss_index import load_or_create_index
+
             index = load_or_create_index(path)
             result["indexed_keyframes"] = int(index.ntotal)
             evidence = copy_search.score_videos(frames, times, index=index)
@@ -213,6 +214,6 @@ def search(query, dense_frames=None, dense_times=None, upload_detection=None):
         result["uncheckable_candidates"] = sum(
             1 for c in result["candidates"] if c.get("proof_status") == "uncheckable_index_only"
         )
-    except (OSError, ValueError, RuntimeError, SQLAlchemyError):
+    except (ImportError, OSError, ValueError, RuntimeError, SQLAlchemyError):
         result["status"] = "index_unavailable"
     return result

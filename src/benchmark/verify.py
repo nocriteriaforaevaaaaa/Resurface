@@ -21,7 +21,9 @@ from src.benchmark.matching import (
     rank,
 )
 from src.ingestion.downloader import AcquisitionError, download_social_video
-from src.ingestion.social import SOCIAL_DOWNLOAD_DEADLINE_SECONDS, UPLOAD_DETECTION_SECONDS, identify, metadata
+from src.ingestion.social import (
+    SHORT_VIDEO_SECONDS, UPLOAD_DETECTION_SECONDS, download_deadline_seconds, identify, metadata,
+)
 
 # Back-compatible dispatch point: existing callers/tests patch
 # ``download_facebook_video``; assess() calls through this name for every
@@ -29,7 +31,7 @@ from src.ingestion.social import SOCIAL_DOWNLOAD_DEADLINE_SECONDS, UPLOAD_DETECT
 download_facebook_video = download_social_video
 
 MAX_BYTES = 100 * 1024 * 1024
-MAX_DURATION = 600
+YOUTUBE_MAX_BYTES = 512 * 1024 * 1024
 logger = logging.getLogger(__name__)
 
 
@@ -310,9 +312,8 @@ def assess(
                     downloaded = download_facebook_video(
                         submitted,
                         Path(temp_dir),
-                        max_bytes=MAX_BYTES,
-                        max_duration=MAX_DURATION,
-                        deadline_seconds=SOCIAL_DOWNLOAD_DEADLINE_SECONDS,
+                        max_bytes=YOUTUBE_MAX_BYTES if platform == "YouTube" else MAX_BYTES,
+                        deadline_seconds=download_deadline_seconds(platform),
                     )
                 except AcquisitionError as exc:
                     acquisition_attempt = {
@@ -528,7 +529,12 @@ def assess(
         report["searched_references"] = len(indexed)
 
         progress("Checking the clip and comparing time-aligned archive frames")
-        detection, checked = _run_clip_checks(path, claim, post_date, scratch)
+        if downloaded and platform == "YouTube" and downloaded.duration > SHORT_VIDEO_SECONDS:
+            # The upload pipeline transcodes and transcribes the entire recording.
+            # Search the archive directly with timestamped frames for long URL media.
+            detection, checked = {"status": "skipped_long_video"}, None
+        else:
+            detection, checked = _run_clip_checks(path, claim, post_date, scratch)
         report["upload_detection"] = detection
         if checked is None:
             progress("Checking time-aligned frames against the archive")

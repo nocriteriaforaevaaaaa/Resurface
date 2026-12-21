@@ -2462,8 +2462,8 @@
           timeout: "The download took too long.",
           login_required: "The site asks for a login.",
           private_video: "This video is private.",
-          too_large: "This video is too big for us to check.",
-          too_long: "This video is too long for us to check.",
+          too_large: isYouTube ? "The download exceeds the 512 MiB limit." : "This video is too big for us to check.",
+          too_long: isYouTube ? "The video exceeds the one-hour limit." : "This video is too long for us to check.",
           not_decodable: "We could not read this video file.",
           download_failed: "We could not download this video. The site may require a login, or the link may no longer work.",
           video_unavailable: "This video is no longer available.",
@@ -2471,7 +2471,7 @@
         sentence = issue + " Try again, or upload a copy if you have one.";
         if (isYouTube) {
           title = "YouTube link accepted — not visually checked";
-          sentence = "Automatic acquisition from the YouTube link did not succeed, so we did not compare frames. Attach a copy you have permission to share or record the playing tab; a supplied clip’s tie to this link is unverified.";
+          sentence = issue + " Automatic acquisition from the YouTube link did not succeed. You can record the playing tab at the section you want to check.";
         }
       } else if (partial) {
         mark = "?"; title = "We could not check everything";
@@ -2653,6 +2653,8 @@
       if (reason && !reviewed) node(more, "p", reason);
       if (report.upload_detection?.status === "unavailable") {
         node(more, "p", "The upload detector was unavailable for this check. The archive frame check ran separately.");
+      } else if (report.upload_detection?.status === "skipped_long_video") {
+        node(more, "p", "This long video was checked using frames sampled across its timeline. A brief insert can fall between samples.");
       }
       const urlLocationSlot = document.createElement("div");
       body.insertBefore(urlLocationSlot, more);
