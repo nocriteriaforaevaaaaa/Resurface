@@ -68,7 +68,7 @@ from src.retrieval.reranking import (
     visual_similarity_score,
 )
 from src.retrieval.temporal_matrix import compute_spatio_temporal_alignment
-from src.retrieval.text_similarity import text_similarity, token_set
+from src.retrieval.text_similarity import build_nlp_evidence, text_similarity, token_set
 from src.storage.remote import pull
 from src.verification.claim_extraction import extract_claim
 from src.verification.decision_logic import EvidenceReport, decide, has_copy_identity_evidence
@@ -463,6 +463,7 @@ def _process_query(
     )
     if existing_tr is not None:
         query_transcript_text = existing_tr.full_text or ""
+        query_transcript_language = existing_tr.language
     else:
         audio_path = work_dir / "query.wav" if work_dir else raw_path.with_suffix(".wav")
         if ffmpeg_utils.has_audio_stream(normalised_path):
@@ -485,6 +486,7 @@ def _process_query(
         )
         db.commit()
         query_transcript_text = transcript_result["full_text"] or ""
+        query_transcript_language = transcript_result["language"]
 
     # --- OCR on selected frames (Sec 5.8) ---
     existing_ocr = (
@@ -942,6 +944,39 @@ def _process_query(
     if forensics.forensic_summary:
         report.explanation = f"{report.explanation} [Forensics: {forensics.forensic_summary}]"
     # Overlay and audio flags are diagnostics. A false claim requires a documented contradiction.
+    # NLP parameters presented with the verdict: word/informative-token counts for the
+    # caption, ASR transcript and OCR on both sides, shared-token counts and the
+    # transcript/OCR similarity scores. Counts describe the closest candidate even
+    # when it was rejected (candidate_accepted=False), so a 0.0 text score from an
+    # empty transcript is shown as "no evidence", never as divergence.
+    report.nlp_evidence = build_nlp_evidence(
+        caption_text=query.caption_text or "",
+        query_transcript_text=query_transcript_text,
+        query_ocr_text=query_ocr_text,
+        matched_transcript_text=(
+            best_video.transcript.full_text
+            if best_video is not None and best_video.transcript is not None
+            else ""
+        ),
+        matched_ocr_text=(
+            " ".join(
+                (row.cleaned_text or row.raw_text or "") for row in best_video.ocr_results
+            )
+            if best_video is not None
+            else ""
+        ),
+        query_transcript_language=query_transcript_language,
+        matched_transcript_language=(
+            best_video.transcript.language
+            if best_video is not None and best_video.transcript is not None
+            else None
+        ),
+        transcript_score=(
+            float(best_candidate.transcript_score or 0.0) if best_candidate is not None else None
+        ),
+        ocr_score=float(best_candidate.ocr_score or 0.0) if best_candidate is not None else None,
+        candidate_accepted=verified_video is not None,
+    )
     db.add(
         Decision(
             query_id=query.query_id,

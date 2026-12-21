@@ -1,0 +1,62 @@
+{
+  "workbook_sha256": "860d6bfedc32ab6757c49ad4c126e0091e27539c6177bef7e07c0dcb0745b031",
+  "sklearn": "1.9.1",
+  "rows": 2196,
+  "with_title": 2093,
+  "status": {
+    "Candidate": 1333,
+    "Regional lead": 660,
+    "Archived": 202,
+    "Reconstruction": 1
+  },
+  "train_titles": 1218,
+  "train_events": 58,
+  "train_positive": 16702,
+  "train_sampled_negative": 72068,
+  "test_titles": 733,
+  "test_events": 45,
+  "test_pairs": 267770,
+  "metric": "top-1 same event ID among other named channels, uniform tie credit",
+  "scores": {
+    "random": {
+      "eligible_queries": 729,
+      "skipped": 4,
+      "events": 41,
+      "mean_over_events": 0.02277,
+      "mean_over_queries": 0.05406
+    },
+    "word_cosine": {
+      "eligible_queries": 729,
+      "skipped": 4,
+      "events": 41,
+      "mean_over_events": 0.48485,
+      "mean_over_queries": 0.6102
+    },
+    "trigram_cosine": {
+      "eligible_queries": 729,
+      "skipped": 4,
+      "events": 41,
+      "mean_over_events": 0.48946,
+      "mean_over_queries": 0.62689
+    },
+    "repository_text_similarity": {
+      "eligible_queries": 729,
+      "skipped": 4,
+      "events": 41,
+      "mean_over_events": 0.46024,
+      "mean_over_queries": 0.59191
+    },
+    "learned": {
+      "eligible_queries": 729,
+      "skipped": 4,
+      "events": 41,
+      "mean_over_events": 0.48125,
+      "mean_over_queries": 0.64609
+    }
+  },
+  "learned_minus_trigram_event_pp": -0.822,
+  "event_bootstrap_95_pp": [
+    -6.327,
+    4.515
+  ]
+}

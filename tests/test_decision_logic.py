@@ -101,6 +101,46 @@ def test_visual_lookalike_without_copy_evidence_is_insufficient():
     assert any("visual_only_candidate_rejected" in w for w in report.warnings)
 
 
+def test_insufficient_verdict_still_carries_claim_assessment():
+    """Presented insufficient verdicts must still show the per-facet comparison."""
+    video = _video(category=EventCategory.earthquake)
+    claim = StructuredClaim(
+        claimed_date=datetime(2026, 11, 8, tzinfo=timezone.utc),
+        claimed_location="Kathmandu",
+        claimed_event_category=EventCategory.flood,
+    )
+
+    report = decide(_candidate(video, score=0.1), video, claim)
+
+    assert report.label == DecisionLabel.insufficient_evidence
+    assert report.claim_assessment is not None
+    assert report.claim_assessment["date"]["status"] == "conflict"
+    assert report.claim_assessment["event"]["status"] == "conflict"
+    assert "claim_assessment" in report.to_dict()
+
+
+def test_visual_only_rejection_still_carries_claim_assessment():
+    video = _video(category=EventCategory.landslide)
+    candidate = RetrievalCandidate(
+        candidate_id=uuid.uuid4(),
+        video_id=video.video_id,
+        final_score=0.86,
+        visual_score=0.82,
+        hash_score=0.0,
+        transcript_score=0.0,
+        ocr_score=0.0,
+        hash_matches=0,
+    )
+    claim = StructuredClaim(None, "Kathmandu", EventCategory.flood)
+
+    report = decide(candidate, video, claim)
+
+    assert report.label == DecisionLabel.insufficient_evidence
+    assert report.claim_assessment is not None
+    assert report.claim_assessment["event"]["status"] == "conflict"
+    assert report.claim_assessment["location"]["status"] == "unknown"
+
+
 def test_no_claim_does_not_fabricate_a_context_mismatch():
     video = _video(category=EventCategory.landslide)
 

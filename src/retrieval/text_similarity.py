@@ -185,3 +185,90 @@ def text_similarity(query_text: str | None, candidate_text: str | None) -> float
                 return float(min(0.85, ngram_containment * 0.8))
 
     return 0.0
+
+
+def word_count(text: str | None) -> int:
+    """Number of words after the same normalisation used for scoring."""
+    if not text:
+        return 0
+    return len(normalize_text(text).split())
+
+
+def text_stats(text: str | None) -> dict:
+    """Word/token counts describing how much usable NLP evidence a text carries.
+
+    ``word_count`` is the raw count a presenter would quote; the informative
+    counts are what ``text_similarity`` actually scores on (stopwords and
+    sub-2-character tokens removed, hallucinated ASR loops excluded), so a
+    0.0 score from a text with 0 informative tokens means "no evidence",
+    not "the texts disagree".
+    """
+    words = normalize_text(text).split() if text else []
+    informative = _clean_informative_tokens(text)
+    return {
+        "word_count": len(words),
+        "char_count": len(text or ""),
+        "unique_word_count": len(set(words)),
+        "informative_token_count": len(informative),
+        "unique_informative_token_count": len(set(informative)),
+        "hallucinated_text": is_hallucinated_text(text),
+    }
+
+
+def shared_informative_token_count(query_text: str | None, candidate_text: str | None) -> int:
+    """Canonical informative tokens shared by both texts (the overlap ``text_similarity`` scores)."""
+    q_canon = {_canonicalize_token(t) for t in _clean_informative_tokens(query_text)}
+    c_canon = {_canonicalize_token(t) for t in _clean_informative_tokens(candidate_text)}
+    return len(q_canon & c_canon)
+
+
+def build_nlp_evidence(
+    *,
+    caption_text: str | None,
+    query_transcript_text: str | None,
+    query_ocr_text: str | None,
+    matched_transcript_text: str | None,
+    matched_ocr_text: str | None,
+    query_transcript_language: str | None = None,
+    matched_transcript_language: str | None = None,
+    transcript_score: float | None = None,
+    ocr_score: float | None = None,
+    candidate_accepted: bool = True,
+) -> dict:
+    """Assemble the NLP parameters that must accompany a presented verdict.
+
+    Word counts, informative-token counts and shared-token counts for the
+    caption / ASR transcript / OCR of both the submitted post and the
+    closest archive candidate, plus the transcript/OCR similarity scores
+    and whether each text channel was comparable at all (both sides carried
+    at least one informative token). ``candidate_accepted`` records whether
+    the matched candidate was accepted as the same footage; when it is
+    False the counts describe the rejected closest candidate, not a match.
+    """
+    query_transcript = text_stats(query_transcript_text)
+    matched_transcript = text_stats(matched_transcript_text)
+    query_ocr = text_stats(query_ocr_text)
+    matched_ocr = text_stats(matched_ocr_text)
+    transcript_comparable = bool(
+        query_transcript["informative_token_count"] and matched_transcript["informative_token_count"]
+    )
+    ocr_comparable = bool(
+        query_ocr["informative_token_count"] and matched_ocr["informative_token_count"]
+    )
+    return {
+        "caption": text_stats(caption_text),
+        "query_transcript": {**query_transcript, "language": query_transcript_language},
+        "query_ocr": query_ocr,
+        "matched_transcript": {**matched_transcript, "language": matched_transcript_language},
+        "matched_ocr": matched_ocr,
+        "shared_transcript_tokens": shared_informative_token_count(
+            query_transcript_text, matched_transcript_text
+        ),
+        "shared_ocr_tokens": shared_informative_token_count(query_ocr_text, matched_ocr_text),
+        "transcript_score": round(float(transcript_score), 4) if transcript_score is not None else None,
+        "ocr_score": round(float(ocr_score), 4) if ocr_score is not None else None,
+        "transcript_comparable": transcript_comparable,
+        "ocr_comparable": ocr_comparable,
+        "text_evidence_available": transcript_comparable or ocr_comparable,
+        "candidate_accepted": bool(candidate_accepted),
+    }

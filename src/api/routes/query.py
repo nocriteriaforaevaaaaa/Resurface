@@ -36,6 +36,9 @@ from src.db.models import (
 )
 from src.db.session import get_db
 from src.query.pipeline import run_query_pipeline
+from src.retrieval.text_similarity import build_nlp_evidence
+from src.verification.claim_extraction import StructuredClaim
+from src.verification.decision_logic import _claim_context_assessment
 
 router = APIRouter(prefix="/queries", tags=["queries"])
 
@@ -259,11 +262,36 @@ def get_report(query_id: str, db: Session = Depends(get_db)) -> EvidenceReportRe
         else None
     )
 
+    # NLP verdict parameters: use the block stored with the decision when present;
+    # otherwise recompute from the stored texts (older Neon decisions predate it),
+    # scored against the accepted candidate if any, else the top-1 candidate.
+    query_ocr_text = " | ".join(
+        (r.cleaned_text or r.raw_text or "") for r in ocr_rows if (r.cleaned_text or r.raw_text)
+    )
+    scored_candidate = next(
+        (c for c in cand_rows if str(c.candidate_id) == str(decision.matched_candidate_id)),
+        cand_rows[0] if cand_rows else None,
+    )
+    nlp_evidence = _evidence_block(decision, "nlp_evidence") or build_nlp_evidence(
+        caption_text=query_row.caption_text if query_row else None,
+        query_transcript_text=tr_row.full_text if tr_row else None,
+        query_ocr_text=query_ocr_text,
+        matched_transcript_text=comp_tr,
+        matched_ocr_text=comp_ocr,
+        query_transcript_language=tr_row.language if tr_row else None,
+        matched_transcript_language=(
+            compare_video.transcript.language
+            if compare_video is not None and compare_video.transcript is not None
+            else None
+        ),
+        transcript_score=float(scored_candidate.transcript_score or 0.0) if scored_candidate else None,
+        ocr_score=float(scored_candidate.ocr_score or 0.0) if scored_candidate else None,
+        candidate_accepted=decision.matched_video_id is not None,
+    )
+
     diagnostics = QueryDiagnosticsResponse(
         caption_text=query_row.caption_text if query_row else None,
-        ocr_text=" | ".join(
-            (r.cleaned_text or r.raw_text or "") for r in ocr_rows if (r.cleaned_text or r.raw_text)
-        ),
+        ocr_text=query_ocr_text,
         transcript_text=tr_row.full_text if tr_row else None,
         transcript_language=tr_row.language if tr_row else None,
         keyframe_count=int(kf_count),
@@ -297,9 +325,42 @@ def get_report(query_id: str, db: Session = Depends(get_db)) -> EvidenceReportRe
         ),
         matched_transcript_text=comp_tr or None,
         matched_ocr_text=comp_ocr or None,
+        caption_word_count=int((nlp_evidence.get("caption") or {}).get("word_count", 0)),
+        query_transcript_word_count=int((nlp_evidence.get("query_transcript") or {}).get("word_count", 0)),
+        matched_transcript_word_count=int((nlp_evidence.get("matched_transcript") or {}).get("word_count", 0)),
+        query_ocr_word_count=int((nlp_evidence.get("query_ocr") or {}).get("word_count", 0)),
+        matched_ocr_word_count=int((nlp_evidence.get("matched_ocr") or {}).get("word_count", 0)),
+        shared_transcript_tokens=int(nlp_evidence.get("shared_transcript_tokens", 0) or 0),
+        shared_ocr_tokens=int(nlp_evidence.get("shared_ocr_tokens", 0) or 0),
         min_final_score_threshold=float(settings.min_final_score_for_match),
         visual_similarity_floor=float(settings.visual_similarity_floor),
     )
+
+    # Older stored decisions rarely carry claim_assessment (1 of 397 in Neon);
+    # recompute the same per-facet comparison from the stored claimed facets
+    # so the presented verdict always shows date/location/event statuses.
+    claim_assessment = _evidence_block(decision, "claim_assessment")
+    if claim_assessment is None and compare_video is not None and query_row is not None:
+        stored_period = (decision.evidence_report or {}).get("claimed_period")
+        period = None
+        if isinstance(stored_period, list) and len(stored_period) == 2:
+            try:
+                from datetime import date as _date
+
+                period = (_date.fromisoformat(str(stored_period[0])), _date.fromisoformat(str(stored_period[1])))
+            except ValueError:
+                period = None
+        claim_assessment = _claim_context_assessment(
+            StructuredClaim(
+                claimed_date=query_row.claimed_date,
+                claimed_location=query_row.claimed_location,
+                claimed_event_category=query_row.claimed_event_category,
+                claimed_period=period,
+                period=period,
+                relative_phrase=(decision.evidence_report or {}).get("relative_date_phrase"),
+            ),
+            compare_video,
+        )
 
     return EvidenceReportResponse(
         query_id=str(decision.query_id),
@@ -322,8 +383,9 @@ def get_report(query_id: str, db: Session = Depends(get_db)) -> EvidenceReportRe
         audio=_evidence_block(decision, "audio"),
         structure_hint=_evidence_block(decision, "structure_hint"),
         provenance=_evidence_block(decision, "provenance"),
-        claim_assessment=_evidence_block(decision, "claim_assessment"),
+        claim_assessment=claim_assessment,
         timing=_evidence_block(decision, "timing"),
+        nlp_evidence=nlp_evidence,
         diagnostics=diagnostics,
         candidates=candidate_metrics,
     )
