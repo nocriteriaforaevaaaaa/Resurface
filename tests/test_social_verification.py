@@ -686,6 +686,62 @@ def test_user_caption_attributed_visible_source(tmp_path, monkeypatch):
 YOUTUBE_URL = "https://youtu.be/abcdefghijk"
 
 
+def test_long_youtube_searches_frames_through_last_minute(tmp_path, monkeypatch):
+    from src.benchmark import matching, repository, verify
+
+    _offline_catalog(tmp_path, monkeypatch)
+    source = tmp_path / "archive.mp4"
+    subprocess.run(
+        ["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "testsrc2=size=160x120:rate=2:duration=720",
+         "-c:v", "libx264", "-g", "20", str(source)], check=True,
+    )
+    monkeypatch.setattr(matching, "PRIVATE", tmp_path)
+    reference = dict(id="source", source_url="https://youtu.be/ref12345678", local_path=str(source),
+                     sha256="test-source", location=None, publication_date="2023-01-01",
+                     source_dataset="pilot", evidence_available_on=None)
+    monkeypatch.setattr(verify, "active_references", lambda db: [reference])
+
+    def download(opts, url):
+        assert opts["match_filter"]({"duration": 720}) is None
+        assert opts["match_filter"]({"duration": 3601})
+        dest = Path(opts["outtmpl"]).parent / "download.mp4"
+        dest.write_bytes(source.read_bytes())
+        return {"id": "abcdefghijk", "requested_downloads": [{"filepath": str(dest)}]}
+
+    def search(query, *, dense_frames, dense_times, upload_detection):
+        assert len(dense_frames) == len(dense_times) == 120
+        assert dense_times == sorted(dense_times)
+        assert dense_times[0] == 0 and 718 <= dense_times[-1] < 720
+        assert all(abs(t * 2 - round(t * 2)) < 0.001 for t in dense_times)
+        return {"status": "unavailable", "candidates": []}
+
+    _fake_ydl(monkeypatch, download)
+    monkeypatch.setattr(repository, "search", search)
+    report = verify.assess(YOUTUBE_URL, caption="Flood footage", scratch=str(tmp_path / "scratch"))
+    assert report["acquisition"] == "youtube_download"
+    assert report["footage_identity"] == "verified footage match"
+    assert report["match"]["url"] == reference["source_url"]
+    assert report["search_scope"]["dense_frames"] == 120
+
+
+def test_processing_status_survives_a_long_worker_stage(tmp_path, monkeypatch):
+    import os
+    import time
+    import uuid
+
+    from src.api.routes import social
+
+    key = uuid.uuid4()
+    folder = tmp_path / str(key)
+    folder.mkdir()
+    monkeypatch.setattr(social, "JOBS", tmp_path)
+    social.save(folder, {"status": "processing"})
+    for age, expected in [(211, "processing"), (social.MAX_WORKER_SECONDS + 1, "failed")]:
+        past = time.time() - age
+        os.utime(folder / "status.json", (past, past))
+        assert social.status(key)["status"] == expected
+
+
 def test_youtube_acquisition_failure_is_metadata_only_not_compared(tmp_path, monkeypatch):
     from src.benchmark import verify
 

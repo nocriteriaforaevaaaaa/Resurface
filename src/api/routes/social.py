@@ -18,7 +18,9 @@ from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 from src.benchmark.catalog import PRIVATE, ensure_catalog
 from src.config import PROJECT_ROOT
 from src.ingestion.downloader import fetch_social_metadata
-from src.ingestion.social import SOCIAL_DOWNLOAD_DEADLINE_SECONDS, UPLOAD_DETECTION_SECONDS, identify
+from src.ingestion.social import (
+    UPLOAD_DETECTION_SECONDS, YOUTUBE_DOWNLOAD_DEADLINE_SECONDS, download_deadline_seconds, identify,
+)
 
 router = APIRouter(prefix="/social", tags=["social verification"])
 logger = logging.getLogger(__name__)
@@ -29,6 +31,7 @@ active = set()
 workers = set()
 TTL = 86400
 ANALYSIS_DEADLINE_SECONDS = 180
+MAX_WORKER_SECONDS = ANALYSIS_DEADLINE_SECONDS + UPLOAD_DETECTION_SECONDS + YOUTUBE_DOWNLOAD_DEADLINE_SECONDS
 
 
 async def _read_stderr_tail(stream):
@@ -76,7 +79,8 @@ async def run(folder, payload):
         proc.stdin.close()
         deadline = ANALYSIS_DEADLINE_SECONDS + UPLOAD_DETECTION_SECONDS
         if not payload.get("uploaded"):
-            deadline += SOCIAL_DOWNLOAD_DEADLINE_SECONDS
+            platform, _ = identify(payload["url"])
+            deadline += download_deadline_seconds(platform)
         async with asyncio.timeout(deadline):
             async for line in proc.stdout:
                 msg = json.loads(line)
@@ -199,7 +203,7 @@ def status(key: uuid.UUID):
     payload = json.loads(path.read_text(encoding="utf-8"))
     if (
         payload["status"] in {"queued", "processing"}
-        and time.time() - path.stat().st_mtime > 210
+        and time.time() - path.stat().st_mtime > MAX_WORKER_SECONDS
     ):
         return {
             "status": "failed",
