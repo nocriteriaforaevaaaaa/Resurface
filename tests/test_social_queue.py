@@ -1,4 +1,5 @@
 import asyncio
+import json
 import os
 import uuid
 
@@ -52,3 +53,42 @@ def test_queue_limits_parallelism_and_resumes_only_matching_checks(tmp_path, mon
         assert not social.active
 
     asyncio.run(scenario())
+
+
+def _fake_worker(monkeypatch, script):
+    """Run ``script`` in place of the verification worker, keeping run()'s pipes."""
+    real_exec = asyncio.create_subprocess_exec
+
+    async def fake_exec(*_args, **kwargs):
+        return await real_exec(social.sys.executable, "-c", script, **kwargs)
+
+    monkeypatch.setattr(social, "ensure_catalog", lambda: None)
+    monkeypatch.setattr(social.asyncio, "create_subprocess_exec", fake_exec)
+
+
+def _run(tmp_path):
+    folder = tmp_path / "job"
+    folder.mkdir()
+    asyncio.run(social.run(folder, {"url": "https://www.facebook.com/reel/1", "uploaded": "clip"}))
+    return json.loads((folder / "status.json").read_text(encoding="utf-8"))
+
+
+def test_report_over_one_megabyte_completes(tmp_path, monkeypatch):
+    # A verified Facebook reel produced a 1.1 MB report line (embedded evidence frames).
+    # The old 1 MB stream limit turned that match into "Media processing unavailable".
+    _fake_worker(monkeypatch, (
+        "import json,sys;sys.stdin.read();"
+        "print(json.dumps({'stage':'Comparing'}));"
+        "print(json.dumps({'report':{'verdict':'misleading','frames':['x'*1_500_000]}}))"
+    ))
+    status = _run(tmp_path)
+    assert status["status"] == "complete"
+    assert status["report"]["verdict"] == "misleading"
+    assert len(status["report"]["frames"][0]) == 1_500_000
+
+
+def test_worker_crash_reports_exit_code(tmp_path, monkeypatch):
+    _fake_worker(monkeypatch, "import sys;sys.stdin.read();sys.exit(3)")
+    status = _run(tmp_path)
+    assert status["status"] == "failed"
+    assert "exit code 3" in status["reason"]

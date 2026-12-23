@@ -27,6 +27,10 @@ logger = logging.getLogger(__name__)
 JOBS = PRIVATE / "jobs"
 MAX_BYTES = 100 * 1024 * 1024
 MAX_WORKER_STDERR_BYTES = 16 * 1024
+# The finished report is one JSON line and embeds the evidence frames as images.
+# A strong match carries many frames: one Facebook reel produced a 1.1 MB line,
+# which overflowed the old 1 MB limit and turned a verified match into a failure.
+MAX_REPORT_LINE_BYTES = 64 * 1024 * 1024
 active = {}
 slots = asyncio.Semaphore(2)
 MAX_PENDING = 6
@@ -34,6 +38,10 @@ workers = set()
 TTL = 86400
 ANALYSIS_DEADLINE_SECONDS = 180
 MAX_WORKER_SECONDS = ANALYSIS_DEADLINE_SECONDS + UPLOAD_DETECTION_SECONDS + YOUTUBE_DOWNLOAD_DEADLINE_SECONDS
+
+
+class WorkerFailed(RuntimeError):
+    """A worker failure whose message is safe and specific enough to show the user."""
 
 
 async def _read_stderr_tail(stream):
@@ -79,7 +87,7 @@ async def run(folder, payload):
             stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.PIPE,
             start_new_session=True,
-            limit=1_000_000,
+            limit=MAX_REPORT_LINE_BYTES,
         )
         stderr_task = asyncio.create_task(_read_stderr_tail(proc.stderr))
         proc.stdin.write(json.dumps(payload).encode())
@@ -90,27 +98,33 @@ async def run(folder, payload):
             platform, _ = identify(payload["url"])
             deadline += download_deadline_seconds(platform)
         async with asyncio.timeout(deadline):
-            async for line in proc.stdout:
-                msg = json.loads(line)
-                if "report" in msg:
-                    report = msg["report"]
-                else:
-                    save(folder, {"status": "processing", **msg})
+            try:
+                async for line in proc.stdout:
+                    msg = json.loads(line)
+                    if "report" in msg:
+                        report = msg["report"]
+                    else:
+                        save(folder, {"status": "processing", **msg})
+            except ValueError as exc:  # asyncio reports an over-limit line as ValueError
+                if isinstance(exc, json.JSONDecodeError):
+                    raise
+                raise WorkerFailed("The verification result was too large to return.") from exc
             exit_code = await proc.wait()
             if exit_code != 0 or report is None:
-                raise ValueError("Unable to decode or process the submitted media")
+                raise WorkerFailed(
+                    "The verification worker stopped before producing a result "
+                    f"(exit code {exit_code}). The server log has the details."
+                )
             save(folder, {"status": "complete", "report": report})
     except (OSError, ValueError, TimeoutError, RuntimeError) as exc:
         failure = exc
-        save(
-            folder,
-            {
-                "status": "failed",
-                "reason": "Processing time limit exceeded"
-                if isinstance(exc, TimeoutError)
-                else "Media processing unavailable. Check the clip and benchmark installation.",
-            },
-        )
+        if isinstance(exc, TimeoutError):
+            reason = "Processing time limit exceeded"
+        elif isinstance(exc, WorkerFailed):
+            reason = str(exc)
+        else:
+            reason = "Media processing unavailable. Check the clip and benchmark installation."
+        save(folder, {"status": "failed", "reason": reason})
     finally:
         if proc and proc.returncode is None:
             try:
