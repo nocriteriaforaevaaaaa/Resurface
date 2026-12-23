@@ -1172,85 +1172,85 @@
     .match-times h3 { margin: 0 0 8px; font-size: 14px; }
     .match-times p { color: var(--muted); font-size: 13px; line-height: 1.55; margin: 4px 0; }
     .match-times strong { color: var(--text); }
-    /* --- Verdict banner --- */
-    .finding .verdict-word { display: inline-block; font: 700 13px/1 ui-sans-serif, system-ui, sans-serif; letter-spacing: .1em; text-transform: uppercase; color: #fff; background: #ab792f; border-radius: 4px; padding: 6px 9px; margin-bottom: 8px; }
-    #social-result[data-verdict="misleading"] .verdict-word { background: #a34435; }
-    #social-result[data-verdict="supported"] .verdict-word { background: #47795f; }
-    .verdict-checks { list-style: none; padding: 0; margin: 14px 0 0; display: grid; gap: 6px; }
-    .verdict-checks li { display: flex; gap: 8px; align-items: baseline; font-size: 15px; line-height: 1.4; }
-    .verdict-checks .tick { flex: 0 0 auto; width: 20px; height: 20px; border-radius: 50%; display: inline-grid; place-items: center; font-size: 12px; font-weight: 800; color: #fff; background: #8c938f; transform: translateY(3px); }
+    /* --- Verdict banner: answer on the left, Nepal map on the right --- */
+    .finding.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 20px 28px; align-items: center; }
+    .finding.split:has(.finding-map:empty) { grid-template-columns: minmax(0, 1fr); }
+    .finding-main { display: flex; gap: 14px; align-items: flex-start; }
+    .finding .finding-short { font-size: 19px; line-height: 1.4; color: #2a2f2c; }
+    .finding .finding-dates { font-size: 14px; color: #6a5d55; margin-top: 6px; }
+    .verdict-checks { list-style: none; padding: 0; margin: 16px 0 0; display: grid; gap: 8px; }
+    .verdict-checks li { display: flex; gap: 9px; align-items: center; font-size: 15px; font-weight: 600; }
+    .verdict-checks .tick { flex: 0 0 auto; width: 22px; height: 22px; border-radius: 50%; display: inline-grid; place-items: center; font-size: 12px; font-weight: 800; color: #fff; background: #8c938f; }
     .verdict-checks .tick.yes { background: #a34435; }
     #social-result[data-verdict="supported"] .verdict-checks .tick.yes { background: #47795f; }
-    .verdict-rule { font-size: 13px !important; color: #5d5a52; margin-top: 10px !important; }
+    .finding-map { background: #fff; border-radius: 8px; padding: 10px; box-shadow: 0 1px 0 rgba(0,0,0,.04); }
+    .finding-map .compare-map-svg { border-radius: 5px; }
+    .compare-map-svg { display: block; width: 100%; height: auto; background: #f6f8f6; }
+    .compare-legend { list-style: none; padding: 0; margin: 8px 2px 0; display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 13px; line-height: 1.4; }
+    .compare-legend li { display: flex; gap: 7px; align-items: center; }
+    .compare-swatch { flex: 0 0 auto; width: 18px; height: 13px; border-radius: 3px; }
+    .compare-swatch.footage { background: #1f7a66; outline: 2px solid #0f4f41; }
+    .compare-swatch.claimed { background: repeating-linear-gradient(45deg, #b3382c 0 3px, #f6d9d3 3px 7px); outline: 2px dashed #b3382c; }
+    .map-link { display: inline-block; margin: 6px 2px 0; font-size: 12.5px; color: #275d53; }
 
-    /* --- How we decided --- */
-    .decision { margin: 22px 0 8px; }
-    .decision > h3 { font: 500 22px/1.2 Georgia, serif; margin: 0 0 4px; }
-    .decision > .decision-lede { color: var(--muted); font-size: 14px; margin: 0 0 14px; }
-    .decision-step { border: 1px solid var(--border); border-radius: 8px; background: #fbfaf8; padding: 14px 16px; margin-bottom: 12px; }
-    .decision-step-head { display: flex; gap: 10px; align-items: center; margin-bottom: 4px; }
-    .step-num { flex: 0 0 auto; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-weight: 750; font-size: 13px; background: #e5e2da; color: #3c4340; }
-    .decision-step h4 { margin: 0; font-size: 16px; }
-    .step-status { margin-left: auto; font-size: 12px; font-weight: 750; letter-spacing: .05em; text-transform: uppercase; padding: 4px 8px; border-radius: 999px; background: #ecebe6; color: #4f5653; white-space: nowrap; }
-    .step-status.pass { background: #dcefe3; color: #2e6047; }
-    .step-status.fail { background: #f6dcd6; color: #8e3428; }
-    .decision-step > p { margin: 4px 0 10px 36px !important; font-size: 14px; }
-    .metric { display: grid; grid-template-columns: minmax(0, 15em) minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; padding: 8px 0; border-top: 1px solid #ebe8e1; margin-left: 36px; }
-    .metric-label { font-size: 14px; font-weight: 650; }
-    .metric-value { font-variant-numeric: tabular-nums; font-weight: 700; font-size: 14px; text-align: right; white-space: nowrap; }
-    .metric-note { grid-column: 1 / -1; font-size: 12.5px; color: var(--muted); line-height: 1.45; }
-    .meter { position: relative; height: 10px; border-radius: 999px; background: #e6e3dc; overflow: visible; }
-    .meter > i { position: absolute; inset: 0 auto 0 0; border-radius: 999px; background: #2f6e5f; }
-    .meter.below > i { background: #b08a3e; }
-    .meter > b { position: absolute; top: -4px; bottom: -4px; width: 2px; background: #2b2f2d; }
-    .meter > b::after { content: attr(data-label); position: absolute; bottom: 21px; left: 50%; transform: translateX(-50%); font-size: 10.5px; font-weight: 650; color: #5b625f; white-space: nowrap; }
-    .metric.has-threshold { padding-top: 24px; }
-    .facet-table, .score-table { width: calc(100% - 36px); margin-left: 36px; border-collapse: collapse; font-size: 14px; }
-    .facet-table th, .facet-table td, .score-table th, .score-table td { text-align: left; padding: 8px 8px 8px 0; border-top: 1px solid #ebe8e1; vertical-align: top; }
-    .facet-table th, .score-table th { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 700; border-top: 0; }
-    .facet-pill { display: inline-block; font-size: 12px; font-weight: 750; padding: 3px 8px; border-radius: 999px; background: #ecebe6; color: #4f5653; white-space: nowrap; }
+    /* --- Side-by-side stills --- */
+    .check-body .section-title { font: 500 20px/1.2 Georgia, serif; margin: 22px 0 10px; }
+    .stills .still figure { margin: 0; }
+    .still-meta { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: 13.5px; color: var(--muted); margin: 6px 2px 0 !important; }
+
+    /* --- Number tiles --- */
+    .proof-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 18px 0 6px; }
+    .proof-tile { border: 1px solid var(--border); border-radius: 8px; background: #fbfaf8; padding: 14px 14px 12px; min-width: 0; }
+    .tile-label { display: block; font-size: 11px; font-weight: 750; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); }
+    .tile-value { display: block; font: 700 26px/1.15 ui-sans-serif, system-ui, sans-serif; margin: 6px 0 4px; font-variant-numeric: tabular-nums; }
+    .proof-tile.good .tile-value { color: #2e6047; }
+    .proof-tile.bad .tile-value { color: #a34435; }
+    .proof-tile.warn .tile-value { color: #8a5a14; }
+    .tile-sub { display: block; font-size: 13px; line-height: 1.4; color: var(--muted); }
+    .tile-meter { position: relative; height: 6px; border-radius: 999px; background: #e6e3dc; margin: 6px 0 6px; }
+    .tile-meter > i { position: absolute; inset: 0 auto 0 0; border-radius: 999px; background: #2f6e5f; }
+    .tile-meter > b { position: absolute; top: -3px; bottom: -3px; width: 2px; background: #2b2f2d; }
+
+    /* --- "How was this decided?" --- */
+    .check-body details.decision-more { border-top: 0; padding-top: 6px; }
+    .decision-more > summary { font-size: 15px; color: #275d53; }
+    .decision-rule { font-size: 14px; color: #3d4541; margin: 4px 0 12px !important; }
+    .decision-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .decision-step { border: 1px solid var(--border); border-radius: 8px; background: #fbfaf8; padding: 14px 16px; min-width: 0; }
+    .decision-step.wide { margin-top: 12px; }
+    .decision-step h4 { margin: 0 0 4px; font-size: 15px; }
+    .step-answer { font-size: 14px; font-weight: 650; margin: 0 0 10px !important; }
+    .step-answer.pass { color: #2e6047; }
+    .step-answer.fail { color: #a34435; }
+    .fact-list { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 7px 14px; margin: 0; font-size: 13.5px; }
+    .fact-list dt { color: var(--muted); font-weight: 650; }
+    .fact-list dd { margin: 0; font-variant-numeric: tabular-nums; }
+    .facet-pill { display: inline-block; font-size: 11.5px; font-weight: 750; padding: 2px 7px; border-radius: 999px; background: #ecebe6; color: #4f5653; margin-right: 4px; }
     .facet-pill.contradicted { background: #f6dcd6; color: #8e3428; }
     .facet-pill.consistent { background: #dcefe3; color: #2e6047; }
     .facet-pill.differs { background: #f5ead2; color: #7a5a17; }
-    .facet-note { display: block; font-size: 12px; color: var(--muted); margin-top: 3px; }
+    .facet-note { display: block; font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .table-scroll { overflow-x: auto; }
+    .score-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    .score-table th, .score-table td { text-align: left; padding: 6px 8px 6px 0; border-top: 1px solid #ebe8e1; }
+    .score-table th { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 700; border-top: 0; }
     .score-table td.num, .score-table th.num { text-align: right; font-variant-numeric: tabular-nums; padding-right: 0; padding-left: 8px; }
-    .score-table .bar-cell { width: 28%; }
+    .score-table .bar-cell { width: 30%; padding-left: 12px; }
     .score-table tfoot td { font-weight: 750; border-top: 2px solid #cfcbc2; }
     .score-table .muted-row td { color: var(--muted); }
-    .mini-bar { height: 8px; border-radius: 999px; background: #e6e3dc; position: relative; }
+    .mini-bar { height: 7px; border-radius: 999px; background: #e6e3dc; position: relative; }
     .mini-bar > i { position: absolute; inset: 0 auto 0 0; border-radius: 999px; background: #4f7f8c; }
-    .rules-list { margin: 10px 0 0 36px; padding-left: 18px; font-size: 13px; color: #4b524f; line-height: 1.5; }
-    .decision-aside { margin: 10px 0 0 36px !important; font-size: 13px !important; color: var(--muted); }
+    .rules-list { margin: 10px 0 0; padding-left: 18px; font-size: 13px; color: #4b524f; line-height: 1.5; }
 
-    /* --- Caption place vs footage place map --- */
-    .place-compare { margin-top: 18px; padding: 16px; border: 1px solid var(--border); border-radius: 8px; background: #fbfaf8; }
-    .place-compare h3 { margin: 0 0 4px !important; font: 500 22px/1.2 Georgia, serif !important; }
-    .place-compare > p { color: var(--muted); font-size: 14px; margin: 0 0 12px !important; }
-    .compare-map-svg { display: block; width: 100%; height: auto; border-radius: 6px; background: #f6f8f6; }
-    .compare-legend { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 8px; font-size: 14px; line-height: 1.45; }
-    .compare-legend li { display: flex; gap: 10px; align-items: flex-start; }
-    .compare-swatch { flex: 0 0 auto; width: 22px; height: 16px; border-radius: 3px; transform: translateY(2px); }
-    .compare-swatch.footage { background: #1f7a66; outline: 2px solid #0f4f41; }
-    .compare-swatch.claimed { background: repeating-linear-gradient(45deg, #b3382c 0 3px, #f6d9d3 3px 7px); outline: 2px dashed #b3382c; }
-    .place-compare .original-location-link { display: inline-block; margin-top: 10px; }
-
-    .table-scroll { overflow-x: auto; margin-left: 36px; }
-    .table-scroll > table { margin-left: 0; width: 100%; }
+    @media (max-width: 860px) {
+      .finding.split { grid-template-columns: minmax(0, 1fr); }
+      .proof-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .decision-grid { grid-template-columns: minmax(0, 1fr); }
+    }
     @media (max-width: 600px) {
-      .decision-step { padding: 12px; }
-      .metric { grid-template-columns: minmax(0, 1fr) auto; margin-left: 0; }
-      .metric .meter { grid-column: 1 / -1; grid-row: 2; }
-      .metric.has-threshold { padding-top: 8px; }
-      .metric.has-threshold .meter { margin-top: 20px; }
-      .metric-value { white-space: normal; }
-      .decision-step > p, .rules-list, .decision-aside, .table-scroll { margin-left: 0 !important; width: 100%; }
-      .score-table { font-size: 13px; }
-      .score-table .bar-cell, .score-table .was { display: none; }
-      .facet-table thead { display: none; }
-      .facet-table, .facet-table tbody, .facet-table tr, .facet-table th, .facet-table td { display: block; width: 100%; }
-      .facet-table tr { border-top: 1px solid #ebe8e1; padding: 8px 0; }
-      .facet-table th, .facet-table td { border: 0; padding: 2px 0; }
-      .facet-table td[data-label]::before { content: attr(data-label) ": "; font-weight: 650; color: var(--muted); }
+      .finding .finding-short { font-size: 17px; }
+      .tile-value { font-size: 22px; }
+      .score-table .bar-cell { display: none; }
     }
 
     @media (max-width: 600px) {
@@ -1803,8 +1803,8 @@
       }
     }
 
-    // Caption's claimed place next to where the matched footage is really from.
-    async function appendPlaceComparison(host, { footageText, claimedText, contradicted, title, date }) {
+    // Map in the verdict banner: the caption's place (red hatch) and where the footage is really from (green).
+    async function appendPlaceComparison(host, { footageText, claimedText, contradicted, footageSummary }) {
       host.replaceChildren();
       try {
         const [footage, claimed, assets] = await Promise.all([
@@ -1813,50 +1813,28 @@
           window.DisasterMap.loadAssets(),
         ]);
         if (!footage?.districts?.length && !claimed?.districts?.length) return;
-        const section = document.createElement("section");
-        section.className = "place-compare";
-        const heading = document.createElement("h3");
-        const lede = document.createElement("p");
-        if (claimed?.districts?.length && footage?.districts?.length) {
-          heading.textContent = contradicted ? "The caption names the wrong place" : "Caption place and footage place";
-          const where = claimed.level === "province"
-            ? `${claimed.provinces.join(", ")} Province`
-            : claimedText;
-          lede.textContent = `Red hatching: where the caption says this happened (${where}). ` +
-            "Green: where the archive records this footage from" +
-            (title ? ` (“${title}”` + (date ? `, ${formatDate(date)})` : ")") : "") + ".";
-        } else {
-          heading.textContent = "Where this footage is from";
-          lede.textContent = "Green: districts recorded for the matched archive video." +
-            (claimedText ? " The caption's place could not be placed on the map." : "");
-        }
-        section.append(heading, lede);
-        section.append(window.DisasterMap.createComparisonLocator(assets, {
+        const claimedSummary = claimed?.level === "province"
+          ? `${claimed.provinces.join(", ")} Province` : claimedText;
+        host.append(window.DisasterMap.createComparisonLocator(assets, {
           footageNames: footage?.districts || [],
           claimedNames: claimed?.districts || [],
           claimedLabel: "Caption says",
-          footageLabel: "Footage is from",
-          claimedSummary: claimed?.level === "province"
-            ? `${claimed.provinces.join(", ")} Province (all ${claimed.districts.length} districts)` : null,
+          footageLabel: "Actually from",
+          claimedSummary,
+          footageSummary: footageSummary || null,
           contradicted,
         }));
         const fullMapLink = document.createElement("a");
-        fullMapLink.className = "original-location-link";
-        fullMapLink.textContent = "View on full map";
+        fullMapLink.className = "map-link";
+        fullMapLink.textContent = "Open full map ↗";
         fullMapLink.href = `/map?${new URLSearchParams({ district: (footage?.districts || claimed.districts)[0] })}`;
-        section.append(fullMapLink);
-        host.append(section);
+        host.append(fullMapLink);
       } catch (error) {
         console.error("Could not display the place comparison map.", error);
-        const note = document.createElement("p");
-        note.className = "original-location-error";
-        note.setAttribute("role", "status");
-        note.textContent = `Place map unavailable: ${error.message}`;
-        host.append(note);
       }
     }
 
-    // "How we decided": the two gates with measured values, then the detector's weighted score.
+    // Proof as four number tiles, with the full reasoning folded into one disclosure.
     function renderDecisionBreakdown(parent, bd) {
       const el = (tag, text = "", className = "", into = null) => {
         const node = document.createElement(tag);
@@ -1867,128 +1845,111 @@
       };
       const pct = (value) => value == null || !Number.isFinite(Number(value)) ? "—" : `${Math.round(Number(value) * 100)}%`;
       const clock = (t) => t == null ? "?" : `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
-      const section = el("section", "", "decision", parent);
-      el("h3", "How Resurface decided", "", section);
-      el("p", "Two checks, in order. The numbers are the values the system measured for this video.", "decision-lede", section);
+      const footage = (bd.steps || []).find(step => step.key === "footage") || { metrics: [] };
+      const claim = (bd.steps || []).find(step => step.key === "claim") || { facets: [] };
+      const metric = (key) => (footage.metrics || []).find(m => m.key === key);
 
-      const statusText = { pass: "Passed", fail: "Failed", unknown: "Not settled", skipped: "Skipped" };
-      const claimStatusText = { pass: "Consistent", fail: "Contradicted", unknown: "Not settled", skipped: "Skipped" };
-      (bd.steps || []).forEach((step, index) => {
-        const box = el("div", "", "decision-step", section);
-        const head = el("div", "", "decision-step-head", box);
-        el("span", String(index + 1), "step-num", head);
-        el("h4", step.title, "", head);
-        el("span", (step.key === "claim" ? claimStatusText : statusText)[step.status] || step.status,
-          "step-status " + step.status, head);
-        el("p", step.summary, "", box);
-
-        for (const metric of step.metrics || []) {
-          const row = el("div", "", "metric", box);
-          el("span", metric.label, "metric-label", row);
-          if (metric.kind === "score" || metric.kind === "count") {
-            const value = Number(metric.value);
-            const threshold = metric.threshold == null ? null : Number(metric.threshold);
-            const max = metric.kind === "score" ? Math.max(1, value) : Math.max(value, (threshold || 1) * 4);
-            const meter = el("div", "", "meter" + (threshold != null && value < threshold ? " below" : ""), row);
-            el("i", "", "", meter).style.width = `${Math.min(100, (value / max) * 100)}%`;
-            if (threshold != null) {
-              row.classList.add("has-threshold");
-              const mark = el("b", "", "", meter);
-              mark.style.left = `${Math.min(100, (threshold / max) * 100)}%`;
-              mark.dataset.label = `needs ${metric.kind === "score" ? pct(threshold) : threshold}`;
-            }
-            el("span", metric.kind === "score" ? pct(value) : String(value), "metric-value", row);
-          } else if (metric.kind === "span") {
-            el("span", "", "", row);
-            const q = metric.value.query || [], r = metric.value.reference || [];
-            el("span", `post ${clock(q[0])}–${clock(q[1])} = archive ${clock(r[0])}–${clock(r[1])}`, "metric-value", row);
-          } else {
-            el("span", "", "", row);
-            el("span", String(metric.value), "metric-value", row);
-          }
-          if (metric.note) el("span", metric.note, "metric-note", row);
+      // --- tiles ---
+      const tiles = el("div", "", "proof-tiles", parent);
+      const tile = (label, value, sub, tone = "", bar = null, hint = "") => {
+        const box = el("div", "", "proof-tile" + (tone ? " " + tone : ""), tiles);
+        el("span", label, "tile-label", box);
+        el("strong", value, "tile-value", box);
+        if (bar) {
+          const meter = el("div", "", "tile-meter", box);
+          el("i", "", "", meter).style.width = `${Math.min(100, bar.value / bar.max * 100)}%`;
+          if (bar.need != null) el("b", "", "", meter).style.left = `${Math.min(100, bar.need / bar.max * 100)}%`;
         }
+        if (sub) el("span", sub, "tile-sub", box);
+        if (hint) box.title = hint;
+      };
+      const points = metric("points");
+      if (points) {
+        const need = Number(points.threshold);
+        tile("Matching details", String(points.value), `needs ${need} to count as the same video`,
+          points.value >= need ? "good" : "", { value: points.value, need, max: Math.max(points.value, need * 4) },
+          points.note);
+      }
+      const copy = metric("copy");
+      if (copy) {
+        tile("Picture match", pct(copy.value), `needs ${pct(copy.threshold)}`,
+          copy.value >= copy.threshold ? "good" : "", { value: copy.value, need: copy.threshold, max: 1 }, copy.note);
+      }
+      if (bd.first_online) {
+        tile("Online since", bd.first_online,
+          bd.years_older ? `${bd.years_older} year${bd.years_older === 1 ? "" : "s"} before this post` : (bd.posted ? `posted ${bd.posted}` : ""),
+          bd.years_older ? "warn" : "");
+      }
+      const place = (claim.facets || []).find(f => f.key === "geographical");
+      if (place) {
+        const word = { contradicted: "Wrong", consistent: "Correct", unknown: "Can't tell" }[place.status] || "Can't tell";
+        tile("Place in caption", word,
+          [place.claimed && `says ${place.claimed}`, bd.place_short && `really ${bd.place_short}`].filter(Boolean).join(" · "),
+          place.status === "contradicted" ? "bad" : place.status === "consistent" ? "good" : "");
+      }
 
-        if (step.facets?.length) {
-          if (step.claim) el("p", `Caption: “${step.claim}”`, "", box);
-          const table = el("table", "", "facet-table", el("div", "", "table-scroll", box));
-          const hr = el("tr", "", "", el("thead", "", "", table));
-          ["", "Caption says", "Archive record", "Result"].forEach(h => el("th", h, "", hr));
-          const tbody = el("tbody", "", "", table);
-          const facetText = { contradicted: "Contradicted", consistent: "Consistent", differs: "Differs",
-            unknown: "Can't tell", not_claimed: "Not claimed" };
-          for (const facet of step.facets) {
-            const tr = el("tr", "", "", tbody);
-            el("th", facet.label, "", tr).scope = "row";
-            el("td", facet.claimed || "—", "", tr).dataset.label = "Caption says";
-            el("td", facet.archive || "—", "", tr).dataset.label = "Archive record";
-            const cell = el("td", "", "", tr);
-            el("span", facetText[facet.status] || facet.status, "facet-pill " + facet.status, cell);
-            if (facet.note) el("span", facet.note, "facet-note", cell);
-          }
+      // --- everything else, folded ---
+      const more = el("details", "", "decision-more", parent);
+      el("summary", "How was this decided?", "", more);
+      el("p", "Misleading = the same video is found in our archive and the caption's place or date is wrong.",
+        "decision-rule", more);
+
+      const facetText = { contradicted: "Wrong", consistent: "Correct", differs: "Differs",
+        unknown: "Can't tell", not_claimed: "Not stated" };
+      const grid = el("div", "", "decision-grid", more);
+      for (const step of [footage, claim]) {
+        if (!step.title) continue;
+        const box = el("div", "", "decision-step", grid);
+        el("h4", step.title, "", box);
+        el("p", step.summary, "step-answer " + (step.status || ""), box);
+        const list = el("dl", "", "fact-list", box);
+        for (const m of step.metrics || []) {
+          let value = m.kind === "score" ? `${pct(m.value)} (needs ${pct(m.threshold)})`
+            : m.kind === "count" ? `${m.value} (needs ${m.threshold})`
+            : m.kind === "span" ? `post ${clock(m.value.query?.[0])}–${clock(m.value.query?.[1])} = original ${clock(m.value.reference?.[0])}–${clock(m.value.reference?.[1])}`
+            : String(m.value);
+          el("dt", m.label, "", list);
+          el("dd", value, "", list).title = m.note || "";
         }
-      });
+        for (const f of step.facets || []) {
+          el("dt", f.label, "", list);
+          const dd = el("dd", "", "", list);
+          el("span", facetText[f.status] || f.status, "facet-pill " + f.status, dd);
+          const detail = [f.claimed && `caption: ${f.claimed}`, f.archive && `original: ${f.archive}`].filter(Boolean).join(" · ");
+          if (detail) el("span", " " + detail, "", dd);
+          if (f.note) el("span", f.note, "facet-note", dd);
+        }
+      }
 
       const det = bd.detector;
-      const text = bd.text_overlap || {};
-      if (det || text.caption_vs_archive_title != null) {
-        const box = el("div", "", "decision-step", section);
-        const head = el("div", "", "decision-step-head", box);
-        el("span", "i", "step-num", head);
-        el("h4", "Similarity scores (second opinion)", "", head);
-        el("span", det ? `Score ${pct(det.final)}` : "For reference", "step-status", head);
-        el("p", det
-          ? `A second detector scored ${det.candidates_scored || "the"} archive candidates with a weighted sum of five signals. `
-            + "This score ranks candidates. On its own it never decides the verdict: the same-footage proof in step 1 is still required."
-          : "Text overlap is shown for reference. It is not used in the decision.", "", box);
-        if (det) {
-          if (det.video_title) {
-            el("p", `Scored against “${det.video_title}”` + (det.same_video_as_match
-              ? ", the same archive video as step 1."
-              : ". This is the detector's own top candidate, which can be a different archive copy than step 1."),
-              "decision-aside", box);
-          }
-          const table = el("table", "", "score-table", el("div", "", "table-scroll", box));
-          const hr = el("tr", "", "", el("thead", "", "", table));
-          [["Signal", ""], ["Match", "num"], ["", "bar-cell"], ["Weight", "num"], ["Points", "num"]]
-            .forEach(([h, c]) => el("th", h, c, hr));
-          const tbody = el("tbody", "", "", table);
-          for (const sig of det.signals) {
-            const unused = !sig.weight;
-            const tr = el("tr", "", unused ? "muted-row" : "", tbody);
-            el("td", sig.label, "", tr);
-            const boosted = sig.effective != null && sig.score != null && sig.effective - sig.score > .005;
-            el("td", boosted ? `${pct(sig.effective)} (${pct(sig.score)} + bonus)` : pct(sig.score), "num", tr);
-            const bar = el("div", "", "mini-bar", el("td", "", "bar-cell", tr));
-            el("i", "", "", bar).style.width = `${Math.round(Math.min(1, (boosted ? sig.effective : sig.score) || 0) * 100)}%`;
-            const weightCell = el("td", unused ? "0" : pct(sig.weight), "num", tr);
-            if (unused || Math.abs(sig.weight - sig.base_weight) > .005) {
-              el("span", ` (was ${pct(sig.base_weight)})`, "was", weightCell);
-            }
-            el("td", (sig.contribution || 0).toFixed(3), "num", tr);
-          }
-          const foot = el("tr", "", "", el("tfoot", "", "", table));
-          el("td", "Ranking score", "", foot);
-          el("td", "", "", foot); el("td", "", "bar-cell", foot); el("td", "", "", foot);
-          el("td", det.final.toFixed(3), "num", foot);
-          if (det.rules?.length) {
-            const list = el("ul", "", "rules-list", box);
-            det.rules.forEach(rule => el("li", rule, "", list));
-          }
-          if (det.method === "visual_only_floor" && det.plain_weighted_sum != null) {
-            el("p", `With all five base weights the plain weighted sum would be ${det.plain_weighted_sum.toFixed(3)}.`,
-              "decision-aside", box);
-          }
+      if (det) {
+        const box = el("div", "", "decision-step wide", more);
+        el("h4", `Similarity score: ${pct(det.final)}`, "", box);
+        el("p", "A second check scores archive videos on five signals. It picks the closest one; it does not decide the verdict.",
+          "step-answer", box);
+        if (det.video_title && !det.same_video_as_match) {
+          el("p", `Its closest pick was another archive copy: “${det.video_title}”.`, "facet-note", box);
         }
-        const overlaps = [
-          ["Caption vs archive video title (word overlap)", text.caption_vs_archive_title],
-          ["Speech transcript vs archive", text.transcript],
-          ["On-screen text vs archive", text.ocr],
-        ].filter(([, v]) => v != null);
-        if (overlaps.length) {
-          el("p", overlaps.map(([label, v]) => `${label}: ${pct(v)}`).join(" · ")
-            + ". The caption is not scored by similarity: it is read for its place, date and event claims (step 2).",
-            "decision-aside", box);
+        const table = el("table", "", "score-table", el("div", "", "table-scroll", box));
+        const hr = el("tr", "", "", el("thead", "", "", table));
+        [["Signal", ""], ["Match", "num"], ["", "bar-cell"], ["Weight", "num"], ["Points", "num"]].forEach(([h, c]) => el("th", h, c, hr));
+        const tbody = el("tbody", "", "", table);
+        for (const sig of det.signals) {
+          const tr = el("tr", "", sig.weight ? "" : "muted-row", tbody);
+          el("td", sig.label, "", tr);
+          const shown = sig.effective ?? sig.score;
+          el("td", pct(shown), "num", tr);
+          const bar = el("div", "", "mini-bar", el("td", "", "bar-cell", tr));
+          el("i", "", "", bar).style.width = `${Math.round(Math.min(1, shown || 0) * 100)}%`;
+          el("td", sig.weight ? pct(sig.weight) : "—", "num", tr);
+          el("td", (sig.contribution || 0).toFixed(2), "num", tr);
+        }
+        const foot = el("tr", "", "", el("tfoot", "", "", table));
+        el("td", "Total", "", foot); el("td", "", "", foot); el("td", "", "bar-cell", foot); el("td", "", "", foot);
+        el("td", det.final.toFixed(2), "num", foot);
+        if (det.rules?.length) {
+          const list = el("ul", "", "rules-list", box);
+          det.rules.forEach(rule => el("li", rule, "", list));
         }
       }
     }
@@ -2767,20 +2728,20 @@
       const explained = Boolean(bd && !reviewed && (matched || ["misleading", "supported"].includes(verdict)));
       if (explained) {
         title = bd.headline;
-        sentence = bd.summary;
+        sentence = bd.short || bd.summary;
         mark = verdict === "misleading" ? "!" : verdict === "supported" ? "✓" : "?";
       }
-      const head = node(host, "div", "", "finding");
-      node(head, "span", mark, "verdict-mark");
-      const headText = node(head, "div");
+      const head = node(host, "div", "", "finding" + (explained ? " split" : ""));
+      const headMain = explained ? node(head, "div", "", "finding-main") : head;
+      node(headMain, "span", mark, "verdict-mark");
+      const headText = node(headMain, "div");
       if (reviewed) node(headText, "div", "Fact-check", "finding-label");
-      if (explained) {
-        node(headText, "span", {
-          misleading: "Verdict: misleading", supported: "Verdict: caption checks out",
-        }[verdict] || "Verdict: not enough evidence", "verdict-word");
-      }
       node(headText, "h2", title);
-      node(headText, "p", sentence);
+      node(headText, "p", sentence, explained ? "finding-short" : "");
+      if (explained && (bd.first_online || bd.posted)) {
+        node(headText, "p", [bd.first_online && `First online ${bd.first_online}`, bd.posted && `posted ${bd.posted}`]
+          .filter(Boolean).join(" · "), "finding-dates");
+      }
       if (explained && bd.checks?.length) {
         const checks = node(headText, "ul", "", "verdict-checks");
         for (const check of bd.checks) {
@@ -2788,8 +2749,8 @@
           node(item, "span", check.ok ? "✓" : "✕", "tick" + (check.ok ? " yes" : ""));
           node(item, "span", check.label);
         }
-        node(headText, "p", bd.rule, "verdict-rule");
       }
+      const bannerMap = explained ? node(head, "div", "", "finding-map") : null;
       if (matched && ((report.claimed_location && report.geographical_consistency === "unknown") ||
           (report.claimed_period?.length && report.temporal_consistency === "unknown"))) {
         node(headText, "p", "Some claimed event details could not be verified.");
@@ -2800,6 +2761,8 @@
 
       releaseLocalPreview();
       const body = node(host, "div", "", "check-body");
+      // In the explained view the main column keeps only the proof; the rest goes under "More details".
+      const extra = explained ? document.createElement("div") : body;
 
       // --- Separate the three conclusions this URL path can support ---
       const firstSegment = (report.segments || [])[0] || m;
@@ -2853,7 +2816,7 @@
         statuses.append(summaryCard("Footage identity", footageValue),
           summaryCard(reviewed ? "Caption / context (this check)" : "Caption / context", captionValue));
       }
-      const media = node(body, "div", "", "proof-grid");
+      const media = node(extra, "div", "", "proof-grid");
       if (submittedFile) media.append(createLocalVideoCard(submittedFile, "Supplied clip"));
       media.append(createVideoCard({ label: "Linked post", linkLabel: "Open linked post",
         videoUrl: report.canonical_url || report.submitted_url }));
@@ -2888,9 +2851,26 @@
 
       // --- The proof: submitted clip next to the archive video ---
       if (matched && report.frames?.length >= 2 && report.frames[0] && report.frames[1]) {
-        const row = node(body, "div", "", "proof-grid");
-        image(row, report.frames[0], "Submitted clip" + (submittedSpan ? " · " + submittedSpan : ""));
-        image(row, report.frames[1], "Archive video" + (archiveSpan ? " · " + archiveSpan : ""));
+        if (explained) node(body, "h3", "Same footage, side by side", "section-title");
+        const row = node(body, "div", "", "proof-grid" + (explained ? " stills" : ""));
+        if (explained) {
+          const still = (uri, label, sub, url, linkText) => {
+            const card = node(row, "div", "", "still");
+            image(card, uri, label);
+            const meta = node(card, "p", "", "still-meta");
+            node(meta, "span", sub);
+            link(meta, linkText, url);
+          };
+          still(report.frames[0], "This post" + (submittedSpan ? " · " + submittedSpan : ""),
+            bd.posted ? `Posted ${bd.posted}` : "This post",
+            report.canonical_url || report.submitted_url, "Open post ↗");
+          still(report.frames[1], "Original" + (archiveSpan ? " · " + archiveSpan : ""),
+            [bd.first_online && `Online since ${bd.first_online}`, bd.place_short].filter(Boolean).join(" · "),
+            m.url || verifiedCandidate?.url, "Open original ↗");
+        } else {
+          image(row, report.frames[0], "Submitted clip" + (submittedSpan ? " · " + submittedSpan : ""));
+          image(row, report.frames[1], "Archive video" + (archiveSpan ? " · " + archiveSpan : ""));
+        }
       } else {
         node(body, "p", matched ? "No visual comparison is available. This report lacks a pair of matched stills."
           : "No visual comparison is available because no archive match was verified.");
@@ -2904,14 +2884,13 @@
       }
       if (reviewed) link(body, "Read the fact-check ↗", report.review_url, "btn-link");
 
-      const placeSlot = node(body, "div");
       if (explained) renderDecisionBreakdown(body, bd);
 
-      node(body, "h3", "Caption and archive context");
+      node(extra, "h3", "Caption and archive context");
 
       // --- What the post says ---
       if (report.claim) {
-        const quote = node(body, "div", "", "claim-quote");
+        const quote = node(extra, "div", "", "claim-quote");
         const label = report.claim_source === "unreviewed on-screen OCR" ? "On-screen text read by OCR"
           : report.claim_source === "user" ? "What the post says (typed by you)" : "What the post says";
         node(quote, "span", label, "claim-label");
@@ -2943,7 +2922,7 @@
           " (" + (report.reference_location_source || (factCheckLocation ? "published fact-check" : "matched archive record")) + ")"]);
       }
       if (dateRows.length) {
-        const box = node(body, "dl", "", "dates-box");
+        const box = node(extra, "dl", "", "dates-box");
         for (const [label, value] of dateRows) {
           const cell = node(box, "div");
           node(cell, "dt", label);
@@ -2952,8 +2931,9 @@
       }
 
       // --- Everything else, folded away ---
-      const more = disclosure(body, "See why");
+      const more = disclosure(body, explained ? "More details" : "See why");
       more.className = "advanced-details";
+      if (explained) more.append(...extra.childNodes);
       more.append(urlSummary);
       if (reason && !reviewed) node(more, "p", reason);
       if (report.upload_detection?.status === "unavailable") {
@@ -2964,12 +2944,11 @@
       const urlLocationSlot = document.createElement("div");
       body.insertBefore(urlLocationSlot, more);
       const placeFacet = bd?.steps?.find(step => step.key === "claim")?.facets?.find(f => f.key === "geographical");
-      if (explained && matched && referenceLocation) appendPlaceComparison(placeSlot, {
+      if (explained && matched && referenceLocation) appendPlaceComparison(bannerMap, {
         footageText: referenceLocation,
         claimedText: report.claimed_location,
         contradicted: placeFacet?.status === "contradicted",
-        title: m.title || verifiedCandidate?.title,
-        date: report.reference_date || verifiedCandidate?.published,
+        footageSummary: bd.place_short,
       });
       else appendOriginalEventLocation(urlLocationSlot, {
         allowed: (matched || reviewed) && Boolean(referenceLocation),

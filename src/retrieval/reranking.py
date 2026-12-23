@@ -72,9 +72,9 @@ class RerankScores:
         w_ocr = base["ocr"] if has_ocr else 0.0
         w_meta = base["metadata"]
         if not has_transcript:
-            rules.append("No speech on one side: the transcript weight was shared out to the other signals.")
+            rules.append("No speech to compare: its weight moved to the others.")
         if not has_ocr:
-            rules.append("No on-screen text on one side: the OCR weight was shared out to the other signals.")
+            rules.append("No on-screen text to compare: its weight moved to the others.")
 
         # Geometric transform recovery: if dense visual match is strong and temporally
         # consistent, OR if at least one perceptual hash matched alongside moderate visual
@@ -84,8 +84,7 @@ class RerankScores:
             transfer = w_hash * 0.90 * temporal_alignment
             w_vis += transfer
             w_hash -= transfer
-            rules.append("The perceptual hash is weak (below 0.35, typical after a crop or re-encode) but the "
-                         "frames look alike and run in the same order: most of the hash weight moved to visual.")
+            rules.append("Weak fingerprint but frames match in order: most of its weight moved to the picture.")
 
         # Hash-confirmed or spatio-temporally aligned sparse keyframe boost:
         # 1. A real pHash match (hash_score >= 0.12) has near-zero false-positive
@@ -96,13 +95,13 @@ class RerankScores:
         effective_visual = self.visual_score
         if self.hash_score >= 0.12 and self.visual_score >= 0.38:
             effective_visual = min(1.0, self.visual_score + 0.18)
-            rules.append("A perceptual-hash match confirms the visual match: visual +0.18.")
+            rules.append("Fingerprint confirms the picture: +0.18.")
         elif self.hash_score >= 0.12 and self.visual_score >= 0.25 and temporal_alignment >= 0.75:
             effective_visual = min(1.0, self.visual_score + 0.22)
-            rules.append("A perceptual-hash match plus in-order frames: visual +0.22.")
+            rules.append("Fingerprint and frame order agree: +0.22.")
         elif self.visual_score >= 0.48 and temporal_alignment >= 0.75:
             effective_visual = min(1.0, self.visual_score + 0.08)
-            rules.append("Matched frames run in the same order: visual +0.08.")
+            rules.append("Frames match in order: +0.08.")
 
         result = {
             "scores": scores, "base_weights": base, "temporal_alignment": float(temporal_alignment),
@@ -147,13 +146,12 @@ class RerankScores:
                     raw = visual_only_raw
                     weights_used = visual_only
                     result["method"] = "visual_only_floor"
-                    rules.append("The visual match is strong, so weak speech/on-screen-text overlap was "
-                                 "not allowed to lower the score: those weights were set aside.")
+                    rules.append("Strong picture match: weak word overlap was not allowed to pull the score down.")
 
         # Apply a slight penalty when matched frames are temporally scrambled ( >= 3 frames )
         if temporal_alignment < 0.5:
             raw *= 0.85
-            rules.append("Matched frames are out of order: score x0.85.")
+            rules.append("Frames out of order: score x0.85.")
         result["weights"] = {k: float(v) for k, v in weights_used.items()}
         result["contributions"] = {k: float(weights_used[k] * inputs[k]) for k in weights_used}
         result["final"] = float(min(1.0, max(0.0, raw)))

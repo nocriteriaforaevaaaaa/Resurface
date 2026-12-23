@@ -43,9 +43,9 @@ def test_misleading_verdict_names_both_checks_and_the_wrong_place():
     assert [c["ok"] for c in bd["checks"]] == [True, True]
     footage, claim = bd["steps"]
     assert footage["status"] == "pass" and claim["status"] == "fail"
-    sscd = next(m for m in footage["metrics"] if m["label"].startswith("Copy-detection"))
+    sscd = next(m for m in footage["metrics"] if m["key"] == "copy")
     assert (sscd["value"], sscd["threshold"]) == (0.5434, 0.256)
-    sift = next(m for m in footage["metrics"] if m["label"].startswith("Matching keypoints"))
+    sift = next(m for m in footage["metrics"] if m["key"] == "points")
     assert sift["value"] == 219 and sift["threshold"] > 0
     facets = {f["key"]: f for f in claim["facets"]}
     assert facets["geographical"]["status"] == "contradicted"
@@ -53,6 +53,8 @@ def test_misleading_verdict_names_both_checks_and_the_wrong_place():
     assert facets["temporal"]["claimed"] is None
     assert facets["temporal"]["status"] == "not_claimed"
     assert "15 Dec 2026" in facets["temporal"]["note"]
+    assert bd["short"] == "Old video from western Nepal, shared as Bagmati."
+    assert bd["years_older"] == 5
     # Landslide vs flood is wording, not a contradiction, and is labelled as such.
     assert facets["event"]["status"] == "differs"
 

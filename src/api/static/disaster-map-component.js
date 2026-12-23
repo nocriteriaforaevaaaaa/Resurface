@@ -811,6 +811,7 @@
       footageLabel = "Footage is from",
       claimedLabel = "Caption says",
       claimedSummary = null,
+      footageSummary = null,
       contradicted = false
     } = {}) => {
       const known = (names) => Array.from(new Set(names || []))
@@ -868,12 +869,12 @@
         .compare-outline.footage { stroke: var(--compare-footage-edge, #0f4f41); }
         .compare-outline.claimed { stroke: var(--compare-claimed, #b3382c); stroke-dasharray: 5 3; }
         .compare-province { fill: none; stroke: var(--compare-province, #7d8a86); stroke-width: 1.1; vector-effect: non-scaling-stroke; opacity: .75; }
-        .compare-province-label { fill: var(--compare-province-label, #6d7975); font: 600 13px/1 ui-sans-serif, system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase; text-anchor: middle; paint-order: stroke; stroke: var(--compare-halo, rgba(255,255,255,.85)); stroke-width: 3px; }
+        .compare-province-label { fill: var(--compare-province-label, #6d7975); font: 650 17px/1 ui-sans-serif, system-ui, sans-serif; letter-spacing: .06em; text-transform: uppercase; text-anchor: middle; paint-order: stroke; stroke: var(--compare-halo, rgba(255,255,255,.85)); stroke-width: 4px; }
         .compare-tag rect { rx: 5; }
-        .compare-tag text { font: 700 15px/1 ui-sans-serif, system-ui, sans-serif; fill: #fff; dominant-baseline: central; }
+        .compare-tag text { font: 700 23px/1 ui-sans-serif, system-ui, sans-serif; fill: #fff; dominant-baseline: central; }
         .compare-tag.footage rect { fill: var(--compare-footage-edge, #0f4f41); }
         .compare-tag.claimed rect { fill: var(--compare-claimed, #b3382c); }
-        .compare-tag line { stroke-width: 1.6; }
+        .compare-tag line { stroke-width: 2.4; }
         .compare-tag.footage line { stroke: var(--compare-footage-edge, #0f4f41); }
         .compare-tag.claimed line { stroke: var(--compare-claimed, #b3382c); }
       `;
@@ -907,12 +908,12 @@
       const tags = [];
       if (claimed.length) tags.push({ kind: "claimed", text: claimedLabel, at: centroid(claimed) });
       if (footage.length) tags.push({ kind: "footage", text: footageLabel, at: centroid(footage) });
-      const tagHeight = 26;
+      const tagHeight = 36;
       const placed = [];
       tags.forEach((tag) => {
-        const width = tag.text.length * 8.6 + 20;
+        const width = tag.text.length * 13 + 26;
         let x = Math.min(Math.max(tag.at[0] - width / 2, view[0] + 4), view[0] + view[2] - width - 4);
-        let y = Math.max(tag.at[1] - 64, view[1] + 4);
+        let y = Math.max(tag.at[1] - 80, view[1] + 4);
         // Keep the two tags from overlapping.
         placed.forEach((other) => {
           if (x < other.x + other.width && other.x < x + width && Math.abs(y - other.y) < tagHeight + 6) {
@@ -926,7 +927,7 @@
           x2: (x + width / 2).toFixed(1), y2: (y + tagHeight).toFixed(1)
         }));
         group.append(createSvg("rect", { x: x.toFixed(1), y: y.toFixed(1), width: width.toFixed(1), height: tagHeight }));
-        const text = createSvg("text", { x: (x + 10).toFixed(1), y: (y + tagHeight / 2).toFixed(1) });
+        const text = createSvg("text", { x: (x + 13).toFixed(1), y: (y + tagHeight / 2).toFixed(1) });
         text.textContent = tag.text;
         group.append(text);
         labels.append(group);
@@ -947,7 +948,7 @@
         legend.append(item);
       };
       if (claimed.length) legendItem("claimed", `${claimedLabel}:`, claimedSummary || formatDistrictProvinceLabel(claimed));
-      if (footage.length) legendItem("footage", `${footageLabel}:`, formatDistrictProvinceLabel(footage));
+      if (footage.length) legendItem("footage", `${footageLabel}:`, footageSummary || formatDistrictProvinceLabel(footage));
       root.append(legend);
       if (contradicted) root.dataset.contradicted = "true";
       return root;
