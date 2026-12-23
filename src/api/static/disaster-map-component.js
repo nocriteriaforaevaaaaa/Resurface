@@ -42,9 +42,11 @@
     return assetsPromise;
   };
 
-  const resolveDistricts = async (locationText) => {
+  const resolveDistricts = async (locationText, { allowProvince = false } = {}) => {
     if (typeof locationText !== "string" || !locationText.trim()) return null;
-    return fetchJson(`/disaster-map/resolve?location=${encodeURIComponent(locationText)}`);
+    const query = new URLSearchParams({ location: locationText });
+    if (allowProvince) query.set("province", "true");
+    return fetchJson(`/disaster-map/resolve?${query}`);
   };
 
   const formatDistrictProvinceLabel = (districts) => {
@@ -802,9 +804,160 @@
       return root;
     };
 
+    // Claimed place vs. where the footage is really from, on one map of Nepal.
+    const createComparisonLocator = ({
+      footageNames = [],
+      claimedNames = [],
+      footageLabel = "Footage is from",
+      claimedLabel = "Caption says",
+      claimedSummary = null,
+      footageSummary = null,
+      contradicted = false
+    } = {}) => {
+      const known = (names) => Array.from(new Set(names || []))
+        .map((name) => districts.find((district) => district.name === name))
+        .filter(Boolean);
+      const footage = known(footageNames);
+      const claimed = known(claimedNames);
+      if (!footage.length && !claimed.length) {
+        throw new Error("The comparison map needs at least one known district.");
+      }
+      const footageSet = new Set(footage.map((district) => district.name));
+      const claimedSet = new Set(claimed.map((district) => district.name));
+      const id = `${mapId}-compare-${++locatorSequence}`;
+
+      // Fit the viewBox to Nepal itself so the country fills the panel.
+      let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+      districts.forEach((district) => {
+        polygonsFor(district.geometry).forEach((polygon) => polygon.forEach((ring) => ring.forEach((point) => {
+          const [x, y] = project(point);
+          minX = Math.min(minX, x); maxX = Math.max(maxX, x);
+          minY = Math.min(minY, y); maxY = Math.max(maxY, y);
+        })));
+      });
+      const pad = 14;
+      const view = [minX - pad, minY - pad, maxX - minX + pad * 2, maxY - minY + pad * 2];
+
+      const root = document.createElement("div");
+      root.className = "compare-map";
+      const svg = createSvg("svg", {
+        class: "compare-map-svg",
+        viewBox: view.map((value) => value.toFixed(1)).join(" "),
+        role: "img",
+        "aria-label": [
+          claimed.length ? `${claimedLabel}: ${formatDistrictProvinceLabel(claimed)}.` : "",
+          footage.length ? `${footageLabel}: ${formatDistrictProvinceLabel(footage)}.` : ""
+        ].filter(Boolean).join(" ")
+      });
+      const defs = createSvg("defs");
+      const hatch = createSvg("pattern", {
+        id: `${id}-hatch`, patternUnits: "userSpaceOnUse", width: "7", height: "7",
+        patternTransform: "rotate(45)"
+      });
+      hatch.append(createSvg("rect", { width: "7", height: "7", class: "compare-hatch-bg" }));
+      hatch.append(createSvg("line", { x1: "0", y1: "0", x2: "0", y2: "7", class: "compare-hatch-line" }));
+      defs.append(hatch);
+      const style = createSvg("style");
+      style.textContent = `
+        .compare-district { stroke: var(--compare-district-border, #fff); stroke-width: .6; vector-effect: non-scaling-stroke; }
+        .compare-district.context { fill: var(--compare-land, #e9ece8); }
+        .compare-district.footage { fill: var(--compare-footage, #1f7a66); }
+        .compare-district.claimed { fill: url(#${id}-hatch); }
+        .compare-hatch-bg { fill: var(--compare-claimed-bg, #f6d9d3); }
+        .compare-hatch-line { stroke: var(--compare-claimed, #b3382c); stroke-width: 3; }
+        .compare-outline { fill: none; stroke-width: 2.2; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+        .compare-outline.footage { stroke: var(--compare-footage-edge, #0f4f41); }
+        .compare-outline.claimed { stroke: var(--compare-claimed, #b3382c); stroke-dasharray: 5 3; }
+        .compare-province { fill: none; stroke: var(--compare-province, #7d8a86); stroke-width: 1.1; vector-effect: non-scaling-stroke; opacity: .75; }
+        .compare-province-label { fill: var(--compare-province-label, #6d7975); font: 650 17px/1 ui-sans-serif, system-ui, sans-serif; letter-spacing: .06em; text-transform: uppercase; text-anchor: middle; paint-order: stroke; stroke: var(--compare-halo, rgba(255,255,255,.85)); stroke-width: 4px; }
+        .compare-tag rect { rx: 5; }
+        .compare-tag text { font: 700 23px/1 ui-sans-serif, system-ui, sans-serif; fill: #fff; dominant-baseline: central; }
+        .compare-tag.footage rect { fill: var(--compare-footage-edge, #0f4f41); }
+        .compare-tag.claimed rect { fill: var(--compare-claimed, #b3382c); }
+        .compare-tag line { stroke-width: 2.4; }
+        .compare-tag.footage line { stroke: var(--compare-footage-edge, #0f4f41); }
+        .compare-tag.claimed line { stroke: var(--compare-claimed, #b3382c); }
+      `;
+      const fills = createSvg("g");
+      const provinces = createSvg("g");
+      const outlines = createSvg("g");
+      const labels = createSvg("g", { "aria-hidden": "true" });
+      svg.append(defs, style, fills, provinces, outlines, labels);
+
+      districts.forEach((district) => {
+        const kind = footageSet.has(district.name) ? "footage" : claimedSet.has(district.name) ? "claimed" : "context";
+        fills.append(createSvg("path", { d: district.path, class: `compare-district ${kind}`, "data-district": district.name }));
+        // A district in both sets keeps the footage fill and gains the claimed hatch outline.
+      });
+      provinceAreas.forEach((area, province) => {
+        provinces.append(createSvg("path", { d: area.borderPath, class: "compare-province" }));
+        const label = createSvg("text", {
+          x: area.center[0].toFixed(1), y: area.center[1].toFixed(1), class: "compare-province-label"
+        });
+        label.textContent = province;
+        labels.append(label);
+      });
+      claimed.forEach((district) => outlines.append(createSvg("path", { d: district.path, class: "compare-outline claimed" })));
+      footage.forEach((district) => outlines.append(createSvg("path", { d: district.path, class: "compare-outline footage" })));
+
+      // A labelled tag above each highlighted area, with a short leader line.
+      const centroid = (items) => [
+        items.reduce((sum, item) => sum + item.center[0], 0) / items.length,
+        items.reduce((sum, item) => sum + item.center[1], 0) / items.length
+      ];
+      const tags = [];
+      if (claimed.length) tags.push({ kind: "claimed", text: claimedLabel, at: centroid(claimed) });
+      if (footage.length) tags.push({ kind: "footage", text: footageLabel, at: centroid(footage) });
+      const tagHeight = 36;
+      const placed = [];
+      tags.forEach((tag) => {
+        const width = tag.text.length * 13 + 26;
+        let x = Math.min(Math.max(tag.at[0] - width / 2, view[0] + 4), view[0] + view[2] - width - 4);
+        let y = Math.max(tag.at[1] - 80, view[1] + 4);
+        // Keep the two tags from overlapping.
+        placed.forEach((other) => {
+          if (x < other.x + other.width && other.x < x + width && Math.abs(y - other.y) < tagHeight + 6) {
+            y = other.y + tagHeight + 8;
+          }
+        });
+        placed.push({ x, y, width });
+        const group = createSvg("g", { class: `compare-tag ${tag.kind}` });
+        group.append(createSvg("line", {
+          x1: tag.at[0].toFixed(1), y1: tag.at[1].toFixed(1),
+          x2: (x + width / 2).toFixed(1), y2: (y + tagHeight).toFixed(1)
+        }));
+        group.append(createSvg("rect", { x: x.toFixed(1), y: y.toFixed(1), width: width.toFixed(1), height: tagHeight }));
+        const text = createSvg("text", { x: (x + 13).toFixed(1), y: (y + tagHeight / 2).toFixed(1) });
+        text.textContent = tag.text;
+        group.append(text);
+        labels.append(group);
+      });
+
+      root.append(svg);
+      const legend = document.createElement("ul");
+      legend.className = "compare-legend";
+      const legendItem = (kind, label, places) => {
+        const item = document.createElement("li");
+        const swatch = document.createElement("span");
+        swatch.className = `compare-swatch ${kind}`;
+        const text = document.createElement("span");
+        const strong = document.createElement("strong");
+        strong.textContent = label;
+        text.append(strong, document.createTextNode(` ${places}`));
+        item.append(swatch, text);
+        legend.append(item);
+      };
+      if (claimed.length) legendItem("claimed", `${claimedLabel}:`, claimedSummary || formatDistrictProvinceLabel(claimed));
+      if (footage.length) legendItem("footage", `${footageLabel}:`, footageSummary || formatDistrictProvinceLabel(footage));
+      root.append(legend);
+      if (contradicted) root.dataset.contradicted = "true";
+      return root;
+    };
+
     return {
       render,
       createLocator,
+      createComparisonLocator,
       project,
       zoomIn: () => zoomBy(1.5),
       zoomOut: () => zoomBy(1 / 1.5),
@@ -824,6 +977,10 @@
     createLocator: (assets, options) => {
       const emptySvg = createSvg("svg");
       return createMap(emptySvg, assets).createLocator(options);
+    },
+    createComparisonLocator: (assets, options) => {
+      const emptySvg = createSvg("svg");
+      return createMap(emptySvg, assets).createComparisonLocator(options);
     },
     typeVisuals: TYPE_VISUALS
   };

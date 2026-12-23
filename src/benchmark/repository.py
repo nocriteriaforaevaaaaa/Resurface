@@ -151,6 +151,8 @@ def search(query, dense_frames=None, dense_times=None, upload_detection=None, *,
                 candidate = dict(
                     url=video.source_url, title=video.title,
                     score=round(float(hit.score), 4) if hit else None,
+                    threshold=round(float(hit.threshold), 4) if hit else None,
+                    frames_over=int(hit.frames_over) if hit else None,
                     segment=hit.segment if hit else None,
                     via_region=bool(hit and hit.via_region),
                     published=video.publication_ts.date().isoformat() if video.publication_ts else None,
@@ -194,6 +196,8 @@ def search(query, dense_frames=None, dense_times=None, upload_detection=None, *,
                 if not proof.pairs_tried:
                     candidate["proof_issue"] = "no_comparable_frames"
                 candidate["geo_inliers"] = proof.inliers
+                candidate["geo_pairs_tried"] = proof.pairs_tried
+                candidate["geo_pairs_passed"] = proof.pairs_passed
                 candidate["geo_note"] = proof.note
                 if proof.verified:
                     candidate["verified"] = True

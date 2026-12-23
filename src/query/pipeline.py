@@ -552,6 +552,7 @@ def _process_query(
     candidate_rows: list[RetrievalCandidate] = []
     videos_by_id: dict[uuid.UUID, Video] = {}
     dino_scores: dict[uuid.UUID, float] = {}
+    score_breakdowns: dict[uuid.UUID, dict] = {}
     geo_inputs: dict[uuid.UUID, list[tuple[np.ndarray, float]]] = {}
     panel_best: dict[str, tuple[float, Video, float]] = {}
 
@@ -640,12 +641,13 @@ def _process_query(
                 ocr_score=ocr_score,
                 metadata_score=meta_score,
             )
-            fin_s = rerank_scores.final_score(
+            breakdown = rerank_scores.breakdown(
                 weights,
                 has_transcript=has_transcript,
                 has_ocr=has_ocr,
                 temporal_alignment=temp_align,
             )
+            fin_s = breakdown["final"]
             if track_name != "full":
                 prev_panel = panel_best.get(track_name)
                 if prev_panel is None or (vis_s, fin_s) > (prev_panel[2], prev_panel[0]):
@@ -656,6 +658,7 @@ def _process_query(
                 best_track_res[2],
             ):
                 best_track_res = (fin_s, vis_s, hash_s, h_hits, vf_hits, dino_s, temp_ok)
+                score_breakdowns[video.video_id] = breakdown
 
         assert best_track_res is not None
         final_score, visual_score, hash_score, hash_matches, vf_matches, dino_score, temp_ok = best_track_res
@@ -857,6 +860,19 @@ def _process_query(
             )
             report.structure_hint = {"video_id": str(h_vid), "score": round(float(h_score), 4),
                                      "threshold": settings.copy_structure_hint_threshold}
+    if best_candidate is not None and best_candidate.video_id in score_breakdowns:
+        # How the ranking score of the presented candidate was built. It ranks candidates;
+        # the label above still needs same-footage proof and a claim comparison.
+        report.retrieval = {
+            **score_breakdowns[best_candidate.video_id],
+            "rank": best_candidate.rank,
+            "video_title": best_video.title if best_video is not None else None,
+            "video_url": best_video.source_url if best_video is not None else None,
+            "candidates_scored": len(candidate_rows),
+            "min_final_score_for_match": settings.min_final_score_for_match,
+            "identity_evidence": has_copy_identity_evidence(best_candidate),
+            "geo_verified": bool(getattr(best_candidate, "geo_verified", False)),
+        }
     report.provenance["audio_fingerprint_ran"] = audio_search._load() is not None and settings.audio_search_enabled
     if best_candidate is not None:
         am = audio_ev.get(str(best_candidate.video_id))

@@ -61,8 +61,13 @@ _low_confidence = re.compile(
 )
 
 
-def resolve_districts(location_text: str | None) -> dict[str, object] | None:
-    """Resolve named districts in free text without guessing from absent locations."""
+def resolve_districts(location_text: str | None, *, allow_province: bool = False) -> dict[str, object] | None:
+    """Resolve named districts in free text without guessing from absent locations.
+
+    With ``allow_province``, text that names a province but no district resolves to all
+    of that province's districts (used to map a caption's claimed place). Off by default,
+    so the map and atlas never turn a province name into a guessed district.
+    """
     if not isinstance(location_text, str) or not location_text.strip():
         return None
 
@@ -76,7 +81,7 @@ def resolve_districts(location_text: str | None) -> dict[str, object] | None:
         district for _, _, district in sorted(matches, key=lambda match: match[0])
     ))
     if not districts:
-        return None
+        return _resolve_provinces(location_text) if allow_province else None
 
     confidence = (
         "low"
@@ -86,3 +91,45 @@ def resolve_districts(location_text: str | None) -> dict[str, object] | None:
         else "medium"
     )
     return {"districts": districts, "confidence": confidence}
+
+
+PROVINCE_ALIASES = {
+    "koshi": "Koshi", "province 1": "Koshi", "province no. 1": "Koshi",
+    "madhesh": "Madhesh", "madhes": "Madhesh", "province 2": "Madhesh", "province no. 2": "Madhesh",
+    "bagmati": "Bagmati", "province 3": "Bagmati",
+    "gandaki": "Gandaki", "province 4": "Gandaki",
+    "lumbini": "Lumbini", "province 5": "Lumbini",
+    "karnali": "Karnali", "province 6": "Karnali",
+    "sudurpashchim": "Sudurpashchim", "sudurpaschim": "Sudurpashchim",
+    "far-western province": "Sudurpashchim", "far western province": "Sudurpashchim",
+    "province 7": "Sudurpashchim",
+}
+_province_patterns = [
+    (re.compile(rf"(?<!\w){re.escape(alias)}(?!\w)", re.IGNORECASE), province)
+    for alias, province in sorted(PROVINCE_ALIASES.items(), key=lambda item: -len(item[0]))
+]
+
+
+def _resolve_provinces(location_text: str) -> dict[str, object] | None:
+    """Fall back to whole provinces when the text names a province but no district.
+
+    A caption such as "landslides in Bagmati Province" claims a province. Only used
+    when no district matched, so "Karnali river in Surkhet" still resolves to Surkhet.
+    """
+    provinces: list[str] = []
+    spans: list[tuple[int, int]] = []
+    for pattern, province in _province_patterns:
+        for match in pattern.finditer(location_text):
+            if any(match.start() < end and start < match.end() for start, end in spans):
+                continue
+            spans.append((match.start(), match.end()))
+            if province not in provinces:
+                provinces.append(province)
+    if not provinces:
+        return None
+    return {
+        "districts": [name for name, province in DISTRICTS.items() if province in provinces],
+        "confidence": "low" if _low_confidence.search(location_text) else "medium",
+        "level": "province",
+        "provinces": provinces,
+    }
