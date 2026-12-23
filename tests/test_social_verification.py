@@ -1066,3 +1066,24 @@ def test_x_links_keep_video_selection(url):
 def test_invalid_x_links(url):
     with pytest.raises(ValueError):
         identify(url)
+
+
+@pytest.mark.parametrize("version, expected", [
+    ("ffmpeg version 4.2.2 Copyright (c) 2000-2019", ("-vsync", "passthrough")),
+    ("ffmpeg version 5.0.1 Copyright", ("-vsync", "passthrough")),
+    ("ffmpeg version 5.1 Copyright", ("-fps_mode", "passthrough")),
+    ("ffmpeg version n7.1 Copyright", ("-fps_mode", "passthrough")),
+    ("ffmpeg version N-112233-gabcdef Copyright", ("-fps_mode", "passthrough")),
+])
+def test_dense_decoding_uses_a_frame_timing_flag_the_installed_ffmpeg_accepts(monkeypatch, version, expected):
+    # Anaconda ships FFmpeg 4.2, which rejects -fps_mode; dense decoding then failed on
+    # every link and silently fell back to the 12 pilot frames.
+    from src.benchmark import matching
+
+    monkeypatch.setattr(matching.subprocess, "run",
+                        lambda *a, **k: subprocess.CompletedProcess(a, 0, stdout=version))
+    matching._passthrough_args.cache_clear()
+    try:
+        assert matching._passthrough_args() == expected
+    finally:
+        matching._passthrough_args.cache_clear()

@@ -1,5 +1,6 @@
 """Bounded, CPU-only partial-copy baseline for the portable disaster benchmark."""
 
+import functools
 import os
 import re
 import subprocess
@@ -55,6 +56,25 @@ def dense_frames(path, max_frames: int = DENSE_MAX_FRAMES):
     return _decode_window(path, step, len(times))
 
 
+@functools.lru_cache(maxsize=1)
+def _passthrough_args():
+    """Frame-timing flag for the installed FFmpeg.
+
+    ``-fps_mode`` only exists from FFmpeg 5.1. Older builds, such as the 4.x one
+    that Anaconda puts on PATH, reject it and know only ``-vsync``. Without this,
+    dense decoding fails and link checks fall back to the 12 pilot frames.
+    """
+    try:
+        out = subprocess.run(["ffmpeg", "-hide_banner", "-version"], capture_output=True,
+                             text=True, timeout=10).stdout
+    except (OSError, subprocess.SubprocessError):
+        return ("-fps_mode", "passthrough")
+    found = re.search(r"ffmpeg version n?(\d+)\.(\d+)", out)
+    if found and (int(found[1]), int(found[2])) < (5, 1):
+        return ("-vsync", "passthrough")
+    return ("-fps_mode", "passthrough")
+
+
 def _decode_window(path, step, count, start=None):
     seek = [] if start is None else ["-ss", f"{start:.6f}"]
     origin = "setpts=PTS-STARTPTS," if start is None else ""
@@ -66,7 +86,7 @@ def _decode_window(path, step, count, start=None):
         ["ffmpeg", "-nostdin", "-hide_banner", "-nostats", "-loglevel", "info",
          "-threads", "2", "-filter_threads", "1", "-protocol_whitelist", "file,pipe",
          "-format_whitelist", "mov,matroska,webm", *seek, "-i", str(path), "-map", "0:v:0",
-         "-vf", filters, "-frames:v", str(count), "-fps_mode", "passthrough",
+         "-vf", filters, "-frames:v", str(count), *_passthrough_args(),
          "-pix_fmt", "bgr24", "-threads", "1", "-f", "rawvideo", "pipe:1"],
         capture_output=True, timeout=45, check=True,
     )
