@@ -1200,7 +1200,7 @@
       <form id="social-form">
         <div class="field"><label for="social-url"><strong>Social video link</strong></label>
           <div class="link-row">
-            <input id="social-url" type="url" required maxlength="2048" placeholder="Paste a Facebook, TikTok or YouTube link">
+            <input id="social-url" type="url" required maxlength="2048" placeholder="Paste a Facebook, TikTok, X (Twitter) or YouTube link">
             <button id="social-submit" type="submit">Check link</button>
           </div>
           <p id="youtube-access-note" class="muted" hidden style="margin:8px 0 0;font-size:13px;line-height:1.5;">YouTube link: we’ll try to acquire the video from the link for visual comparison. If acquisition fails, attach a copy you have permission to share, or use tab capture after submitting; a supplied clip’s tie to the linked post is unverified.</p>
@@ -2099,7 +2099,7 @@
       const media = $("direct-media");
       media.replaceChildren(createLocalVideoCard(submittedFile, "Submitted video"));
       if (report.matched_video_id) media.append(createVideoCard({
-        label: "Original archive video", linkLabel: "Open original video",
+        label: "Matching archive video", linkLabel: "Open archive video",
         videoUrl: report.matched_source_url, title: report.matched_title || diagnostics.matched_title,
         channel: report.matched_source_name || diagnostics.matched_source_name,
       }));
@@ -2457,8 +2457,12 @@
           ? "For the matched footage, the archive supports the " + facets.join(" and ") + " in the claim."
           : "The archive supports the assessed claim for the matched footage.";
       } else if (matched) {
-        mark = "?"; title = "We found this clip before";
-        sentence = "But we cannot yet prove the caption is right or wrong.";
+        mark = "?"; title = "We found matching footage";
+        const later = report.reference_date_source !== "unknown_legacy_ingestion"
+          && Date.parse(report.reference_date) > Date.parse(report.post_date);
+        sentence = later
+          ? "The archive video shown below was published after this post. This match alone cannot establish when the footage was filmed or whether the caption is accurate."
+          : "We could not establish whether the caption is accurate.";
       } else if (noFrames) {
         mark = "−"; title = "We could not play this video";
         const failure = report.acquisition_failure_category || report.acquisition_attempt?.category;
@@ -2560,7 +2564,7 @@
       media.append(createVideoCard({ label: "Linked post", linkLabel: "Open linked post",
         videoUrl: report.canonical_url || report.submitted_url }));
       if (matched) media.append(createVideoCard({
-        label: "Original archive video", linkLabel: "Open original video",
+        label: "Matching archive video", linkLabel: "Open archive video",
         videoUrl: m.url || verifiedCandidate?.url || (!reviewed && report.references?.[0]),
         title: m.title || verifiedCandidate?.title, channel: verifiedCandidate?.source_name || verifiedCandidate?.publisher,
       }));
@@ -2739,7 +2743,7 @@
         for (const url of extraUrls) link(node(list, "li"), "Possible match ↗", url);
       }
 
-      $("social-capture").hidden = !(noFrames && ["Facebook", "YouTube"].includes(report.platform)
+      $("social-capture").hidden = !(noFrames && ["Facebook", "YouTube", "X"].includes(report.platform)
         && navigator.mediaDevices?.getDisplayMedia && window.MediaRecorder);
       host.dataset.verdict = verdict;
       host.dataset.footageIdentity = report.footage_identity || "";
@@ -2806,10 +2810,7 @@
     }
 
     const savedCheck = /^#check=([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})$/i.exec(location.hash);
-    const reloaded = performance.getEntriesByType("navigation")[0]?.type === "reload";
-    if (savedCheck && reloaded) {
-      beginSubmission();
-    } else if (savedCheck) {
+    if (savedCheck) {
       const button = $("social-submit");
       button.disabled = true;
       $("social-status").textContent = "Opening your check…";
@@ -2902,11 +2903,20 @@
             data.set("video", file, "tab-clip");
           } else data.set("video",file);
         }
+        if (!file) {
+          try {
+            const previous = sessionStorage.getItem("lastLinkCheck");
+            if (previous) data.set("previous_query", previous);
+          } catch {} // Storage may be disabled.
+        }
         status.textContent="Submitting link…";
         const response=await fetch("/social/queries",{method:"POST",body:data});
         const job=await response.json();
         if (submission !== activeSubmission) return;
         if(!response.ok) throw Error(typeof job.detail==="string"?job.detail:"Invalid submission.");
+        if (!file) {
+          try { sessionStorage.setItem("lastLinkCheck", job.query_id); } catch {}
+        }
         history.replaceState(null, "", "#check=" + encodeURIComponent(job.query_id));
         await showSocialCheck(job.query_id, submission, false, file);
       } catch(error){if (submission === activeSubmission) status.textContent=error.message;}
@@ -2960,15 +2970,16 @@
     });
 
     async function loadHealth() {
+      let connected = false;
       try {
-        const response = await fetch("/health");
-        const data = await response.json();
-        $("health-text").textContent = data.database === "ok" ? "Archive database connected" : "Archive database unavailable";
-        $("health-dot").classList.toggle("offline", data.database !== "ok");
+        const response = await fetch("/health", {cache: "no-store"});
+        connected = response.ok && (await response.json()).database === "ok";
+        $("health-text").textContent = connected ? "Archive database connected" : "Archive database unavailable";
       } catch {
-        $("health-text").textContent = "Archive offline";
-        $("health-dot").classList.add("offline");
+        $("health-text").textContent = "Checking archive connection again soon…";
       }
+      $("health-dot").classList.toggle("offline", !connected);
+      if (!connected) setTimeout(loadHealth, 15000);
     }
 
     loadHealth();

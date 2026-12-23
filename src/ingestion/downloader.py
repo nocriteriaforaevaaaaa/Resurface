@@ -261,10 +261,10 @@ def download_social_video(
     max_duration: float | None = None,
     max_height: int = 720,
     deadline_seconds: float = 120,
-    allowed_platforms: tuple[str, ...] = ("Facebook", "TikTok", "YouTube"),
+    allowed_platforms: tuple[str, ...] = ("Facebook", "TikTok", "YouTube", "X"),
     cookies_file: str | Path | None = None,
 ) -> DownloadedMedia:
-    """Download one public Facebook/TikTok/YouTube video with bounded yt-dlp options.
+    """Download one public Facebook/TikTok/YouTube/X video with bounded yt-dlp options.
 
     The caller owns ``dest_dir`` and must remove it afterwards. No shell is used and the
     submitted URL is re-validated against the provider allowlist before any network I/O.
@@ -350,6 +350,9 @@ def download_social_video(
             opts["cookiefile"] = str(cookie_path)
 
     try:
+        if platform == "X":
+            # Do not follow external player cards into arbitrary extractors.
+            opts["allowed_extractors"] = [r"Twitter$"]
         with yt_dlp.YoutubeDL(opts) as ydl:
             info = ydl.extract_info(submitted, download=True)
     except AcquisitionError:
@@ -460,7 +463,7 @@ def _metadata_fields(info: dict) -> dict:
 def fetch_social_metadata(url: str) -> dict:
     """Fetch public post metadata without downloading media (best effort)."""
     platform, canonical = identify(url)
-    if platform not in {"Facebook", "TikTok", "YouTube"}:
+    if platform not in {"Facebook", "TikTok", "YouTube", "X"}:
         raise AcquisitionError("unsupported_url")
     import yt_dlp
 
@@ -476,6 +479,9 @@ def fetch_social_metadata(url: str) -> dict:
         "extract_flat": False,
     }
     try:
+        if platform == "X":
+            # Do not follow external player cards into arbitrary extractors.
+            opts["allowed_extractors"] = [r"Twitter$"]
         with yt_dlp.YoutubeDL(opts) as ydl:
             info = ydl.extract_info(canonical, download=False)
     except Exception as exc:

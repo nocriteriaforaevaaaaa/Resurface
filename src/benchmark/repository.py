@@ -12,6 +12,7 @@ marked ``unknown_legacy_ingestion``.
 from datetime import timezone
 from uuid import UUID
 
+from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 
 from src.config import settings
@@ -90,7 +91,7 @@ def proof_coverage(db=None):
             db.close()
 
 
-def search(query, dense_frames=None, dense_times=None, upload_detection=None):
+def search(query, dense_frames=None, dense_times=None, upload_detection=None, *, local_only=False):
     """Search the copy index with dense frames when supplied.
 
     ``query`` is the pilot Features object (kept for the fallback path);
@@ -124,7 +125,11 @@ def search(query, dense_frames=None, dense_times=None, upload_detection=None):
 
             index = load_or_create_index(path)
             result["indexed_keyframes"] = int(index.ntotal)
-            evidence = copy_search.score_videos(frames, times, index=index)
+            from src.benchmark.frame_lookup import frame_lookup
+
+            # The upload worker already has its lookup in memory.
+            lookup = None if upload else frame_lookup(path)
+            evidence = copy_search.score_videos(frames, times, index=index, by_vec_id=lookup)
             result["status"] = "searched"
         result["dense_frames"] = len(frames)
         keys = copy_search.top_videos(evidence, TOP_N)
@@ -133,13 +138,14 @@ def search(query, dense_frames=None, dense_times=None, upload_detection=None):
         if matched and upload_pairs and matched not in keys:
             keys.append(matched)
         with SessionLocal() as db:
+            videos = {v.video_id: v for v in db.scalars(select(Video).where(Video.video_id.in_(keys)))} if keys else {}
             for key in keys:
                 hit = evidence.get(key)
                 original_pairs = hit.pairs if hit and hit.score > 0 else []
                 extra_pairs = upload_pairs if key == matched else []
                 if not extra_pairs and (hit is None or hit.score <= 0):
                     continue
-                video = db.get(Video, key)
+                video = videos.get(key)
                 if not video:
                     continue
                 candidate = dict(
@@ -163,7 +169,10 @@ def search(query, dense_frames=None, dense_times=None, upload_detection=None):
                     candidate["proof_issue"] = "no_frame_pairs"
                     result["candidates"].append(candidate)
                     continue
-                local = reference_video_path(str(key), video.raw_file_path)
+                local = (
+                    _local_video(str(key), video.raw_file_path) if local_only
+                    else reference_video_path(str(key), video.raw_file_path)
+                )
                 if local is None:
                     candidate["proof_issue"] = "missing_reference_video"
                     result["candidates"].append(candidate)
