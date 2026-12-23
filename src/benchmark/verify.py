@@ -71,7 +71,7 @@ def _screen_caption(frames):
     return " ".join(lines)[:4000]
 
 
-def _archive_check(path, query, detection, claim):
+def _archive_check(path, query, detection, claim, *, local_only=False):
     from src.benchmark.repository import search
 
     try:
@@ -83,7 +83,8 @@ def _archive_check(path, query, detection, claim):
         dense, times = list(query.frames), query.times.tolist()
         sampling = "pilot_fallback"
     ocr = None if claim else detection.get("ocr") or _screen_caption(dense)
-    archive = search(query, dense_frames=dense, dense_times=times, upload_detection=detection)
+    archive = search(query, dense_frames=dense, dense_times=times,
+                     upload_detection=detection, local_only=local_only)
     return dict(archive=archive, ocr=ocr, sampling=sampling, count=len(dense))
 
 
@@ -301,7 +302,7 @@ def assess(
                     "origin": "existing playable copy already in the repository",
                     "reused_local_copy": True,
                 }
-            elif platform in ("Facebook", "TikTok", "YouTube"):
+            elif platform in ("Facebook", "TikTok", "YouTube", "X"):
                 progress(f"Downloading a temporary playable copy with yt-dlp ({platform})")
                 if scratch:
                     Path(scratch).mkdir(parents=True, exist_ok=True)
@@ -527,12 +528,18 @@ def assess(
         report["candidate_sources"] = suggestions(coarse_subset(query), cache_key, indexed)
         report["searched_references"] = len(indexed)
 
-        progress("Checking the clip and comparing time-aligned archive frames")
-        detection, checked = _run_clip_checks(path, claim, post_date, scratch)
-        report["upload_detection"] = detection
-        if checked is None:
-            progress("Checking time-aligned frames against the archive")
-            checked = _archive_check(path, query, detection, claim)
+        if uploaded:
+            progress("Checking the supplied clip and comparing time-aligned archive frames")
+            detection, checked = _run_clip_checks(path, claim, post_date, scratch)
+            if checked is None:
+                progress("Checking time-aligned frames against the archive")
+                checked = _archive_check(path, query, detection, claim, local_only=True)
+            report["upload_detection"] = detection
+        else:
+            # Link checks use the dedicated frame matcher directly. The upload
+            # pipeline repeats retrieval and also runs ASR and full-frame OCR.
+            progress("Comparing time-aligned frames against the archive")
+            checked = _archive_check(path, query, {}, claim)
         dense_count = checked["count"]
         report["decoded_frames"] = max(len(query.frames), dense_count)
         if not claim and checked["ocr"]:
@@ -731,7 +738,16 @@ if __name__ == "__main__":
         output.write(_encode_json_line({"stage": stage}))
         output.flush()
 
-    with redirect_stdout(sys.stderr):
+    from src.storage.remote import interactive_reads
+
+    with redirect_stdout(sys.stderr), interactive_reads(seconds=0 if payload.get("uploaded") else 15):
+        if sys.platform == "linux" and not payload.get("uploaded"):
+            # This is a dedicated process. Leave the API and macOS single-threaded.
+            import os
+            from src.indexing import faiss_index  # initialise OpenMP before tuning torch
+            import torch
+
+            torch.set_num_threads(min(4, len(os.sched_getaffinity(0))))
         report = assess(**payload, progress=progress)
     output.write(_encode_json_line({"report": report}))
     output.flush()

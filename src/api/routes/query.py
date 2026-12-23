@@ -36,6 +36,7 @@ from src.db.models import (
 )
 from src.db.session import get_db
 from src.query.pipeline import run_query_pipeline
+from src.storage.remote import interactive_reads
 from src.retrieval.text_similarity import build_nlp_evidence
 from src.verification.claim_extraction import StructuredClaim
 from src.verification.decision_logic import _claim_context_assessment
@@ -43,6 +44,11 @@ from src.verification.decision_logic import _claim_context_assessment
 router = APIRouter(prefix="/queries", tags=["queries"])
 
 MAX_UPLOAD_BYTES = 500 * 1024 * 1024  # 500 MiB; the demo is not a file host
+
+
+@interactive_reads()
+def _run_upload(query_id):
+    run_query_pipeline(query_id)
 
 
 def _parse_query_id(query_id: str) -> uuid.UUID:
@@ -114,7 +120,7 @@ async def submit_query(
         raise
 
     if auto_process:
-        background_tasks.add_task(run_query_pipeline, str(query_id))
+        background_tasks.add_task(_run_upload, str(query_id))
 
     return QuerySubmitResponse(query_id=str(query_id), status=query.status.value)
 

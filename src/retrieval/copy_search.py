@@ -88,7 +88,7 @@ def sample_frames(video_path: Path, every_s: float = 1.0, max_frames: int = 32):
     return frames, times
 
 
-def score_videos(frames: list, query_times: list[float] | None = None, *, index=None) -> dict:
+def score_videos(frames: list, query_times: list[float] | None = None, *, index=None, by_vec_id=None) -> dict:
     """{video_id (UUID): CopyEvidence} for archived videos reached by the copy search.
     ``frames``: PIL images from sample_frames (pair indices refer to this list)."""
     if not settings.copy_search_enabled or not frames:
@@ -97,16 +97,15 @@ def score_videos(frames: list, query_times: list[float] | None = None, *, index=
         index = _load_index(settings.copy_descriptor)
     if index is None:
         return {}
-    import faiss
 
-    from src.retrieval.candidate_retrieval import _cached_repository_keyframes
+    if by_vec_id is None:
+        from src.retrieval.candidate_retrieval import _cached_repository_keyframes
 
-    by_vec_id, _ = _cached_repository_keyframes()  # boilerplate frames already excluded
+        by_vec_id, _ = _cached_repository_keyframes()  # boilerplate frames already excluded
 
     # (owner frame, image, is_region) for every view we search
     views: list[tuple[int, object, bool]] = [(i, f, False) for i, f in enumerate(frames)]
     best: list[dict] = [dict() for _ in frames]  # per frame, per video: (score, cand ts, via_region)
-    faiss.omp_set_num_threads(1)
     _search(index, by_vec_id, [(views, False), (views, True)], best)  # straight + mirrored
     times = query_times if query_times and len(query_times) == len(frames) else [float(i) for i in range(len(frames))]
     if settings.copy_whole_frame_scoring == "tn":
@@ -127,11 +126,20 @@ def score_videos(frames: list, query_times: list[float] | None = None, *, index=
 
 
 def _search(index, by_vec_id, batches, best: list[dict], backend: str | None = None) -> None:
+    import faiss
+
     for items, flip in batches:
         if not items:
             continue
         q = cd.embed([im for _, im, _ in items], backend or settings.copy_descriptor, flip=flip)
-        S, I = index.search(q.astype(np.float32), TOPK)
+        # On Linux the neural model and FAISS can share an OpenMP runtime.
+        # Restrict just the small index search, not the next image batch.
+        threads = faiss.omp_get_max_threads()
+        try:
+            faiss.omp_set_num_threads(1)
+            S, I = index.search(q.astype(np.float32), TOPK)
+        finally:
+            faiss.omp_set_num_threads(threads)
         for k, (owner, _im, is_region) in enumerate(items):
             bg = float(S[k, 20:40].mean())
             for s, vec in zip(S[k], I[k]):

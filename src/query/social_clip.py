@@ -38,13 +38,16 @@ def detect(path, caption, post_date, work_dir):
 
 
 if __name__ == "__main__":
+    from src.storage.remote import interactive_reads
+
     folder = Path(sys.argv[1])
     payload = json.load(sys.stdin)
-    result = detect(**payload, work_dir=folder)
-    (folder / "detection.json").write_text(json.dumps(result), encoding="utf-8")
-    # The detector has already loaded the copy model and repository keyframe
-    # mapping. Keep those in memory for the independently sampled frame check.
-    from src.benchmark.verify import _archive_check
+    with interactive_reads():
+        result = detect(**payload, work_dir=folder)
+        (folder / "detection.json").write_text(json.dumps(result), encoding="utf-8")
+        # The detector has already loaded the copy model and repository keyframe
+        # mapping. Keep those in memory for the independently sampled frame check.
+        from src.benchmark.verify import _archive_check
 
-    checked = _archive_check(payload["path"], None, result, payload["caption"])
-    (folder / "archive.json").write_text(json.dumps(checked), encoding="utf-8")
+        checked = _archive_check(payload["path"], None, result, payload["caption"])
+        (folder / "archive.json").write_text(json.dumps(checked), encoding="utf-8")

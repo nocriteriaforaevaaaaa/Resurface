@@ -1,0 +1,41 @@
+[Unit]
+Description=Resurface disaster video checker
+Wants=network-online.target
+After=network-online.target
+StartLimitIntervalSec=300
+StartLimitBurst=5
+
+[Service]
+Type=simple
+User=resurface
+Group=resurface
+WorkingDirectory=/srv/resurface
+StateDirectory=resurface
+StateDirectoryMode=0700
+Environment=HOME=/var/lib/resurface
+Environment=PATH=/srv/resurface/.venv/bin:/usr/local/bin:/usr/bin:/bin
+Environment=TORCH_DEVICE=cpu
+Environment=PYTHONDONTWRITEBYTECODE=1
+Environment=OMP_NUM_THREADS=1
+Environment=OPENBLAS_NUM_THREADS=1
+Environment=MKL_NUM_THREADS=1
+EnvironmentFile=/etc/resurface/server.env
+# A fresh checkout lacks the research indexes and model. Never serve an empty archive.
+ExecStartPre=/usr/bin/test -s /srv/resurface/data/faiss_index/visual_index.faiss
+ExecStartPre=/usr/bin/test -s /srv/resurface/data/faiss_index/copy_index_sscd.faiss
+ExecStartPre=/usr/bin/test -s /srv/resurface/data/models/sscd_disc_mixup.torchscript.pt
+ExecStartPre=/srv/resurface/.venv/bin/python -c "from src.benchmark.catalog import ensure_catalog; ensure_catalog()"
+# The queue is process-local. Only cloudflared on this host should reach the API.
+ExecStart=/srv/resurface/.venv/bin/python -m uvicorn src.api.main:app --host 127.0.0.1 --port 8096 --workers 1 --no-access-log
+Restart=on-failure
+RestartSec=10
+TimeoutStopSec=45
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/srv/resurface/data
+
+[Install]
+WantedBy=multi-user.target

@@ -12,6 +12,7 @@ import requests
 SOCIAL_DOWNLOAD_DEADLINE_SECONDS = 90
 UPLOAD_DETECTION_SECONDS = 600
 PROVIDERS = {
+    "X": "https://publish.twitter.com/oembed",
     "Facebook": "https://graph.facebook.com/v27.0/oembed_video",
     "TikTok": "https://www.tiktok.com/oembed",
     "YouTube": "https://www.youtube.com/oembed",
@@ -58,6 +59,13 @@ def identify(value: str) -> tuple[str, str]:
     path = p.path.rstrip("/")
     if path.startswith("/%40"):
         path = "/@" + path[4:]
+    if host in {"x.com", "www.x.com", "mobile.x.com", "twitter.com", "www.twitter.com", "mobile.twitter.com"}:
+        post = re.fullmatch(
+            r"/(i/web|[A-Za-z0-9_]{1,15})/status/([1-9][0-9]{0,19})(/video/[1-4])?", path
+        )
+        if post:
+            handle, status, video = post.groups()
+            return "X", f"https://x.com/{handle}/status/{status}{video or ''}"
     if host in {"www.youtube.com", "youtube.com", "m.youtube.com", "youtu.be"}:
         vid = path[1:] if host == "youtu.be" else ""
         if path == "/watch":
@@ -98,11 +106,13 @@ def identify(value: str) -> tuple[str, str]:
             return "TikTok", f"https://{host}{path}/"
         if host == "www.tiktok.com" and re.fullmatch(r"/t/[a-zA-Z0-9]+", path):
             return "TikTok", "https://www.tiktok.com" + path + "/"
-    raise ValueError("Expected a public Facebook video, TikTok video or YouTube link")
+    raise ValueError("Expected a public Facebook video, TikTok video, X (Twitter) post or YouTube link")
 
 
 def metadata(url: str) -> dict:
     platform, canonical = identify(url)
+    if platform == "X":
+        canonical = canonical.replace("https://x.com/", "https://twitter.com/").split("/video/")[0]
     # Only provider constants become network destinations. Never fetch submitted URLs,
     # returned thumbnail URLs, redirects or HTML supplied in an embed response.
     try:
@@ -131,7 +141,7 @@ def metadata(url: str) -> dict:
             if not isinstance(obj, dict) or not obj.get("html"):
                 return {"status": "unexpected_response", "http_status": status}
             caption = _EmbedCaption()
-            if platform == "Facebook" and isinstance(obj["html"], str):
+            if platform in {"Facebook", "X"} and isinstance(obj["html"], str):
                 caption.feed(obj["html"])
             return {
                 "status": "preview_only",

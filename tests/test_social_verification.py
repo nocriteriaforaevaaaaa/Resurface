@@ -562,7 +562,11 @@ def test_youtube_download_too_large_long_and_undecodable_clean_up(tmp_path, monk
     assert exc.value.category == "not_decodable"
 
 
-def test_tiktok_download_records_canonical_id_and_decodes(tmp_path, monkeypatch):
+@pytest.mark.parametrize("url, resolved", [
+    ("https://vm.tiktok.com/ZM8abcDEF/", "https://www.tiktok.com/@example.user/video/7711558497149766932"),
+    ("https://twitter.com/example/status/7711558497149766932?s=20", "https://x.com/example/status/7711558497149766932"),
+])
+def test_social_download_records_canonical_id_and_decodes(tmp_path, monkeypatch, url, resolved):
     source = _make_mp4(tmp_path / "source.mp4")
     dest = tmp_path / "downloaded.mp4"
 
@@ -574,15 +578,15 @@ def test_tiktok_download_records_canonical_id_and_decodes(tmp_path, monkeypatch)
             "duration": 2,
             "upload_date": "20260101",
             "description": "Flooding in Rasuwa today",
-            "title": "TikTok video",
+            "title": "Flood video",
             "uploader": "@example.user",
-            "webpage_url": "https://www.tiktok.com/@example.user/video/7711558497149766932",
+            "webpage_url": resolved,
             "requested_downloads": [{"filepath": str(dest)}],
         }
 
     _fake_ydl(monkeypatch, body)
     media = download_social_video(
-        "https://vm.tiktok.com/ZM8abcDEF/",
+        url,
         tmp_path,
         max_bytes=10 * 1024 * 1024,
         max_duration=600,
@@ -610,7 +614,11 @@ def _offline_catalog(tmp_path, monkeypatch):
 TIKTOK_URL = "https://www.tiktok.com/@example.user/video/7711558497149766932"
 
 
-def test_tiktok_assess_wiring_preview_only_zero_frames(tmp_path, monkeypatch):
+@pytest.mark.parametrize("url, platform", [
+    (TIKTOK_URL, "TikTok"),
+    ("https://x.com/example/status/123456789", "X"),
+])
+def test_social_assess_preview_only_zero_frames(tmp_path, monkeypatch, url, platform):
     from src.benchmark import verify
 
     _offline_catalog(tmp_path, monkeypatch)
@@ -627,9 +635,9 @@ def test_tiktok_assess_wiring_preview_only_zero_frames(tmp_path, monkeypatch):
         "metadata",
         lambda _u: {"status": "preview_only", "caption": "Flood today", "title": "A title"},
     )
-    report = verify.assess(TIKTOK_URL)
-    assert seen["url"] == TIKTOK_URL
-    assert report["platform"] == "TikTok"
+    report = verify.assess(url)
+    assert seen["url"] == url
+    assert report["platform"] == platform
     assert report["acquisition"] == "preview_only"
     assert report["acquisition_failure_category"] == "login_required"
     assert report["acquisition_attempt"]["category"] == "login_required"
@@ -638,11 +646,11 @@ def test_tiktok_assess_wiring_preview_only_zero_frames(tmp_path, monkeypatch):
     assert report["visual_status"] == "not_compared"
     assert report["footage_identity"] == "not compared"
     assert report["claim"] == "Flood today"
-    assert report["claim_source"] == "TikTok embed text"
+    assert report["claim_source"] == f"{platform} embed text"
     assert report["relative_date_phrase"] == "today"
     assert "claimed_period" not in report
     assert "login_required" in report["reason"]
-    dated = verify.assess(TIKTOK_URL, caption="Happening now in KTM", original_post_date="2025-08-18")
+    dated = verify.assess(url, caption="Happening now in KTM", original_post_date="2025-08-18")
     assert dated["post_date_source"] == "user-supplied original post date"
     assert dated["claimed_period"] == ["2025-08-18"] * 2
     assert dated["claimed_location"] == "Kathmandu"
@@ -731,6 +739,8 @@ def test_youtube_acquisition_reaches_visual_comparison(tmp_path, monkeypatch, de
     from src.benchmark import repository, verify
 
     _offline_catalog(tmp_path, monkeypatch)
+    monkeypatch.setattr(verify, "_run_clip_checks", lambda *args: pytest.fail("duplicate upload analysis"))
+    monkeypatch.setattr(verify, "_screen_caption", lambda frames: "On-screen text")
     monkeypatch.setattr(
         repository,
         "search",
@@ -826,6 +836,7 @@ def test_url_without_description_uses_ocr_and_rechecks_shared_detector_leads(tmp
         return detection, checked
 
     def search(query, *, upload_detection, **kwargs):
+        assert kwargs["local_only"] is (not worker_completed)
         assert upload_detection["candidate_ids"] == [lead]
         return {"status": "searched", "candidates": [
             {"url": source, "verified": True, "query_ts": 1, "reference_ts": 7,
@@ -867,10 +878,10 @@ def test_shared_detector_match_still_requires_url_motion_proof(tmp_path, monkeyp
     from src.verification import geometric
 
     key = uuid4()
-    video = SimpleNamespace(source_url=YOUTUBE_URL, title="Archive clip", publication_ts=None,
+    video = SimpleNamespace(video_id=key, source_url=YOUTUBE_URL, title="Archive clip", publication_ts=None,
                             location_text=None, event_category=None, raw_file_path=None)
     monkeypatch.setattr(copy_descriptor, "copy_index_path", lambda: tmp_path / "missing.faiss")
-    monkeypatch.setattr(session, "SessionLocal", lambda: nullcontext(SimpleNamespace(get=lambda *_: video)))
+    monkeypatch.setattr(session, "SessionLocal", lambda: nullcontext(SimpleNamespace(scalars=lambda *_: [video])))
     monkeypatch.setattr(geometric, "reference_video_path", lambda *_: tmp_path / "restored.mp4")
 
     def reject(frames, pairs, video_id, path, **options):
@@ -946,13 +957,13 @@ def test_frontend_shows_claim_verdicts_and_separates_evidence():
     for needle in [
         "Caption is wrong",
         "Caption looks right",
-        "We found this clip before",
+        "We found matching footage",
         "typed by you",
         "Submitted clip (preview only)",
         "Fact-check says",
         "dataset.verdict",
         "We could not check everything",
-        "Open original video",
+        "Open archive video",
         "See why",
         "Footage identity",
         "Published fact-check",
@@ -966,7 +977,7 @@ def test_frontend_shows_claim_verdicts_and_separates_evidence():
         "YouTube link accepted — not visually checked",
         "Automatic acquisition from the YouTube link did not succeed",
         "visual_access_note",
-        '["Facebook", "YouTube"].includes(report.platform)',
+        '["Facebook", "YouTube", "X"].includes(report.platform)',
         "allowed: (matched || reviewed) && Boolean(referenceLocation)",
         "Reference event location",
         "Reference location could not be resolved to a district on the map",
@@ -980,3 +991,22 @@ def test_frontend_shows_claim_verdicts_and_separates_evidence():
     assert "${district.name}, ${district.province} Province" not in html + component
     assert "${district.name} · ${district.province} Province" not in component
     assert "body.insertBefore(urlLocationSlot, more)" in html
+
+
+@pytest.mark.parametrize("url", [
+    "https://x.com/example/status/123456789/video/2?s=20",
+    "https://mobile.twitter.com/example/status/123456789/video/2/",
+])
+def test_x_links_keep_video_selection(url):
+    assert identify(url) == ("X", "https://x.com/example/status/123456789/video/2")
+
+
+@pytest.mark.parametrize("url", [
+    "https://x.com.example.org/user/status/123",
+    "https://x.com/user",
+    "https://twitter.com/user/status/abc",
+    "https://x.com/user/status/123/photo/1",
+])
+def test_invalid_x_links(url):
+    with pytest.raises(ValueError):
+        identify(url)

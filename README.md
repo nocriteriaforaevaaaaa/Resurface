@@ -7,7 +7,7 @@ correctly contextualised**, or **insufficient evidence**.
 
 ## Check a public disaster video link
 
-Start the local evidence service and open http://127.0.0.1:8096. Paste a public Facebook, TikTok or YouTube link. Known posts show the dated investigation and any independently matched frames. A new caption triggers a fresh comparison. Unknown links can return a provider preview or an abstention. The optional authorized upload remains available.
+Start the local evidence service and open http://127.0.0.1:8096. Paste a public Facebook, TikTok, X (Twitter) or YouTube link. Known posts show the dated investigation and any independently matched frames. A new caption triggers a fresh comparison. Unknown links can return a provider preview or an abstention. The optional authorized upload remains available.
 
 ```bash
 .venv/bin/python -m src.benchmark.catalog

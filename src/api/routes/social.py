@@ -25,7 +25,9 @@ logger = logging.getLogger(__name__)
 JOBS = PRIVATE / "jobs"
 MAX_BYTES = 100 * 1024 * 1024
 MAX_WORKER_STDERR_BYTES = 16 * 1024
-active = set()
+active = {}
+slots = asyncio.Semaphore(2)
+MAX_PENDING = 6
 workers = set()
 TTL = 86400
 ANALYSIS_DEADLINE_SECONDS = 180
@@ -50,6 +52,12 @@ def save(folder, payload):
     ) as tmp:
         json.dump(payload, tmp, ensure_ascii=False)
     os.replace(tmp.name, folder / "status.json")
+
+
+async def run_queued(folder, payload):
+    async with slots:
+        save(folder, {"status": "processing", "stage": "Starting video verification"})
+        await run(folder, payload)
 
 
 async def run(folder, payload):
@@ -131,6 +139,7 @@ async def submit(
     video: UploadFile | None = File(None),
     tab_capture: bool = Form(False),
     original_post_date: date | None = Form(None),
+    previous_query: uuid.UUID | None = Form(None),
 ):
     try:
         _, url = identify(url.strip())
@@ -138,8 +147,12 @@ async def submit(
         raise HTTPException(422, str(exc)) from exc
     if tab_capture and video is None:
         raise HTTPException(422, "Select a tab clip to compare")
-    if len(active) >= 2:
-        raise HTTPException(429, "Two checks are running. Try again shortly.")
+    # Only resume a check when the caller already holds its private result ID.
+    signature = (url, caption, caption_autofilled, original_post_date) if video is None else None
+    if signature and previous_query and active.get(previous_query) == signature:
+        return {"query_id": str(previous_query), "status": "processing"}
+    if len(active) >= MAX_PENDING:
+        raise HTTPException(429, "The verification queue is full. Please try again shortly.")
     JOBS.mkdir(exist_ok=True, parents=True)
     for d in JOBS.iterdir():
         if d.is_dir() and time.time() - d.stat().st_mtime > TTL:
@@ -147,7 +160,7 @@ async def submit(
     key = uuid.uuid4()
     folder = JOBS / str(key)
     folder.mkdir(mode=0o700)
-    active.add(key)
+    active[key] = signature
     try:
         if video:
             size = 0
@@ -159,7 +172,7 @@ async def submit(
                     f.write(chunk)
         save(folder, {"status": "queued", "stage": "Waiting for verification"})
         task = asyncio.create_task(
-            run(
+            run_queued(
                 folder,
                 dict(
                     url=url,
@@ -174,9 +187,9 @@ async def submit(
         )
         workers.add(task)
         task.add_done_callback(workers.discard)
-        task.add_done_callback(lambda _: active.discard(key))
+        task.add_done_callback(lambda _: active.pop(key, None))
     except BaseException:
-        active.discard(key)
+        active.pop(key, None)
         shutil.rmtree(folder, ignore_errors=True)
         raise
     return {"query_id": str(key), "status": "queued"}
@@ -199,7 +212,7 @@ def status(key: uuid.UUID):
     payload = json.loads(path.read_text(encoding="utf-8"))
     if (
         payload["status"] in {"queued", "processing"}
-        and time.time() - path.stat().st_mtime > 210
+        and key not in active
     ):
         return {
             "status": "failed",

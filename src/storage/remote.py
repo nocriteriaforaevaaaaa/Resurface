@@ -42,6 +42,10 @@ scripted; everything else here is fully automatic.
 """
 from __future__ import annotations
 
+import time
+from contextlib import contextmanager
+from contextvars import ContextVar
+
 import shutil
 import subprocess
 from functools import lru_cache
@@ -50,6 +54,19 @@ from pathlib import Path
 from loguru import logger
 
 from src.config import settings
+
+
+# One cumulative download allowance per interactive check, isolated across requests.
+_remaining = ContextVar("drive_seconds_remaining", default=None)
+
+
+@contextmanager
+def interactive_reads(seconds=15):
+    token = _remaining.set(seconds)
+    try:
+        yield
+    finally:
+        _remaining.reset(token)
 
 
 class RemoteStorageError(RuntimeError):
@@ -123,15 +140,28 @@ def ensure_local(local_path: Path) -> Path:
     if local_path.exists() or not settings.use_remote_storage or not is_configured():
         return local_path
 
+    remaining = _remaining.get()
+    if remaining is not None and remaining <= 0:
+        return local_path
+    started = time.monotonic()
     remote = _remote_target(local_path)
     local_path.parent.mkdir(parents=True, exist_ok=True)
     try:
         subprocess.run(
             ["rclone", "copyto", remote, str(local_path)],
-            check=True, capture_output=True, text=True, timeout=1800,
+            check=True, capture_output=True, text=True, timeout=1800 if remaining is None else remaining,
         )
+    except subprocess.TimeoutExpired:
+        if remaining is None:
+            raise
+        logger.warning("Drive download budget exhausted for {}", local_path.name)
+        return local_path
     except subprocess.CalledProcessError as exc:
         raise RemoteStorageError(f"Failed to fetch {local_path} from Drive ({remote}): {exc.stderr}") from exc
+
+    finally:
+        if remaining is not None:
+            _remaining.set(max(0, remaining - (time.monotonic() - started)))
 
     if not local_path.exists():
         raise RemoteStorageError(f"rclone reported success but {local_path} is still missing")
@@ -155,6 +185,8 @@ def pull(local_path: Path, *, tolerate_failure: bool = False) -> Path:
     slow or unreachable, log a warning and keep using the existing local copy instead of failing.
     Never use it before a write (index build): pushing a stale local copy would overwrite teammates'
     vectors on Drive."""
+    if tolerate_failure and _remaining.get() is not None:
+        return ensure_local(local_path)
     if not settings.use_remote_storage or not is_configured():
         return local_path
 

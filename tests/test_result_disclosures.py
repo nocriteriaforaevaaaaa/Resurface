@@ -47,9 +47,11 @@ def test_verification_result_disclosures_in_browser(tmp_path):
         check(!host.querySelector(".proof-grid figure") && host.innerText.includes("No visual comparison"), "false comparison");
       }
 
+      displaySocial({...matched, verdict: "insufficient_evidence", post_date: "2026-08-28", reference_date: "2026-09-04"});
+      check(host.innerText.includes("We found matching footage") && host.innerText.includes("published after this post"), "later archive publication");
       const youtube = "https://youtu.be/abcdefghijk";
       displaySocial({...matched, footage_identity: "unknown", repository_search: {uncheckable_candidates: 1}, match: {url: youtube}});
-      check(!host.innerText.includes("Original archive video") && host.innerText.includes("partial search"), "partial match");
+      check(!host.innerText.includes("Matching archive video") && host.innerText.includes("partial search"), "partial match");
       displaySocial({...matched, canonical_url: "https://www.facebook.com/reel/12345", match: {url: youtube}});
       const players = host.querySelectorAll(".matched-video-play");
       check(players.length === 2 && !host.querySelector("iframe"), "opt-in post and archive players");
