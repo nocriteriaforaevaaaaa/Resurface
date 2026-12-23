@@ -10,6 +10,7 @@ import cv2
 import numpy as np
 
 from src.benchmark.catalog import PRIVATE, probe
+from src.ingestion.social import SHORT_VIDEO_SECONDS, YOUTUBE_MAX_SECONDS
 from src.verification.geometric import MIN_INLIERS, MIN_INLIER_RATIO, RATIO, _fit
 
 W, H = 400, 240
@@ -20,12 +21,7 @@ VERSION = "sift-motion-v1"
 
 
 def dense_sample_times(duration: float) -> list[float]:
-    """Bounded timestamped coverage for the full-index search.
-
-    At most ``DENSE_MAX_FRAMES`` samples at ~``DENSE_STEP_S`` spacing (1 s for
-    short clips), so a four-second insert cannot fall between every sample in a
-    long clip the way it can between the pilot's 12 equally spaced frames.
-    """
+    """Plan at most 120 timestamps for a single sequential decoding pass."""
     if duration <= 0:
         return [0.0]
     step = 1.0 if duration <= 30 else DENSE_STEP_S
@@ -37,21 +33,40 @@ def dense_sample_times(duration: float) -> list[float]:
 
 
 def dense_frames(path, max_frames: int = DENSE_MAX_FRAMES):
-    """Decode once with system FFmpeg, including AV1 reels, retaining actual frame times."""
+    """Read timestamped colour frames, seeking between windows on long recordings."""
     duration, width, height, _codec = probe(path)
-    times = dense_sample_times(duration)[:max_frames]
-    if not times or min(width, height) <= 0:
+    budget = min(max_frames, DENSE_MAX_FRAMES)
+    if budget <= 0 or min(width, height) <= 0:
         raise ValueError("No samples requested or invalid video size")
+    if duration > SHORT_VIDEO_SECONDS:
+        # Nearby frames let the verifier establish motion and alignment. Space
+        # the windows across the recording without decoding the gaps.
+        per_window = min(6, budget)
+        window_count = budget // per_window
+        last_start = duration - 0.7 - (per_window - 1) * DENSE_STEP_S
+        frames, timestamps = [], []
+        for start in np.linspace(0, last_start, window_count):
+            batch, seconds = _decode_window(path, DENSE_STEP_S, per_window, float(start))
+            frames.extend(batch)
+            timestamps.extend(seconds)
+        return frames, timestamps
+    times = dense_sample_times(duration)[:budget]
     step = times[1] - times[0] if len(times) > 1 else 1.0
+    return _decode_window(path, step, len(times))
+
+
+def _decode_window(path, step, count, start=None):
+    seek = [] if start is None else ["-ss", f"{start:.6f}"]
+    origin = "setpts=PTS-STARTPTS," if start is None else ""
     filters = (
-        f"setpts=PTS-STARTPTS,select='isnan(prev_t)+gt(floor(t/{step}),floor(prev_t/{step}))',"
+        f"{origin}select='isnan(prev_t)+gt(floor(t/{step}),floor(prev_t/{step}))',"
         "scale='min(iw,480)':'min(ih,480)':force_original_aspect_ratio=decrease,showinfo=checksum=0"
     )
     decoded = subprocess.run(
         ["ffmpeg", "-nostdin", "-hide_banner", "-nostats", "-loglevel", "info",
          "-threads", "2", "-filter_threads", "1", "-protocol_whitelist", "file,pipe",
-         "-format_whitelist", "mov,matroska,webm", "-i", str(path), "-map", "0:v:0",
-         "-vf", filters, "-frames:v", str(len(times)), "-fps_mode", "passthrough",
+         "-format_whitelist", "mov,matroska,webm", *seek, "-i", str(path), "-map", "0:v:0",
+         "-vf", filters, "-frames:v", str(count), "-fps_mode", "passthrough",
          "-pix_fmt", "bgr24", "-threads", "1", "-f", "rawvideo", "pipe:1"],
         capture_output=True, timeout=45, check=True,
     )
@@ -63,7 +78,7 @@ def dense_frames(path, max_frames: int = DENSE_MAX_FRAMES):
     if len(sizes) != 1:
         raise ValueError("Unable to establish a consistent decoded frame size")
     w, h = sizes.pop()
-    timestamps = [float(t) for t, _, _ in samples]
+    timestamps = [float(t) + (start or 0.0) for t, _, _ in samples]
     frame_bytes = w * h * 3
     count, remainder = divmod(len(decoded.stdout), frame_bytes)
     if not count or remainder or len(timestamps) < count:
@@ -89,7 +104,7 @@ def features(path, cache_key=None):
         with np.load(cache, allow_pickle=False) as saved:
             return Features(**dict(saved))
     duration, w, h, _ = probe(path)
-    if not 0 < duration <= 3600 or w * h > 16_000_000:
+    if not 0 < duration <= YOUTUBE_MAX_SECONDS or w * h > 16_000_000:
         raise ValueError("Video duration or resolution exceeds the research limit")
     times = np.linspace(
         0, max(0, duration - 0.7), min(N_FRAMES, max(1, int(duration * 2)))

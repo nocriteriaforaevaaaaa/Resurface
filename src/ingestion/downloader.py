@@ -25,7 +25,7 @@ from sqlalchemy.orm import Session
 
 from src.config import PROJECT_ROOT, settings
 from src.db.models import EventCategory, ProcessingStatus, Source, Video
-from src.ingestion.social import identify
+from src.ingestion.social import SHORT_VIDEO_SECONDS, YOUTUBE_MAX_SECONDS, identify
 from src.verification.calendar_dates import NEPAL_TIME
 
 SOURCES_CONFIG_PATH = Path(__file__).resolve().parent.parent.parent / "config" / "sources.yaml"
@@ -258,7 +258,7 @@ def download_social_video(
     dest_dir: Path,
     *,
     max_bytes: int = 100 * 1024 * 1024,
-    max_duration: float = 600,
+    max_duration: float | None = None,
     max_height: int = 720,
     deadline_seconds: float = 120,
     allowed_platforms: tuple[str, ...] = ("Facebook", "TikTok", "YouTube", "X"),
@@ -277,6 +277,8 @@ def download_social_video(
     platform, submitted = identify(url)
     if platform not in allowed_platforms:
         raise AcquisitionError("unsupported_url")
+    if max_duration is None:
+        max_duration = YOUTUBE_MAX_SECONDS if platform == "YouTube" else SHORT_VIDEO_SECONDS
 
     dest_dir = Path(dest_dir)
     dest_dir.mkdir(parents=True, exist_ok=True)

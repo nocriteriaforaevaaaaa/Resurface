@@ -10,6 +10,9 @@ from urllib.parse import parse_qs, urljoin, urlsplit
 import requests
 
 SOCIAL_DOWNLOAD_DEADLINE_SECONDS = 90
+YOUTUBE_DOWNLOAD_DEADLINE_SECONDS = 300
+SHORT_VIDEO_SECONDS = 600
+YOUTUBE_MAX_SECONDS = 3600
 UPLOAD_DETECTION_SECONDS = 600
 PROVIDERS = {
     "X": "https://publish.twitter.com/oembed",
@@ -17,6 +20,10 @@ PROVIDERS = {
     "TikTok": "https://www.tiktok.com/oembed",
     "YouTube": "https://www.youtube.com/oembed",
 }
+
+
+def download_deadline_seconds(platform: str) -> int:
+    return YOUTUBE_DOWNLOAD_DEADLINE_SECONDS if platform == "YouTube" else SOCIAL_DOWNLOAD_DEADLINE_SECONDS
 
 
 class _EmbedCaption(HTMLParser):
