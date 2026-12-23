@@ -173,7 +173,14 @@ def _outcome_updates(checks, outcome, ref_date, ref_location, scope_text="", pos
     return updates
 
 
-def assess(
+def assess(url, *args, **kwargs):
+    """Run a link check and add a plain-language account of how it was decided."""
+    from src.benchmark.explain import explain
+
+    return explain(_assess(url, *args, **kwargs))
+
+
+def _assess(
     url,
     caption="",
     uploaded=None,
