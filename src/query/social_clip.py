@@ -34,6 +34,14 @@ def detect(path, caption, post_date, work_dir):
                 "timing_points": (decision.timing or {}).get("points", []),
                 "candidate_ids": [str(row.video_id) for row in ranked],
                 "ocr": " ".join(dict.fromkeys(row.cleaned_text for row in rows if row.cleaned_text)),
+                # Shown on the result page: how the detector scored its best candidate.
+                "retrieval": decision.retrieval,
+                "copy": {k: v for k, v in (decision.copy or {}).items() if k != "matched_points"} or None,
+                "geometric": {k: v for k, v in (decision.geometric or {}).items()
+                              if k not in {"passed_pairs", "best_pair"}} or None,
+                "audio": decision.audio,
+                "transcript_similarity": (decision.nlp_evidence or {}).get("transcript_score"),
+                "ocr_similarity": (decision.nlp_evidence or {}).get("ocr_score"),
             }
 
 

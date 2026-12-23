@@ -40,6 +40,7 @@ class EvidenceReport:
     claim_assessment: dict | None = None  # per-facet claim-vs-archive assessment (separate from footage identity)
     timing: dict | None = None       # already-computed submitted/archive timing evidence for an accepted match
     nlp_evidence: dict | None = None  # word/token counts + transcript & OCR similarity for the presented verdict
+    retrieval: dict | None = None    # weighted ranking score of the presented candidate, step by step
 
     def to_dict(self) -> dict:
         payload = {
@@ -67,6 +68,8 @@ class EvidenceReport:
             payload["timing"] = self.timing
         if self.nlp_evidence is not None:
             payload["nlp_evidence"] = self.nlp_evidence
+        if self.retrieval is not None:
+            payload["retrieval"] = self.retrieval
         return payload
 
 

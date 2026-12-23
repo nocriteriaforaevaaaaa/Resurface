@@ -24,7 +24,24 @@ class RerankScores:
         has_ocr: bool = True,
         temporal_alignment: float = 1.0,
     ) -> float:
-        """Compute modality-aware final reranking score.
+        return self.breakdown(
+            weights, has_transcript=has_transcript, has_ocr=has_ocr,
+            temporal_alignment=temporal_alignment,
+        )["final"]
+
+    def breakdown(
+        self,
+        weights: RerankingWeightSet,
+        *,
+        has_transcript: bool = True,
+        has_ocr: bool = True,
+        temporal_alignment: float = 1.0,
+    ) -> dict:
+        """Compute the final reranking score and every step that produced it.
+
+        ``final`` is the score used for ranking. The other keys record the base and
+        effective weights, each modality's contribution to the weighted sum, and which
+        adjustment rules fired, so the result page can show how the number was made.
 
         Standard static linear fusion (Eq. 5.3) penalises videos that naturally lack
         speech (e.g. ambient flood/fire noise or music) or on-screen text overlays
@@ -38,11 +55,26 @@ class RerankScores:
              (``visual_score >= 0.55``) and temporal consistency, partial hash
              weight is transferred to the dense visual + temporal alignment channel.
         """
-        w_vis = float(weights.w_visual)
-        w_hash = float(weights.w_hash)
-        w_tr = float(weights.w_transcript) if has_transcript else 0.0
-        w_ocr = float(weights.w_ocr) if has_ocr else 0.0
-        w_meta = float(weights.w_metadata)
+        base = {
+            "visual": float(weights.w_visual), "hash": float(weights.w_hash),
+            "transcript": float(weights.w_transcript), "ocr": float(weights.w_ocr),
+            "metadata": float(weights.w_metadata),
+        }
+        scores = {
+            "visual": self.visual_score, "hash": self.hash_score,
+            "transcript": self.transcript_score, "ocr": self.ocr_score,
+            "metadata": self.metadata_score,
+        }
+        rules: list[str] = []
+        w_vis = base["visual"]
+        w_hash = base["hash"]
+        w_tr = base["transcript"] if has_transcript else 0.0
+        w_ocr = base["ocr"] if has_ocr else 0.0
+        w_meta = base["metadata"]
+        if not has_transcript:
+            rules.append("No speech on one side: the transcript weight was shared out to the other signals.")
+        if not has_ocr:
+            rules.append("No on-screen text on one side: the OCR weight was shared out to the other signals.")
 
         # Geometric transform recovery: if dense visual match is strong and temporally
         # consistent, OR if at least one perceptual hash matched alongside moderate visual
@@ -52,6 +84,8 @@ class RerankScores:
             transfer = w_hash * 0.90 * temporal_alignment
             w_vis += transfer
             w_hash -= transfer
+            rules.append("The perceptual hash is weak (below 0.35, typical after a crop or re-encode) but the "
+                         "frames look alike and run in the same order: most of the hash weight moved to visual.")
 
         # Hash-confirmed or spatio-temporally aligned sparse keyframe boost:
         # 1. A real pHash match (hash_score >= 0.12) has near-zero false-positive
@@ -62,14 +96,23 @@ class RerankScores:
         effective_visual = self.visual_score
         if self.hash_score >= 0.12 and self.visual_score >= 0.38:
             effective_visual = min(1.0, self.visual_score + 0.18)
+            rules.append("A perceptual-hash match confirms the visual match: visual +0.18.")
         elif self.hash_score >= 0.12 and self.visual_score >= 0.25 and temporal_alignment >= 0.75:
             effective_visual = min(1.0, self.visual_score + 0.22)
+            rules.append("A perceptual-hash match plus in-order frames: visual +0.22.")
         elif self.visual_score >= 0.48 and temporal_alignment >= 0.75:
             effective_visual = min(1.0, self.visual_score + 0.08)
+            rules.append("Matched frames run in the same order: visual +0.08.")
 
+        result = {
+            "scores": scores, "base_weights": base, "temporal_alignment": float(temporal_alignment),
+            "effective_visual": float(effective_visual), "rules": rules,
+            "weights": dict.fromkeys(base, 0.0), "contributions": dict.fromkeys(base, 0.0),
+            "weighted_sum": 0.0, "method": "weighted_sum", "final": 0.0,
+        }
         active_sum = w_vis + w_hash + w_tr + w_ocr + w_meta
         if active_sum <= 1e-6:
-            return 0.0
+            return result
 
         # Re-normalise active weights to sum to 1.0, capping metadata weight at 0.18
         # so metadata alone never dominates a weak visual match on silent/no-OCR clips.
@@ -85,13 +128,11 @@ class RerankScores:
         else:
             w_vis_norm = w_hash_norm = w_tr_norm = w_ocr_norm = 0.0
 
-        raw = (
-            w_vis_norm * effective_visual
-            + w_hash_norm * self.hash_score
-            + w_tr_norm * self.transcript_score
-            + w_ocr_norm * self.ocr_score
-            + w_meta_norm * self.metadata_score
-        )
+        weights_used = {"visual": w_vis_norm, "hash": w_hash_norm, "transcript": w_tr_norm,
+                        "ocr": w_ocr_norm, "metadata": w_meta_norm}
+        inputs = {**scores, "visual": effective_visual}
+        raw = sum(weights_used[k] * inputs[k] for k in weights_used)
+        result["weighted_sum"] = float(raw)
         # Do not let a noisy/0.0 OCR or ASR overlap drag down a high-confidence
         # visual + perceptual-hash match (common when crop/compression garbles OCR
         # or Whisper hallucinates different tokens on background noise).
@@ -99,17 +140,24 @@ class RerankScores:
             vis_hash_weight = w_vis + w_hash
             if vis_hash_weight > 1e-6:
                 vh_scale = (1.0 - w_meta_norm) / vis_hash_weight
-                visual_only_raw = (
-                    (w_vis * vh_scale) * effective_visual
-                    + (w_hash * vh_scale) * self.hash_score
-                    + w_meta_norm * self.metadata_score
-                )
-                raw = max(raw, visual_only_raw)
+                visual_only = {"visual": w_vis * vh_scale, "hash": w_hash * vh_scale,
+                               "transcript": 0.0, "ocr": 0.0, "metadata": w_meta_norm}
+                visual_only_raw = sum(visual_only[k] * inputs[k] for k in visual_only)
+                if visual_only_raw > raw:
+                    raw = visual_only_raw
+                    weights_used = visual_only
+                    result["method"] = "visual_only_floor"
+                    rules.append("The visual match is strong, so weak speech/on-screen-text overlap was "
+                                 "not allowed to lower the score: those weights were set aside.")
 
         # Apply a slight penalty when matched frames are temporally scrambled ( >= 3 frames )
         if temporal_alignment < 0.5:
             raw *= 0.85
-        return float(min(1.0, max(0.0, raw)))
+            rules.append("Matched frames are out of order: score x0.85.")
+        result["weights"] = {k: float(v) for k, v in weights_used.items()}
+        result["contributions"] = {k: float(weights_used[k] * inputs[k]) for k in weights_used}
+        result["final"] = float(min(1.0, max(0.0, raw)))
+        return result
 
 
 def visual_similarity_score(

@@ -35,3 +35,22 @@ def test_confidence_reflects_multiple_or_uncertain_locations():
 )
 def test_unresolved_locations_return_none(location):
     assert resolve_districts(location) is None
+
+
+@pytest.mark.parametrize(("location", "province", "count"), [
+    ("Bagmati", "Bagmati", 13),
+    ("LANDSLIDES IN BAGMATI PROVINCE", "Bagmati", 13),
+    ("Province 1", "Koshi", 14),
+    ("Sudurpaschim", "Sudurpashchim", 9),
+])
+def test_province_claims_resolve_to_all_their_districts(location, province, count):
+    assert resolve_districts(location) is None  # only on request: the map never guesses
+    result = resolve_districts(location, allow_province=True)
+    assert result["level"] == "province"
+    assert result["provinces"] == [province]
+    assert len(result["districts"]) == count
+
+
+def test_a_named_district_wins_over_its_province():
+    result = resolve_districts("Barekot, Jajarkot, Karnali Province", allow_province=True)
+    assert result["districts"] == ["Jajarkot"]
